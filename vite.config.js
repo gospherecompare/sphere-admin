@@ -40,7 +40,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": {
-        target: "https://api.apisphere.in",
+        target: "https://api.mobilesx.in",
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/api/, "/api"),

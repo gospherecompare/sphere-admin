@@ -4,6 +4,7 @@ import { buildUrl, getAuthToken } from "../../api";
 
 const PAGE_SIZE = 50;
 const INDIA_TIME_ZONE = "Asia/Kolkata";
+const ROLE_LABELS = { SDE: "MERN Stack Developer" };
 
 const formatDateTime = (value) => {
   if (!value) return "-";
@@ -86,7 +87,7 @@ const CareerSubmissions = () => {
             Career Submissions
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Contact details submitted through the MobilesX careers form.
+            Candidate roles and contact details submitted through the MobilesX careers form.
           </p>
         </div>
         <button
@@ -121,7 +122,7 @@ const CareerSubmissions = () => {
                 setPage(1);
                 setQuery(event.target.value);
               }}
-              placeholder="Search name, phone, email or ID"
+              placeholder="Search role, name, phone, email or ID"
               aria-label="Search career submissions"
               className="min-h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             />
@@ -146,6 +147,7 @@ const CareerSubmissions = () => {
             <thead className="bg-slate-50">
               <tr className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                 <th scope="col" className="px-4 py-3">ID</th>
+                <th scope="col" className="px-4 py-3">Role applied for</th>
                 <th scope="col" className="px-4 py-3">Full name</th>
                 <th scope="col" className="px-4 py-3">Phone number</th>
                 <th scope="col" className="px-4 py-3">Email</th>
@@ -155,7 +157,7 @@ const CareerSubmissions = () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
                     <span className="inline-flex items-center gap-2">
                       <FaSpinner className="animate-spin" />
                       Loading submissions...
@@ -164,7 +166,7 @@ const CareerSubmissions = () => {
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
                     {error ? "Submissions could not be loaded." : "No career submissions found."}
                   </td>
                 </tr>
@@ -173,6 +175,9 @@ const CareerSubmissions = () => {
                   <tr key={row.id} className="text-sm text-slate-700 hover:bg-slate-50">
                     <td className="whitespace-nowrap px-4 py-3 text-slate-500">
                       {row.id}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {ROLE_LABELS[row.role] || row.role || "-"}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
                       {row.full_name || "-"}
