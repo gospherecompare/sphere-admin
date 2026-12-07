@@ -24,12 +24,12 @@ const resolvedApiBase = (() => {
   const localDevBase = getLocalDevApiBase();
   if (localDevBase) return localDevBase;
 
-  return "https://api.apisphere.in";
+  return "https://api.mobilesx.in";
 })();
 
 const API_BASE = String(resolvedApiBase).replace(/\/$/, "");
 
-// buildUrl('/path') -> 'https://api.apisphere.in/path'
+// buildUrl('/path') -> 'https://api.mobilesx.in/path'
 const buildUrl = (path = "") => {
   if (!path) return API_BASE;
   return `${API_BASE}${path.startsWith("/") ? "" : "/"}${path}`;
