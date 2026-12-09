@@ -124,7 +124,7 @@ const TITLE_ROUTES = [
   ),
   routeMeta(
     "/account-management",
-    "Account Settings Workspace",
+    "Account Management",
     "System Administration",
   ),
   routeMeta(
@@ -145,12 +145,12 @@ const TITLE_ROUTES = [
   ),
   routeMeta(
     "/specifications-manager",
-    "Specifications Governance Console",
+    "Specifications manager",
     "Master Data Operations",
   ),
   routeMeta(
     "/specifications/memory-storage/configurations",
-    "RAM and Storage Configuration Hub",
+    "Categories & configurations",
     "Master Data Operations",
   ),
   routeMeta(
@@ -165,7 +165,7 @@ const TITLE_ROUTES = [
   ),
   routeMeta(
     "/specifications/categories/edit/:categoryId",
-    "Category Editing Workspace",
+    "Edit Category",
     "Master Data Operations",
   ),
   routeMeta(
@@ -200,6 +200,11 @@ const TITLE_ROUTES = [
     "Spec Score Algorithms",
     "Compare Intelligence Engine",
   ),
+  routeMeta(
+    "/settings/gemini/generations/:id/edit",
+    "Edit Gemini generation",
+    "Gemini AI Studio",
+  ),
 
   routeMeta("/content", "News Publishing Studio", "Content Operations Cloud"),
   routeMeta(
@@ -211,22 +216,6 @@ const TITLE_ROUTES = [
     "/content/blogs",
     "News Publishing Studio",
     "Content Operations Cloud",
-  ),
-
-  routeMeta(
-    "/marketing",
-    "Banner Campaign Studio",
-    "Marketing Operations Cloud",
-  ),
-  routeMeta(
-    "/marketing/banners",
-    "Banner Campaign Studio",
-    "Marketing Operations Cloud",
-  ),
-  routeMeta(
-    "/marketing/affiliate-links",
-    "Affiliate Link Command Center",
-    "Marketing Operations Cloud",
   ),
 
   routeMeta(
@@ -276,7 +265,7 @@ const TITLE_ROUTES = [
   ),
   routeMeta(
     "/reports/feature-clicks",
-    "Feature Clicks Analytics",
+    "Feature Click Analytics",
     "Analytics Operations Cloud",
   ),
   routeMeta(
@@ -286,12 +275,12 @@ const TITLE_ROUTES = [
   ),
   routeMeta(
     "/reports/compare-analytics",
-    "User Compare Manager",
+    "Compare Analytics",
     "Analytics Operations Cloud",
   ),
   routeMeta(
     "/reports/career-submissions",
-    "Career Submissions Console",
+    "Career Submissions",
     "Analytics Operations Cloud",
   ),
   routeMeta(
@@ -310,7 +299,6 @@ const ROOT_WORKSPACES = {
   settings: "Compare Intelligence Engine",
   specifications: "Master Data Operations",
   content: "Content Operations Cloud",
-  marketing: "Marketing Operations Cloud",
   reports: "Analytics Operations Cloud",
   analytics: "Analytics Operations Cloud",
   users: "Identity Governance",

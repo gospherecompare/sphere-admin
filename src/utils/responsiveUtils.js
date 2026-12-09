@@ -181,20 +181,20 @@ export const SPACING_SCALE = {
  * Responsive Border Utilities
  */
 export const RESPONSIVE_BORDER = {
-  card: "border border-gray-200 dark:border-gray-700",
-  dividing: "border-t border-gray-200 dark:border-gray-700 my-4 md:my-6",
-  input: "border border-gray-300 dark:border-gray-600 focus:border-purple-500",
+  card: "border border-gray-200",
+  dividing: "border-t border-gray-200 my-4 md:my-6",
+  input: "border border-gray-300 focus:border-purple-500",
 };
 
 /**
  * Responsive Opacity for Dark Mode
  */
 export const DARK_MODE = {
-  text: "text-gray-900 dark:text-white",
-  textSecondary: "text-gray-600 dark:text-gray-300",
-  bg: "bg-white dark:bg-gray-800",
-  border: "border-gray-200 dark:border-gray-700",
-  hover: "hover:bg-gray-100 dark:hover:bg-gray-700",
+  text: "text-gray-900",
+  textSecondary: "text-gray-600",
+  bg: "bg-white",
+  border: "border-gray-200",
+  hover: "hover:bg-gray-100",
 };
 
 /**
@@ -205,15 +205,15 @@ export const COMPONENT_CLASSES = {
     primary:
       "bg-purple-600 hover:bg-purple-700 text-white font-medium py-2 px-4 rounded-lg transition-colors",
     secondary:
-      "bg-gray-200 hover:bg-gray-300 text-gray-800 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white font-medium py-2 px-4 rounded-lg transition-colors",
+      "bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition-colors",
     danger:
       "bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg transition-colors",
     small: "py-1 px-3 text-sm",
     large: "py-3 px-6 text-lg",
   },
-  card: "bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow p-4 md:p-6",
+  card: "bg-white rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition-shadow p-4 md:p-6",
   input:
-    "w-full px-3 md:px-4 py-2 md:py-3 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent",
+    "w-full px-3 md:px-4 py-2 md:py-3 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-purple-500 focus:border-transparent",
   badge:
     "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium",
 };

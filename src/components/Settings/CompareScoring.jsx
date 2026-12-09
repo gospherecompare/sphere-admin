@@ -5,18 +5,35 @@ import {
   FaPlus,
   FaSave,
   FaSpinner,
-  FaSyncAlt,
   FaTimes,
   FaTrash,
 } from "react-icons/fa";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
 import { buildUrl, getAuthToken } from "../../api";
 
 const DEFAULT_WEIGHTS = {
-  performance: 36,
+  performance: 25,
   display: 20,
   camera: 20,
-  battery: 14,
+  battery: 15,
+  software: 10,
   priceValue: 10,
+};
+
+const CATEGORIES = [
+  { key: "smartphones", label: "Smartphones" },
+  { key: "laptops", label: "Laptops" },
+  { key: "tvs", label: "TVs" },
+  { key: "audio", label: "Audio" },
+];
+
+const DEFAULT_CATEGORY_WEIGHTS = Object.fromEntries(
+  CATEGORIES.map(({ key }) => [key, { ...DEFAULT_WEIGHTS }]),
+);
+
+const DEFAULT_BEHAVIOR = {
+  missingSpecificationHandling: "exclude",
+  tieBreakRule: "overall",
 };
 
 const WEIGHT_FIELDS = [
@@ -24,6 +41,7 @@ const WEIGHT_FIELDS = [
   { key: "display", label: "Display" },
   { key: "camera", label: "Camera" },
   { key: "battery", label: "Battery" },
+  { key: "software", label: "Software" },
   { key: "priceValue", label: "Value for Money" },
 ];
 
@@ -34,18 +52,70 @@ const toNumber = (value, fallback = 0) => {
 
 const normalizeWeights = (weights) => {
   const source = weights && typeof weights === "object" ? weights : {};
-  return {
+  const hasWeights = WEIGHT_FIELDS.some((field) => source[field.key] != null);
+  if (!hasWeights) return { ...DEFAULT_WEIGHTS };
+
+  const normalized = {
     performance: toNumber(source.performance, DEFAULT_WEIGHTS.performance),
     display: toNumber(source.display, DEFAULT_WEIGHTS.display),
     camera: toNumber(source.camera, DEFAULT_WEIGHTS.camera),
     battery: toNumber(source.battery, DEFAULT_WEIGHTS.battery),
+    software: toNumber(source.software, DEFAULT_WEIGHTS.software),
     priceValue: toNumber(
       source.priceValue ?? source.price_value,
       DEFAULT_WEIGHTS.priceValue,
     ),
   };
+  if (source.software == null) {
+    const legacyTotal =
+      normalized.performance +
+      normalized.display +
+      normalized.camera +
+      normalized.battery +
+      normalized.priceValue;
+    if (legacyTotal > 0) {
+      const scale = 90 / legacyTotal;
+      normalized.performance *= scale;
+      normalized.display *= scale;
+      normalized.camera *= scale;
+      normalized.battery *= scale;
+      normalized.priceValue *= scale;
+      normalized.software = 10;
+    }
+  }
+  return normalized;
 };
 
+const normalizeCategoryWeights = (categoryWeights, fallbackWeights) => {
+  const source =
+    categoryWeights && typeof categoryWeights === "object"
+      ? categoryWeights
+      : {};
+  return Object.fromEntries(
+    CATEGORIES.map(({ key }) => [
+      key,
+      normalizeWeights(source[key] || fallbackWeights),
+    ]),
+  );
+};
+
+const normalizeBehavior = (behavior) => {
+  const source = behavior && typeof behavior === "object" ? behavior : {};
+  return {
+    missingSpecificationHandling: [
+      "exclude",
+      "average",
+      "zero",
+    ].includes(source.missingSpecificationHandling)
+      ? source.missingSpecificationHandling
+      : DEFAULT_BEHAVIOR.missingSpecificationHandling,
+    tieBreakRule: ["overall", "lower_price", "higher_performance"].includes(
+      source.tieBreakRule,
+    )
+      ? source.tieBreakRule
+      : DEFAULT_BEHAVIOR.tieBreakRule,
+  };
+};
 const normalizeRules = (rules) => {
   if (!Array.isArray(rules)) return [];
   return rules.map((rule) => ({
@@ -54,23 +124,11 @@ const normalizeRules = (rules) => {
   }));
 };
 
-const formatDateTime = (value) => {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-};
-
 export default function CompareScoring() {
-  const [weights, setWeights] = useState(DEFAULT_WEIGHTS);
+  const [categoryWeights, setCategoryWeights] = useState(DEFAULT_CATEGORY_WEIGHTS);
+  const [selectedCategory, setSelectedCategory] = useState("smartphones");
+  const [behavior, setBehavior] = useState(DEFAULT_BEHAVIOR);
   const [chipsetRules, setChipsetRules] = useState([]);
-  const [updatedAt, setUpdatedAt] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -102,11 +160,18 @@ export default function CompareScoring() {
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      setWeights(normalizeWeights(data?.weights));
+      const fallbackWeights = normalizeWeights(data?.weights);
+      setCategoryWeights(
+        normalizeCategoryWeights(data?.category_weights, fallbackWeights),
+      );
+      setBehavior(normalizeBehavior(data?.behavior));
       setChipsetRules(normalizeRules(data?.chipset_rules));
-      setUpdatedAt(data?.updated_at ?? null);
     } catch (err) {
-      setError("Failed to load compare scoring settings");
+      setError(
+        err?.message
+          ? `Failed to load compare scoring settings: ${err.message}`
+          : "Failed to load compare scoring settings",
+      );
     } finally {
       setLoading(false);
     }
@@ -116,6 +181,7 @@ export default function CompareScoring() {
     loadConfig();
   }, [loadConfig]);
 
+  const weights = categoryWeights[selectedCategory] || DEFAULT_WEIGHTS;
   const totalWeight = useMemo(
     () =>
       WEIGHT_FIELDS.reduce(
@@ -126,9 +192,12 @@ export default function CompareScoring() {
   );
 
   const setWeight = (key, value) => {
-    setWeights((prev) => ({
+    setCategoryWeights((prev) => ({
       ...prev,
-      [key]: value,
+      [selectedCategory]: {
+        ...(prev[selectedCategory] || DEFAULT_WEIGHTS),
+        [key]: value,
+      },
     }));
   };
 
@@ -149,17 +218,33 @@ export default function CompareScoring() {
   };
 
   const saveConfig = async () => {
+    if (Math.abs(totalWeight - 100) > 0.11) {
+      const message = "Category weights must total 100%.";
+      setError(message);
+      showToast("Check weights", message, "error");
+      return;
+    }
+
     setSaving(true);
     setError("");
     try {
       const payload = {
-        weights: {
-          performance: toNumber(weights.performance, DEFAULT_WEIGHTS.performance),
-          display: toNumber(weights.display, DEFAULT_WEIGHTS.display),
-          camera: toNumber(weights.camera, DEFAULT_WEIGHTS.camera),
-          battery: toNumber(weights.battery, DEFAULT_WEIGHTS.battery),
-          priceValue: toNumber(weights.priceValue, DEFAULT_WEIGHTS.priceValue),
-        },
+        weights: categoryWeights.smartphones,
+        category_weights: Object.fromEntries(
+          CATEGORIES.map(({ key }) => [
+            key,
+            Object.fromEntries(
+              WEIGHT_FIELDS.map(({ key: weightKey }) => [
+                weightKey,
+                toNumber(
+                  categoryWeights[key]?.[weightKey],
+                  DEFAULT_WEIGHTS[weightKey],
+                ),
+              ]),
+            ),
+          ]),
+        ),
+        behavior,
         chipset_rules: chipsetRules
           .map((rule) => ({
             keyword: String(rule.keyword || "").trim(),
@@ -175,176 +260,230 @@ export default function CompareScoring() {
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      setWeights(normalizeWeights(data?.weights));
+      const fallbackWeights = normalizeWeights(data?.weights);
+      setCategoryWeights(
+        normalizeCategoryWeights(data?.category_weights, fallbackWeights),
+      );
+      setBehavior(normalizeBehavior(data?.behavior));
       setChipsetRules(normalizeRules(data?.chipset_rules));
-      setUpdatedAt(data?.updated_at ?? null);
       showToast("Saved", "Compare scoring settings updated", "success");
     } catch (err) {
-      setError("Failed to save compare scoring settings");
-      showToast("Error", "Unable to save compare scoring settings", "error");
+      const message =
+        err?.message || "Unable to save compare scoring settings";
+      setError(message);
+      showToast("Error", message, "error");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="min-h-full bg-gray-50 p-1 sm:p-2 md:p-2">
-      <div className="fixed top-4 right-4 z-50 space-y-2">
+    <div className="admin-reference-screen admin-reference-scoring">
+      <div className="admin-reference-toasts">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`bg-white rounded-lg shadow-lg border p-4 max-w-sm w-full flex items-start space-x-3 ${
-              toast.type === "success"
-                ? "border-green-200 bg-green-50"
-                : toast.type === "error"
-                  ? "border-red-200 bg-red-50"
-                  : "border-blue-200 bg-blue-50"
-            }`}
+            className={`admin-reference-toast is-${toast.type}`}
+            role="status"
           >
-            {toast.type === "success" && (
-              <FaCheckCircle className="text-green-500 mt-0.5" />
+            {toast.type === "success" ? (
+              <FaCheckCircle aria-hidden="true" />
+            ) : (
+              <FaExclamationCircle aria-hidden="true" />
             )}
-            {toast.type === "error" && (
-              <FaExclamationCircle className="text-red-500 mt-0.5" />
-            )}
-            <div className="flex-1">
-              <p className="text-sm font-medium text-gray-900">{toast.title}</p>
-              <p className="text-sm text-gray-600 mt-0.5">{toast.message}</p>
+            <div>
+              <p>{toast.title}</p>
+              <p>{toast.message}</p>
             </div>
             <button
+              type="button"
               onClick={() =>
                 setToasts((prev) =>
                   prev.filter((item) => item.id !== toast.id),
                 )
               }
-              className="text-gray-400 hover:text-gray-600"
+              aria-label={`Dismiss ${toast.title.toLowerCase()} notice`}
             >
-              <FaTimes className="text-sm" />
+              <FaTimes aria-hidden="true" />
             </button>
           </div>
         ))}
       </div>
 
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-            Compare Scoring
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Manage compare score weights and chipset scoring rules from admin.
-          </p>
-          <p className="text-xs text-gray-500 mt-2">
-            {updatedAt
-              ? `Last updated: ${formatDateTime(updatedAt)}`
-              : "Last updated: Not available yet"}
-          </p>
+      <section className="admin-reference-heading">
+        <div className="admin-reference-heading-copy">
+          <h1>Compare scoring rules</h1>
+          <p>Configure scoring weights and comparison logic by product category.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="admin-reference-heading-actions">
           <button
-            onClick={loadConfig}
-            disabled={loading || saving}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-60"
-          >
-            <FaSyncAlt className={loading ? "animate-spin" : ""} />
-            Refresh
-          </button>
-          <button
+            type="button"
             onClick={saveConfig}
             disabled={loading || saving}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60"
+            className="admin-action-button is-primary"
           >
-            {saving ? <FaSpinner className="animate-spin" /> : <FaSave />}
-            Save
+            {saving ? <FaSpinner /> : <FaSave />}
+            Save scoring rules
           </button>
         </div>
-      </div>
+      </section>
+
+      <AdminWorkspaceTabs group="compare" />
 
       {error ? (
-        <div className="mb-6 p-4 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm">
+        <div className="admin-reference-scoring-error" role="alert">
           {error}
         </div>
       ) : null}
 
-      <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6">
-        <div className="flex flex-col gap-2 mb-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">Weights (%)</h2>
-          <span
-            className={`text-sm font-medium ${
-              Math.abs(totalWeight - 100) <= 0.1
-                ? "text-green-600"
-                : "text-amber-600"
-            }`}
-          >
-            Total: {totalWeight.toFixed(1)}%
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {WEIGHT_FIELDS.map((field) => (
-            <label key={field.key} className="block">
-              <span className="text-sm font-medium text-gray-700">
-                {field.label}
-              </span>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="0.1"
-                value={weights[field.key]}
-                onChange={(event) => setWeight(field.key, event.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Chipset Rules</h2>
-          <button
-            onClick={addRule}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
-          >
-            <FaPlus />
-            Add Rule
-          </button>
-        </div>
-        <div className="space-y-3">
-          {chipsetRules.map((rule, index) => (
-            <div
-              key={`chipset-rule-${index}`}
-              className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 md:grid-cols-[1fr_130px_auto]"
+      <div className="admin-reference-scoring-layout">
+        <aside
+          className="admin-reference-scoring-categories"
+          aria-label="Product categories"
+        >
+          {CATEGORIES.map((category) => (
+            <button
+              key={category.key}
+              type="button"
+              className={
+                selectedCategory === category.key ? "is-active" : ""
+              }
+              aria-pressed={selectedCategory === category.key}
+              onClick={() => setSelectedCategory(category.key)}
             >
-              <input
-                type="text"
-                value={rule.keyword}
-                onChange={(event) =>
-                  setRule(index, { keyword: event.target.value })
-                }
-                placeholder="Keyword (for example: snapdragon 8 gen 3)"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-              <input
-                type="number"
-                min="0"
-                max="100"
-                value={rule.score}
-                onChange={(event) =>
-                  setRule(index, { score: event.target.value })
-                }
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-              <button
-                onClick={() => deleteRule(index)}
-                className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-600 hover:bg-red-100"
-              >
-                <FaTrash />
-              </button>
-            </div>
+              {category.label}
+            </button>
           ))}
-          {!chipsetRules.length ? (
-            <p className="text-sm text-gray-500">No custom rules found.</p>
-          ) : null}
+        </aside>
+
+        <div className="admin-reference-scoring-panels">
+          <section className="admin-reference-score-card">
+            <div className="admin-reference-score-card-heading">
+              <div>
+                <h2>
+                  {CATEGORIES.find(({ key }) => key === selectedCategory)?.label}{" "}
+                  score weights
+                </h2>
+                <p>The total weight must equal 100%.</p>
+              </div>
+              {Math.abs(totalWeight - 100) > 0.11 ? (
+                <span className="admin-reference-score-total is-invalid">
+                  Total: {totalWeight.toFixed(1)}%
+                </span>
+              ) : null}
+            </div>
+            <div className="admin-reference-score-grid">
+              {WEIGHT_FIELDS.map((field) => (
+                <label key={field.key}>
+                  <span>{field.label}</span>
+                  <div className="admin-reference-score-input">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                      value={weights[field.key]}
+                      onChange={(event) =>
+                        setWeight(field.key, event.target.value)
+                      }
+                      aria-label={`${field.label} weight`}
+                    />
+                    <span aria-hidden="true">%</span>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </section>
+
+          <section className="admin-reference-score-card">
+            <div className="admin-reference-score-card-heading">
+              <div>
+                <h2>Scoring behaviour</h2>
+                <p>
+                  Define how the comparison engine evaluates product attributes.
+                </p>
+              </div>
+            </div>
+            <div className="admin-reference-score-behavior-grid">
+              <label>
+                Missing specification handling
+                <select
+                  value={behavior.missingSpecificationHandling}
+                  onChange={(event) =>
+                    setBehavior((prev) => ({
+                      ...prev,
+                      missingSpecificationHandling: event.target.value,
+                    }))
+                  }
+                >
+                  <option value="exclude">Exclude from score</option>
+                  <option value="average">Use average score</option>
+                  <option value="zero">Score as zero</option>
+                </select>
+              </label>
+              <label>
+                Tie-break rule
+                <select
+                  value={behavior.tieBreakRule}
+                  onChange={(event) =>
+                    setBehavior((prev) => ({
+                      ...prev,
+                      tieBreakRule: event.target.value,
+                    }))
+                  }
+                >
+                  <option value="overall">Higher overall score</option>
+                  <option value="lower_price">Lower price</option>
+                  <option value="higher_performance">
+                    Higher performance
+                  </option>
+                </select>
+              </label>
+            </div>
+            <details className="admin-reference-score-advanced">
+              <summary>Advanced chipset scoring rules</summary>
+              <div className="admin-reference-score-rules">
+                {chipsetRules.map((rule, index) => (
+                  <div key={`chipset-rule-${index}`}>
+                    <input
+                      type="text"
+                      value={rule.keyword}
+                      onChange={(event) =>
+                        setRule(index, { keyword: event.target.value })
+                      }
+                      placeholder="Chipset keyword"
+                      aria-label={`Chipset rule ${index + 1} keyword`}
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={rule.score}
+                      onChange={(event) =>
+                        setRule(index, { score: event.target.value })
+                      }
+                      aria-label={`Chipset rule ${index + 1} score`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => deleteRule(index)}
+                      aria-label={`Delete chipset rule ${index + 1}`}
+                    >
+                      <FaTrash aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="admin-reference-score-add-rule"
+                  onClick={addRule}
+                >
+                  <FaPlus aria-hidden="true" />
+                  Add Rule
+                </button>
+              </div>
+            </details>
+          </section>
         </div>
       </div>
     </div>

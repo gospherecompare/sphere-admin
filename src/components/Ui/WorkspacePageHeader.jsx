@@ -9,7 +9,6 @@ import {
   FaCog,
   FaDatabase,
   FaEnvelope,
-  FaImage,
   FaLaptop,
   FaMobileAlt,
   FaNewspaper,
@@ -87,15 +86,6 @@ const routeMeta = [
       "Explore publishing performance, user behavior, search demand, and operational signals.",
     icon: FaChartLine,
     accent: "emerald",
-  },
-  {
-    test: (path) => path.startsWith("/marketing"),
-    eyebrow: "Growth Studio",
-    title: "Marketing Workspace",
-    description:
-      "Build visual campaigns, placements, banners, and conversion-ready promotional assets.",
-    icon: FaImage,
-    accent: "orange",
   },
   {
     test: (path) => path.startsWith("/specifications/categories"),
@@ -217,7 +207,47 @@ const WorkspacePageHeader = () => {
     [location.pathname],
   );
 
-  if (location.pathname === "/dashboard") return null;
+  if (
+    location.pathname.startsWith("/edit-mobile") ||
+    location.pathname.startsWith("/permission-management") ||
+    location.pathname.startsWith("/reports/") ||
+    location.pathname.startsWith("/reports/") ||
+    [
+      "/content/news-articles",
+      "/content/blogs",
+      "/user-management",
+      "/account-management",
+    ].includes(location.pathname) ||
+    [
+      "/reports/career-submissions",
+      "/reports/contact-submissions",
+    ].includes(location.pathname) ||
+    location.pathname.startsWith("/specifications/categories") ||
+    [
+      "/specifications/brands",
+      "/specifications/store",
+      "/settings/compare-pages",
+      "/settings/compare-scoring",
+      "/settings/spec-score-algorithms",
+      "/settings/gemini",
+      "/settings/gemini/config",
+    ].includes(location.pathname) ||
+    location.pathname.startsWith("/settings/gemini/generations/")
+  ) {
+    return null;
+  }
+
+  if (
+    location.pathname === "/dashboard" ||
+    location.pathname === "/products/smartphones/inventory" ||
+    location.pathname === "/products/smartphones/create" ||
+    location.pathname === "/products/tvs/inventory" ||
+    location.pathname === "/products/tvs/import" ||
+    location.pathname === "/products/homeappliances/inventory" ||
+    location.pathname === "/specifications-manager"
+  ) {
+    return null;
+  }
 
   const Icon = meta.icon;
   const time = now.toLocaleTimeString("en-IN", {

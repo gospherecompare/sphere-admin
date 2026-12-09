@@ -1,10 +1,13 @@
+import CommonTable from "../Ui/CommonTable";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FaArrowLeft,
   FaCheckCircle,
+  FaDownload,
+  FaEdit,
+  FaEllipsisV,
   FaExclamationCircle,
   FaExternalLinkAlt,
-  FaListUl,
   FaMagic,
   FaPlus,
   FaSave,
@@ -14,11 +17,12 @@ import {
   FaTimes,
   FaTrash,
 } from "react-icons/fa";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
 import { buildUrl, getAuthToken } from "../../api";
 
 const SITE_ORIGIN = "https://tryhook.shop";
 const MAX_COMPARE_ITEMS = 3;
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 5;
 const DEFAULT_AUTO_SYNC_DAYS = 180;
 const LATEST_WINDOW_OPTIONS = [
   { value: "all", label: "All Launches" },
@@ -81,6 +85,17 @@ const formatDateOnly = (value) => {
   return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
     month: "short",
+    year: "numeric",
+  }).format(date);
+};
+
+const formatRegistryDate = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "2-digit",
     year: "numeric",
   }).format(date);
 };
@@ -341,13 +356,11 @@ const DeviceThumb = ({
 
   if (imageSrc) {
     return (
-      <div
-        className={`overflow-hidden rounded-sm border border-slate-200 bg-slate-50 ${className}`}
-      >
+      <div className={`hooks-compare-device-thumb ${className}`}>
         <img
           src={imageSrc}
           alt={alt || item?.product_name || "Device thumbnail"}
-          className="h-full w-full object-cover"
+          className="hooks-compare-device-thumb-image"
           loading="lazy"
         />
       </div>
@@ -356,7 +369,8 @@ const DeviceThumb = ({
 
   return (
     <div
-      className={`flex items-center justify-center rounded-sm bg-gradient-to-br font-semibold text-white ${textClassName} ${DEVICE_ACCENT_CLASSES[index % DEVICE_ACCENT_CLASSES.length]} ${className}`}
+      className={`hooks-compare-device-thumb hooks-compare-device-placeholder ${className} ${textClassName}`}
+      data-accent={index % 4}
     >
       {getDeviceInitials(item?.product_name)}
     </div>
@@ -463,6 +477,35 @@ const normalizeComparePage = (page) => {
   };
 };
 
+const normalizeCompareCategoryValue = (value) => {
+  const normalized = normalizeText(value).toLowerCase().replace(/[\s-]+/g, "_");
+  if (["", "mobile", "mobiles", "phone", "phones", "smartphones"].includes(normalized)) {
+    return "smartphone";
+  }
+  return normalized;
+};
+
+const comparePageCategoryValue = (page) =>
+  normalizeCompareCategoryValue(page?.items?.[0]?.product_type);
+
+const comparePageCategory = (page) => {
+  const value = comparePageCategoryValue(page);
+  if (value === "smartphone") return "Smartphones";
+  return value
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+};
+
+const comparePageDisplayName = (page) => {
+  const productNames = (Array.isArray(page?.items) ? page.items : [])
+    .map((item) => normalizeText(item?.product_name || item?.name))
+    .filter(Boolean);
+  return productNames.length > 1
+    ? productNames.join(" vs ")
+    : page?.title || page?.slug || "Untitled compare page";
+};
+
 const normalizeCompareStats = (stats, pages = []) => {
   const fallbackPages = Array.isArray(pages) ? pages : [];
   const toStatNumber = (value, fallback = 0) => {
@@ -490,6 +533,9 @@ const normalizeCompareStats = (stats, pages = []) => {
     automatic_published: toStatNumber(stats?.automatic_published),
     automatic_draft: toStatNumber(stats?.automatic_draft),
     filtered_total: toStatNumber(stats?.filtered_total, fallbackPages.length),
+    category_options: Array.isArray(stats?.category_options)
+      ? [...new Set(stats.category_options.map(normalizeCompareCategoryValue))]
+      : [...new Set(fallbackPages.map(comparePageCategoryValue))],
     latest_updated_at: stats?.latest_updated_at || null,
     filtered_latest_updated_at: stats?.filtered_latest_updated_at || null,
     latest_launch_date: stats?.latest_launch_date || null,
@@ -562,6 +608,7 @@ export default function ComparePages() {
   const [refreshingCompetitors, setRefreshingCompetitors] = useState(false);
   const [existingPageHint, setExistingPageHint] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [exporting, setExporting] = useState(false);
   const [registryQuery, setRegistryQuery] = useState("");
   const [sourceFilter, setSourceFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -570,6 +617,7 @@ export default function ComparePages() {
   const [latestFromDate, setLatestFromDate] = useState("");
   const [isCreateModeForced, setIsCreateModeForced] = useState(false);
   const [activeStudioView, setActiveStudioView] = useState("registry");
+  const [selectionMode, setSelectionMode] = useState(false);
   const [selectedRegistryIds, setSelectedRegistryIds] = useState([]);
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [toasts, setToasts] = useState([]);
@@ -595,34 +643,41 @@ export default function ComparePages() {
     };
   }, []);
 
-  const buildComparePagesUrl = useCallback(() => {
-    const params = new URLSearchParams({ limit: "300" });
-    params.set("date_basis", "launch");
-    const query = normalizeText(registryQuery);
-    const latestDays = resolveLatestWindowDays(
-      latestWindowFilter,
+  const buildComparePagesUrl = useCallback(
+    (limit = PAGE_SIZE, offset = (currentPage - 1) * PAGE_SIZE) => {
+      const params = new URLSearchParams({
+        limit: String(limit),
+        offset: String(offset),
+      });
+      params.set("date_basis", "launch");
+      const query = normalizeText(registryQuery);
+      const latestDays = resolveLatestWindowDays(
+        latestWindowFilter,
+        latestFromDate,
+      );
+
+      if (query) params.set("q", query);
+      if (sourceFilter !== "all") params.set("source", sourceFilter);
+      if (statusFilter !== "all") params.set("status", statusFilter);
+      if (segmentFilter !== "all") params.set("segment", segmentFilter);
+      if (latestWindowFilter === "custom" && latestFromDate) {
+        params.set("from_date", latestFromDate);
+      } else if (latestDays) {
+        params.set("days", String(latestDays));
+      }
+
+      return `/api/admin/compare-pages?${params.toString()}`;
+    },
+    [
+      currentPage,
       latestFromDate,
-    );
-
-    if (query) params.set("q", query);
-    if (sourceFilter !== "all") params.set("source", sourceFilter);
-    if (statusFilter !== "all") params.set("status", statusFilter);
-    if (segmentFilter !== "all") params.set("segment", segmentFilter);
-    if (latestWindowFilter === "custom" && latestFromDate) {
-      params.set("from_date", latestFromDate);
-    } else if (latestDays) {
-      params.set("days", String(latestDays));
-    }
-
-    return `/api/admin/compare-pages?${params.toString()}`;
-  }, [
-    latestFromDate,
-    latestWindowFilter,
-    registryQuery,
-    segmentFilter,
-    sourceFilter,
-    statusFilter,
-  ]);
+      latestWindowFilter,
+      registryQuery,
+      segmentFilter,
+      sourceFilter,
+      statusFilter,
+    ],
+  );
 
   const loadPages = useCallback(async () => {
     setLoading(true);
@@ -639,7 +694,6 @@ export default function ComparePages() {
         : [];
       setPages(nextPages);
       setCompareStats(normalizeCompareStats(data?.stats, nextPages));
-      setCurrentPage(1);
     } catch (err) {
       setError("Failed to load compare pages");
     } finally {
@@ -756,11 +810,7 @@ export default function ComparePages() {
     }
 
     const matched = pages.find((page) => page.id === selectedPageId);
-    if (!matched) {
-      setSelectedPageId(pages[0].id);
-      setForm(pages[0]);
-      return;
-    }
+    if (!matched) return;
 
     if (form.id !== selectedPageId) {
       setForm(matched);
@@ -1125,9 +1175,9 @@ export default function ComparePages() {
 
       const matchesSource = sourceFilter === "all" || page.source === sourceFilter;
       const matchesStatus = statusFilter === "all" || page.status === statusFilter;
-      const matchesSegment =
+      const matchesCategory =
         segmentFilter === "all" ||
-        normalizeText(page.segment_label) === normalizeText(segmentFilter);
+        comparePageCategoryValue(page) === segmentFilter;
       const matchesLatest = matchesLatestWindow(
         page,
         latestWindowFilter,
@@ -1138,7 +1188,7 @@ export default function ComparePages() {
         matchesQuery &&
         matchesSource &&
         matchesStatus &&
-        matchesSegment &&
+        matchesCategory &&
         matchesLatest
       );
     });
@@ -1154,25 +1204,19 @@ export default function ComparePages() {
 
   const segmentOptions = useMemo(
     () =>
-      [...new Set(pages.map((page) => normalizeText(page.segment_label)).filter(Boolean))].sort(
-        (left, right) => left.localeCompare(right),
+      [...compareStats.category_options].sort((left, right) =>
+        left.localeCompare(right),
       ),
-    [pages],
+    [compareStats.category_options],
   );
 
   useEffect(() => {
-    const totalPages = Math.max(1, Math.ceil(filteredPages.length / PAGE_SIZE));
-    setCurrentPage((prev) => Math.min(prev, totalPages));
-  }, [filteredPages.length]);
-
-  useEffect(() => {
-    const validIds = new Set(
-      pages
-        .map((page) => Number(page?.id))
-        .filter((value) => Number.isInteger(value) && value > 0),
+    const totalPages = Math.max(
+      1,
+      Math.ceil(compareStats.filtered_total / PAGE_SIZE),
     );
-    setSelectedRegistryIds((prev) => prev.filter((id) => validIds.has(id)));
-  }, [pages]);
+    setCurrentPage((prev) => Math.min(prev, totalPages));
+  }, [compareStats.filtered_total]);
 
   const previewSegmentLabel = useMemo(
     () => form.segment_label || resolveSmartphoneSegmentLabel(form.items),
@@ -1214,12 +1258,12 @@ export default function ComparePages() {
   const automaticPageCount = compareStats.automatic;
   const manualPageCount = compareStats.manual;
 
-  const totalPages = Math.max(1, Math.ceil(filteredPages.length / PAGE_SIZE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(compareStats.filtered_total / PAGE_SIZE),
+  );
   const currentPageSafe = Math.min(currentPage, totalPages);
-  const paginatedPages = useMemo(() => {
-    const start = (currentPageSafe - 1) * PAGE_SIZE;
-    return filteredPages.slice(start, start + PAGE_SIZE);
-  }, [currentPageSafe, filteredPages]);
+  const paginatedPages = filteredPages;
   const selectedRegistryIdSet = useMemo(
     () => new Set(selectedRegistryIds),
     [selectedRegistryIds],
@@ -1236,9 +1280,76 @@ export default function ComparePages() {
     visibleRegistryIds.every((id) => selectedRegistryIdSet.has(id));
 
   const pageRangeStart =
-    filteredPages.length === 0 ? 0 : (currentPageSafe - 1) * PAGE_SIZE + 1;
-  const pageRangeEnd = Math.min(currentPageSafe * PAGE_SIZE, filteredPages.length);
+    compareStats.filtered_total === 0
+      ? 0
+      : (currentPageSafe - 1) * PAGE_SIZE + 1;
+  const pageRangeEnd = Math.min(
+    currentPageSafe * PAGE_SIZE,
+    compareStats.filtered_total,
+  );
   const isCreateMode = isCreateModeForced || !form.id;
+
+  const exportComparePages = async () => {
+    setExporting(true);
+    setError("");
+    try {
+      const allPages = [];
+      const total = compareStats.filtered_total;
+      const exportPageSize = 500;
+
+      for (let offset = 0; offset < total; offset += exportPageSize) {
+        const response = await fetch(
+          buildUrl(buildComparePagesUrl(exportPageSize, offset)),
+          {
+            method: "GET",
+            headers: authHeaders(),
+          },
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data?.message || `HTTP ${response.status}`);
+        }
+
+        const batch = Array.isArray(data?.pages)
+          ? data.pages.map(normalizeComparePage)
+          : [];
+        if (!batch.length) break;
+        allPages.push(...batch);
+      }
+
+      const quote = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+      const rows = [
+        ["Comparison Page", "Category", "Products", "Slug", "Updated", "Status"],
+        ...allPages.map((page) => [
+          comparePageDisplayName(page),
+          comparePageCategory(page),
+          page.items.length,
+          page.slug,
+          formatRegistryDate(page.updated_at),
+          page.status,
+        ]),
+      ];
+      const blob = new Blob(
+        [rows.map((row) => row.map(quote).join(",")).join("\r\n")],
+        { type: "text/csv;charset=utf-8" },
+      );
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "MobilesX_Compare_Pages.csv";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(url);
+      showToast("Exported", `Exported ${allPages.length} compare pages`, "success");
+    } catch (err) {
+      const message = err?.message || "Failed to export compare pages";
+      setError(message);
+      showToast("Error", message, "error");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const availableSuggestions = useMemo(() => {
     const selectedIds = new Set(
@@ -1349,8 +1460,8 @@ export default function ComparePages() {
 
   const pageNumberItems = useMemo(() => {
     const pagesToShow = [];
-    const start = Math.max(1, currentPageSafe - 2);
-    const end = Math.min(totalPages, start + 4);
+    const start = Math.max(1, Math.min(currentPageSafe - 1, totalPages - 3));
+    const end = Math.min(totalPages, start + 3);
     for (let index = start; index <= end; index += 1) {
       pagesToShow.push(index);
     }
@@ -1489,118 +1600,183 @@ export default function ComparePages() {
     }
   };
 
+  const deleteRegistryPage = async (page) => {
+    const pageId = Number(page?.id);
+    if (!Number.isInteger(pageId) || pageId <= 0) return;
+    const confirmed = window.confirm(
+      `Delete "${page.title || page.slug || "this compare page"}"?`,
+    );
+    if (!confirmed) return;
+
+    setDeleting(true);
+    setError("");
+    try {
+      const response = await fetch(
+        buildUrl(`/api/admin/compare-pages/${pageId}`),
+        {
+          method: "DELETE",
+          headers: authHeaders(),
+        },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data?.message || `HTTP ${response.status}`);
+      }
+
+      setPages((prev) => prev.filter((item) => Number(item.id) !== pageId));
+      setSelectedRegistryIds((prev) => prev.filter((id) => id !== pageId));
+      if (Number(selectedPageId) === pageId) {
+        setSelectedPageId(null);
+        setForm({ ...createEmptyForm(), status: "published" });
+        setIsCreateModeForced(false);
+      }
+      await loadPages();
+      showToast("Deleted", "Compare page removed", "success");
+    } catch (err) {
+      const message = err?.message || "Failed to delete compare page";
+      setError(message);
+      showToast("Error", message, "error");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
-    <div className="space-y-4 lg:space-y-5">
-      <div className="fixed right-4 top-4 z-50 space-y-2">
+    <div className="admin-reference-screen admin-reference-compare">
+      <div >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`flex w-full max-w-sm items-start gap-3 rounded-md border px-4 py-3 text-sm shadow-sm ${
-              toast.type === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                : "border-red-200 bg-red-50 text-red-800"
-            }`}
+
           >
             {toast.type === "success" ? (
-              <FaCheckCircle className="mt-0.5 text-emerald-500" />
+              <FaCheckCircle  />
             ) : (
-              <FaExclamationCircle className="mt-0.5 text-red-500" />
+              <FaExclamationCircle  />
             )}
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold text-slate-900">{toast.title}</p>
-              <p className="mt-0.5 text-slate-600">{toast.message}</p>
+            <div >
+              <p >{toast.title}</p>
+              <p >{toast.message}</p>
             </div>
             <button
               type="button"
               onClick={() =>
                 setToasts((prev) => prev.filter((item) => item.id !== toast.id))
               }
-              className="text-slate-400 transition hover:text-slate-600"
+
             >
-              <FaTimes className="text-sm" />
+              <FaTimes  />
             </button>
           </div>
         ))}
       </div>
 
-      <section className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-        <div className="max-w-3xl">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950">
-            Compare Pages
-          </h1>
-          <p className="mt-2 text-sm text-slate-500 sm:text-base">
-            Manage, create and auto-sync smartphone compare landing pages for SEO.
-          </p>
+      <section className="admin-reference-heading">
+        <div className="admin-reference-heading-copy">
+          <h1>Compare pages</h1>
+          <p>Create and manage SEO-friendly product comparison pages.</p>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <button
-            type="button"
-            onClick={loadPages}
-            disabled={
-              loading ||
-              saving ||
-              deleting ||
-              syncingAutomaticPages ||
-              refreshingCompetitors
-            }
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            <FaSyncAlt className={loading ? "animate-spin" : ""} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            onClick={syncAutomaticPages}
-            disabled={
-              loading ||
-              saving ||
-              deleting ||
-              syncingAutomaticPages ||
-              refreshingCompetitors
-            }
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            {syncingAutomaticPages ? (
-              <FaSpinner className="animate-spin" />
-            ) : (
-              <FaMagic />
-            )}
-            Auto Sync
-            <span className="ml-1 h-2 w-2 rounded-full bg-emerald-500" />
-          </button>
-          <button
-            type="button"
-            onClick={refreshCompetitorAnalysis}
-            disabled={
-              loading ||
-              saving ||
-              deleting ||
-              syncingAutomaticPages ||
-              refreshingCompetitors
-            }
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            {refreshingCompetitors ? (
-              <FaSpinner className="animate-spin" />
-            ) : (
-              <FaSyncAlt />
-            )}
-            Refresh Competitors
-          </button>
+        <div className="admin-reference-heading-actions">
+          <details className="admin-compare-actions-menu">
+            <summary aria-label="More compare page actions" title="More actions">
+              <FaEllipsisV aria-hidden="true" />
+            </summary>
+            <div>
+              <button
+                type="button"
+                onClick={loadPages}
+                disabled={loading || saving || deleting}
+              >
+                Refresh pages
+              </button>
+              <button
+                type="button"
+                onClick={syncAutomaticPages}
+                disabled={loading || saving || deleting || syncingAutomaticPages}
+              >
+                {syncingAutomaticPages ? <FaSpinner /> : <FaMagic />}
+                Auto Sync
+              </button>
+              <button
+                type="button"
+                onClick={refreshCompetitorAnalysis}
+                disabled={refreshingCompetitors}
+              >
+                {refreshingCompetitors ? <FaSpinner /> : <FaSyncAlt />}
+                Refresh Competitors
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedRegistryIds([]);
+                  setSelectionMode((enabled) => !enabled);
+                }}
+              >
+                {selectionMode ? "Exit bulk selection" : "Select for bulk actions"}
+              </button>
+              <div className="admin-compare-menu-filters">
+                <label>
+                  Source
+                  <select
+                    value={sourceFilter}
+                    onChange={(event) => {
+                      setCurrentPage(1);
+                      setSourceFilter(event.target.value);
+                    }}
+                    aria-label="Filter by source"
+                  >
+                    <option value="all">All Sources</option>
+                    <option value="automatic">Automatic</option>
+                    <option value="manual">Manual</option>
+                  </select>
+                </label>
+                <label>
+                  Launch date
+                  <select
+                    value={latestWindowFilter}
+                    onChange={(event) => {
+                      setCurrentPage(1);
+                      setLatestWindowFilter(event.target.value);
+                    }}
+                    aria-label="Filter by launch date"
+                  >
+                    {LATEST_WINDOW_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {latestWindowFilter === "custom" ? (
+                  <input
+                    type="date"
+                    value={latestFromDate}
+                    onChange={(event) => {
+                      setCurrentPage(1);
+                      setLatestFromDate(event.target.value);
+                    }}
+                    aria-label="Launch date from"
+                  />
+                ) : null}
+              </div>
+            </div>
+          </details>
           <button
             type="button"
             onClick={resetDraft}
             disabled={saving || deleting}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-gradient-to-r from-[#4D39FF] to-[#7A2CFF] px-4 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-60"
+            className="admin-action-button is-primary"
           >
             <FaPlus />
-            New Compare Page
+            Create comparison
           </button>
         </div>
       </section>
 
-      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <AdminWorkspaceTabs group="compare" />
+
+      <section className="admin-reference-summary">
         {[
           {
             label: "Total Pages",
@@ -1633,22 +1809,15 @@ export default function ComparePages() {
         ].map((card) => {
           const Icon = card.icon;
           return (
-            <div
-              key={card.label}
-              className="rounded-md border border-slate-200 bg-white px-4 py-4"
-            >
-              <div className="flex items-start gap-4">
-                <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-full ${card.accent}`}
-                >
-                  <Icon className="text-lg" />
+            <div key={card.label}>
+              <div>
+                <div>
+                  <Icon />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-slate-500">{card.label}</p>
-                  <p className="mt-1 text-4xl font-bold leading-none tracking-tight text-slate-950">
-                    {card.value}
-                  </p>
-                  <p className="mt-2 text-sm text-slate-500">{card.helper}</p>
+                  <p>{card.label}</p>
+                  <p>{card.value}</p>
+                  <p>{card.helper}</p>
                 </div>
               </div>
             </div>
@@ -1657,234 +1826,162 @@ export default function ComparePages() {
       </section>
 
       {error ? (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div >
           {error}
         </div>
       ) : null}
 
       {existingPageHint ? (
-        <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="admin-reference-compare-notice" role="status">
+          <div className="admin-reference-compare-notice-copy">
+            <FaExclamationCircle aria-hidden="true" />
             <div>
-              <p className="font-semibold">A compare page already exists for this device set.</p>
-              <p className="mt-1 text-amber-800">
+              <strong>Compare page already exists</strong>
+              <span>
                 {existingPageHint.source === "automatic"
                   ? "This automatic compare page already matches the current devices."
                   : "You can open the existing page instead of creating a duplicate."}
-              </p>
-              <p className="mt-1 text-xs text-amber-700">
-                {existingPageHint.route_path || "/compare"}
-              </p>
+              </span>
+              <code>{existingPageHint.route_path || "/compare"}</code>
             </div>
+          </div>
+          <div className="admin-reference-compare-notice-actions">
             {existingPageHint.id ? (
               <button
                 type="button"
                 onClick={() => loadPageDetail(existingPageHint.id)}
-                className="inline-flex h-10 items-center justify-center rounded-md border border-amber-300 bg-white px-4 text-sm font-semibold text-amber-900 transition hover:bg-amber-100"
               >
                 Open Existing Page
               </button>
             ) : null}
+            <button
+              type="button"
+              onClick={() => setExistingPageHint(null)}
+              aria-label="Dismiss existing compare page notice"
+              title="Dismiss"
+            >
+              <FaTimes aria-hidden="true" />
+            </button>
           </div>
         </div>
       ) : null}
 
-      <section className="space-y-4">
-        <div className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-          <div className="inline-flex w-full rounded-md border border-slate-200 bg-slate-50 p-1 sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setActiveStudioView("registry")}
-              className={`inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition sm:flex-none ${
-                activeStudioView === "registry"
-                  ? "bg-white text-[#4D39FF] shadow-sm"
-                  : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              <FaListUl className="text-sm" />
-              Registry
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveStudioView("editor")}
-              className={`inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition sm:flex-none ${
-                activeStudioView === "editor"
-                  ? "bg-white text-[#4D39FF] shadow-sm"
-                  : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              <FaMagic className="text-sm" />
-              Editor
-            </button>
-          </div>
-          <p className="text-sm text-slate-500">
-            {activeStudioView === "registry"
-              ? `${filteredPages.length.toLocaleString("en-IN")} compare pages in registry`
-              : `Editing ${editorIdentity}`}
-          </p>
-        </div>
-
+      <section className="admin-reference-registry">
         {activeStudioView === "registry" ? (
-          <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-          <div className="border-b border-slate-200 px-3 py-4 sm:px-4">
-            <h2 className="text-lg font-semibold text-slate-950">
+          <div >
+          <div className="admin-reference-registry-title">
+            <h2>
               Compare Page Registry
             </h2>
           </div>
 
-          <div className="border-b border-slate-200 px-2 py-3 sm:px-4">
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_0.75fr_0.75fr_0.85fr_0.9fr_auto]">
-              <div className="relative">
-                <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
-                <input
-                  type="text"
-                  value={registryQuery}
-                  onChange={(event) => setRegistryQuery(event.target.value)}
-                  placeholder="Search compare pages..."
-                  className="h-11 w-full rounded-md border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
-                />
-              </div>
-              <select
-                value={sourceFilter}
-                onChange={(event) => setSourceFilter(event.target.value)}
-                className="h-11 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
-              >
-                <option value="all">All Source</option>
-                <option value="automatic">Automatic</option>
-                <option value="manual">Manual</option>
-              </select>
-              <select
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
-                className="h-11 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
-              >
-                <option value="all">All Status</option>
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
-              </select>
+          <div className="admin-reference-toolbar admin-reference-compare-toolbar">
+            <div className="admin-reference-search">
+              <FaSearch aria-hidden="true" />
+              <input
+                type="text"
+                value={registryQuery}
+                onChange={(event) => {
+                  setCurrentPage(1);
+                  setRegistryQuery(event.target.value);
+                }}
+                placeholder="Search by name, model or SKU..."
+                aria-label="Search comparison pages"
+              />
+            </div>
+            <div className="admin-reference-filters">
               <select
                 value={segmentFilter}
-                onChange={(event) => setSegmentFilter(event.target.value)}
-                className="h-11 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
+                onChange={(event) => {
+                  setCurrentPage(1);
+                  setSegmentFilter(event.target.value);
+                }}
+                aria-label="Filter by category"
               >
-                <option value="all">All Segment</option>
+                <option value="all">Category: All</option>
                 {segmentOptions.map((option) => (
                   <option key={option} value={option}>
-                    {option}
+                    {comparePageCategory({ items: [{ product_type: option }] })}
                   </option>
                 ))}
               </select>
-              <div className="grid gap-2">
-                <select
-                  value={latestWindowFilter}
-                  onChange={(event) => setLatestWindowFilter(event.target.value)}
-                  className="h-11 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
-                >
-                  {LATEST_WINDOW_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                {latestWindowFilter === "custom" ? (
-                  <input
-                    type="date"
-                    value={latestFromDate}
-                    onChange={(event) => setLatestFromDate(event.target.value)}
-                    className="h-11 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF] lg:col-span-1"
-                  />
-                ) : null}
-              </div>
-              <button
-                type="button"
-                onClick={loadPages}
-                disabled={loading || syncingAutomaticPages}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+              <select
+                value={statusFilter}
+                onChange={(event) => {
+                  setCurrentPage(1);
+                  setStatusFilter(event.target.value);
+                }}
+                aria-label="Filter by status"
               >
-                {loading ? (
-                  <FaSpinner className="animate-spin text-sm" />
-                ) : (
-                  <FaSearch className="text-sm" />
-                )}
-              </button>
+                <option value="all">Status: All</option>
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
             </div>
+            <button
+              type="button"
+              className="admin-reference-export"
+              onClick={exportComparePages}
+              disabled={exporting || loading}
+            >
+              {exporting ? <FaSpinner aria-hidden="true" /> : <FaDownload aria-hidden="true" />}
+              Export
+            </button>
           </div>
 
-          <div className="flex flex-col gap-1 px-3 py-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-            <span>
-              {filteredPages.length.toLocaleString("en-IN")} loaded
-              {compareStats.filtered_total !== filteredPages.length
-                ? ` of ${compareStats.filtered_total.toLocaleString("en-IN")}`
-                : ""}{" "}
-              results
-            </span>
-            <span>
-              Launch{" "}
-              {formatDateOnly(
-                compareStats.filtered_latest_launch_date ||
-                  compareStats.latest_launch_date,
-              ) || "not set"}
-              {" | "}
-              Updated{" "}
-              {formatDateTime(
-                compareStats.filtered_latest_updated_at ||
-                  compareStats.latest_updated_at,
-              ) || "not synced yet"}
-            </span>
-          </div>
 
           {selectedRegistryIds.length ? (
-            <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-              <span className="text-sm font-semibold text-slate-700">
+            <div className="admin-reference-compare-bulk-actions">
+              <span >
                 {selectedRegistryIds.length} selected
               </span>
-              <div className="flex flex-wrap gap-2">
+              <div >
                 <button
                   type="button"
                   onClick={() => bulkUpdateSelectedPages({ status: "published" })}
                   disabled={bulkUpdating}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-emerald-200 bg-white px-3 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-60"
+
                 >
-                  <FaCheckCircle className="text-xs" />
+                  <FaCheckCircle  />
                   Publish
                 </button>
                 <button
                   type="button"
                   onClick={() => bulkUpdateSelectedPages({ status: "draft" })}
                   disabled={bulkUpdating}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+
                 >
-                  <FaTimes className="text-xs" />
+                  <FaTimes  />
                   Draft
                 </button>
                 <button
                   type="button"
                   onClick={() => bulkUpdateSelectedPages({ source: "automatic" })}
                   disabled={bulkUpdating}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-blue-200 bg-white px-3 text-xs font-semibold text-[#345CFF] transition hover:bg-blue-50 disabled:opacity-60"
+
                 >
-                  <FaMagic className="text-xs" />
+                  <FaMagic  />
                   Automatic
                 </button>
                 <button
                   type="button"
                   onClick={() => bulkUpdateSelectedPages({ source: "manual" })}
                   disabled={bulkUpdating}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-amber-200 bg-white px-3 text-xs font-semibold text-amber-700 transition hover:bg-amber-50 disabled:opacity-60"
+
                 >
-                  <FaSave className="text-xs" />
+                  <FaSave  />
                   Manual
                 </button>
                 <button
                   type="button"
                   onClick={bulkDeleteSelectedPages}
                   disabled={bulkUpdating}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+
                 >
                   {bulkUpdating ? (
-                    <FaSpinner className="animate-spin text-xs" />
+                    <FaSpinner  />
                   ) : (
-                    <FaTrash className="text-xs" />
+                    <FaTrash  />
                   )}
                   Delete
                 </button>
@@ -1892,42 +1989,42 @@ export default function ComparePages() {
             </div>
           ) : null}
 
-          <div className="hidden lg:block">
-            <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:h-0">
-              <table className="min-w-[1040px] w-full text-sm text-slate-700">
+          <div className="admin-reference-table-card">
+            <div className="admin-reference-table-scroll">
+              <CommonTable
+                className={`hooks-table-compact${selectionMode ? " hooks-table-selectable" : ""}`}
+              >
                 <thead>
-                  <tr className="border-y border-slate-200 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                    <th className="w-10 px-3 py-3 sm:px-4">
+                  <tr>
+                    {selectionMode ? <th>
                       <input
                         type="checkbox"
                         checked={allVisibleRegistryRowsSelected}
                         onChange={toggleVisibleRegistrySelection}
                         disabled={!visibleRegistryIds.length || bulkUpdating}
                         aria-label="Select visible compare pages"
-                        className="h-4 w-4 rounded border-slate-300 text-[#4D39FF] focus:ring-[#4D39FF]"
+
                       />
-                    </th>
-                    <th className="px-3 py-3 sm:px-4">Compare Page</th>
-                    <th className="px-3 py-3">Devices</th>
-                    <th className="px-3 py-3">Source</th>
-                    <th className="px-3 py-3">Segment</th>
-                    <th className="px-3 py-3">Count</th>
-                    <th className="px-3 py-3">Status</th>
-                    <th className="px-3 py-3">Launch</th>
-                    <th className="px-3 py-3">Updated</th>
-                    <th className="px-3 py-3 text-right">Actions</th>
+                    </th> : null}
+                    <th>Compare Page</th>
+                    <th>Category</th>
+                    <th>Products</th>
+                    <th>Slug</th>
+                    <th>Updated</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan="10" className="px-4 py-10 text-center">
-                        <FaSpinner className="mx-auto animate-spin text-xl text-[#4D39FF]" />
+                      <td colSpan={selectionMode ? 8 : 7}>
+                        <FaSpinner  />
                       </td>
                     </tr>
                   ) : paginatedPages.length === 0 ? (
                     <tr>
-                      <td colSpan="10" className="px-4 py-10 text-center text-sm text-slate-500">
+                      <td colSpan={selectionMode ? 8 : 7}>
                         No compare pages found.
                       </td>
                     </tr>
@@ -1935,108 +2032,64 @@ export default function ComparePages() {
                     paginatedPages.map((page) => {
                       const isActive = !isCreateMode && selectedPageId === page.id;
                       return (
-                        <tr
-                          key={page.id}
-                          className={`border-b border-slate-100 transition ${
-                            isActive ? "bg-[#F5F3FF]" : "hover:bg-slate-50"
-                          }`}
-                        >
-                          <td className="px-3 py-3 align-top sm:px-4">
+                        <tr key={page.id} className={isActive ? "is-selected" : ""}>
+                          {selectionMode ? <td>
                             <input
                               type="checkbox"
                               checked={selectedRegistryIdSet.has(Number(page.id))}
                               onChange={() => toggleRegistryPageSelection(page.id)}
                               disabled={bulkUpdating}
                               aria-label={`Select ${page.title || page.slug || "compare page"}`}
-                              className="h-4 w-4 rounded border-slate-300 text-[#4D39FF] focus:ring-[#4D39FF]"
+
                             />
-                          </td>
-                          <td className="px-3 py-3 align-top sm:px-4">
-                            <div className="max-w-[240px]">
-                              <p className="line-clamp-2 text-sm font-semibold text-slate-900">
-                                {page.title || page.slug || "Untitled compare page"}
-                              </p>
-                              <p className="mt-1 line-clamp-1 text-xs text-slate-500">
-                                {page.route_path || previewRoutePath}
-                              </p>
-                            </div>
-                          </td>
-                          <td className="px-3 py-3 align-top">
-                            <div className="flex items-center gap-1.5">
-                              {page.items.slice(0, 3).map((item, index) => (
-                                <DeviceThumb
-                                  key={`${page.id}-${item.product_id}`}
-                                  item={enhanceItemWithThumb(item)}
-                                  index={index}
-                                  className="h-10 w-8"
-                                  textClassName="text-[11px]"
-                                  alt={`${item.product_name} thumbnail`}
-                                />
-                              ))}
-                              <span className="ml-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-slate-200 px-2 text-[11px] font-semibold text-slate-500">
-                                {page.items.length}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-3 py-3 align-top">
-                            <span
-                              className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                                page.source === "automatic"
-                                  ? "bg-blue-50 text-[#345CFF]"
-                                  : "bg-amber-50 text-amber-600"
-                              }`}
+                          </td> : null}
+                          <td>
+                            <button
+                              type="button"
+                              className="hooks-table-compare-title"
+                              onClick={() => loadPageDetail(page.id)}
                             >
-                              {page.source === "automatic" ? "Automatic" : "Manual"}
-                            </span>
+                              {comparePageDisplayName(page)}
+                            </button>
                           </td>
-                          <td className="px-3 py-3 align-top text-sm text-slate-700">
-                            {page.segment_label || "-"}
+                          <td>{comparePageCategory(page)}</td>
+                          <td>{page.items.length.toLocaleString("en-IN")}</td>
+                          <td className="hooks-table-compare-slug">
+                            {page.slug || "-"}
                           </td>
-                          <td className="px-3 py-3 align-top font-semibold text-slate-900">
-                            {page.manual_compare_count
-                              ? `${page.manual_compare_count.toLocaleString("en-IN")}`
-                              : "-"}
-                          </td>
-                          <td className="px-3 py-3 align-top">
+                          <td>{formatRegistryDate(page.updated_at) || "-"}</td>
+                          <td>
                             <span
-                              className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                              className={`hooks-table-status ${
                                 page.status === "published"
-                                  ? "bg-emerald-50 text-emerald-600"
-                                  : "bg-slate-100 text-slate-600"
+                                  ? "hooks-table-status-published"
+                                  : "hooks-table-status-draft"
                               }`}
                             >
                               {page.status === "published" ? "Published" : "Draft"}
                             </span>
                           </td>
-                          <td className="px-3 py-3 align-top text-xs text-slate-500">
-                            {formatDateOnly(
-                              page.primary_launch_date ||
-                                page.launch_date ||
-                                page.latest_launch_date,
-                            ) || "-"}
-                          </td>
-                          <td className="px-3 py-3 align-top text-xs text-slate-500">
-                            {formatDateTime(page.updated_at) || "Not saved"}
-                          </td>
-                          <td className="px-3 py-3 align-top text-right">
-                            <div className="flex items-center justify-end gap-2">
+                          <td>
+                            <div className="hooks-table-actions">
                               <button
                                 type="button"
                                 onClick={() => loadPageDetail(page.id)}
-                                className="inline-flex h-9 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                disabled={loading || deleting}
+                                aria-label={`Edit ${page.title || "compare page"}`}
+                                title="Edit compare page"
                               >
-                                Open
+                                <FaEdit aria-hidden="true" />
                               </button>
-                              {page.route_path ? (
-                                <a
-                                  href={`${SITE_ORIGIN}${page.route_path}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex h-9 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-[#4D39FF] transition hover:bg-slate-50"
-                                >
-                                  <FaExternalLinkAlt className="text-[11px]" />
-                                </a>
-                              ) : null}
+                              <button
+                                type="button"
+                                className="hooks-table-action-danger"
+                                onClick={() => deleteRegistryPage(page)}
+                                disabled={deleting || bulkUpdating}
+                                aria-label={`Delete ${page.title || "compare page"}`}
+                                title="Delete compare page"
+                              >
+                                <FaTrash aria-hidden="true" />
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -2044,17 +2097,17 @@ export default function ComparePages() {
                     })
                   )}
                 </tbody>
-              </table>
+              </CommonTable>
             </div>
           </div>
 
-          <div className="lg:hidden">
+          <div className="admin-reference-mobile-cards admin-reference-compare-cards">
             {loading ? (
-              <div className="px-4 py-10 text-center">
-                <FaSpinner className="mx-auto animate-spin text-xl text-[#4D39FF]" />
+              <div >
+                <FaSpinner  />
               </div>
             ) : paginatedPages.length === 0 ? (
-              <div className="px-4 py-10 text-center text-sm text-slate-500">
+              <div >
                 No compare pages found.
               </div>
             ) : (
@@ -2062,95 +2115,75 @@ export default function ComparePages() {
                 const isActive = !isCreateMode && selectedPageId === page.id;
                 return (
                   <article
+                    className={`admin-reference-compare-card${isActive ? " is-active" : ""}`}
                     key={page.id}
-                    className={`border-t border-slate-200 px-2 py-3 ${
-                      isActive ? "bg-[#F5F3FF]" : ""
-                    }`}
                   >
-                    <div className="rounded-md border border-slate-200 bg-white px-3 py-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 items-start gap-3">
+                    <div className="admin-reference-compare-card-heading">
+                      <div>
+                        {selectionMode ? (
                           <input
                             type="checkbox"
                             checked={selectedRegistryIdSet.has(Number(page.id))}
                             onChange={() => toggleRegistryPageSelection(page.id)}
                             disabled={bulkUpdating}
                             aria-label={`Select ${page.title || page.slug || "compare page"}`}
-                            className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-[#4D39FF] focus:ring-[#4D39FF]"
                           />
-                          <div className="min-w-0">
-                          <h3 className="line-clamp-2 text-sm font-semibold text-slate-900">
-                            {page.title || page.slug || "Untitled compare page"}
-                          </h3>
-                          <p className="mt-1 line-clamp-1 text-xs text-slate-500">
-                            {page.route_path || previewRoutePath}
-                          </p>
-                          </div>
+                        ) : null}
+                        <div>
+                          <button
+                            type="button"
+                            className="hooks-table-compare-title"
+                            onClick={() => loadPageDetail(page.id)}
+                          >
+                            {comparePageDisplayName(page)}
+                          </button>
+                          <p>{page.slug || "-"}</p>
                         </div>
+                      </div>
+                      <div className="hooks-table-actions">
                         <button
                           type="button"
                           onClick={() => loadPageDetail(page.id)}
-                          className="inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
+                          aria-label={`Edit ${page.title || "compare page"}`}
                         >
-                          Open
+                          <FaEdit aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="hooks-table-action-danger"
+                          onClick={() => deleteRegistryPage(page)}
+                          disabled={deleting || bulkUpdating}
+                          aria-label={`Delete ${page.title || "compare page"}`}
+                        >
+                          <FaTrash aria-hidden="true" />
                         </button>
                       </div>
+                    </div>
 
-                      <div className="mt-3 flex items-center gap-1.5">
-                        {page.items.slice(0, 3).map((item, index) => (
-                          <DeviceThumb
-                            key={`${page.id}-mobile-${item.product_id}`}
-                            item={enhanceItemWithThumb(item)}
-                            index={index}
-                            className="h-10 w-8"
-                            textClassName="text-[11px]"
-                            alt={`${item.product_name} thumbnail`}
-                          />
-                        ))}
-                        <span className="ml-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-slate-200 px-2 text-[11px] font-semibold text-slate-500">
-                          {page.items.length}
-                        </span>
+                    <div className="admin-reference-compare-card-meta">
+                      <div>
+                        <span>Category</span>
+                        <span>{comparePageCategory(page)}</span>
                       </div>
-
-                      <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-                        <div>
-                          <p className="font-semibold uppercase tracking-[0.12em] text-slate-400">
-                            Source
-                          </p>
-                          <p className="mt-1 text-slate-700 capitalize">{page.source}</p>
-                        </div>
-                        <div>
-                          <p className="font-semibold uppercase tracking-[0.12em] text-slate-400">
-                            Status
-                          </p>
-                          <p className="mt-1 text-slate-700 capitalize">{page.status}</p>
-                        </div>
-                        <div>
-                          <p className="font-semibold uppercase tracking-[0.12em] text-slate-400">
-                            Segment
-                          </p>
-                          <p className="mt-1 text-slate-700">{page.segment_label || "-"}</p>
-                        </div>
-                        <div>
-                          <p className="font-semibold uppercase tracking-[0.12em] text-slate-400">
-                            Launch
-                          </p>
-                          <p className="mt-1 text-slate-700">
-                            {formatDateOnly(
-                              page.primary_launch_date ||
-                                page.launch_date ||
-                                page.latest_launch_date,
-                            ) || "-"}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="font-semibold uppercase tracking-[0.12em] text-slate-400">
-                            Updated
-                          </p>
-                          <p className="mt-1 text-slate-700">
-                            {formatDateTime(page.updated_at) || "Not saved"}
-                          </p>
-                        </div>
+                      <div>
+                        <span>Products</span>
+                        <span>{page.items.length.toLocaleString("en-IN")}</span>
+                      </div>
+                      <div>
+                        <span>Updated</span>
+                        <span>{formatRegistryDate(page.updated_at) || "-"}</span>
+                      </div>
+                      <div>
+                        <span>Status</span>
+                        <span
+                          className={`hooks-table-status ${
+                            page.status === "published"
+                              ? "hooks-table-status-published"
+                              : "hooks-table-status-draft"
+                          }`}
+                        >
+                          {page.status === "published" ? "Published" : "Draft"}
+                        </span>
                       </div>
                     </div>
                   </article>
@@ -2159,16 +2192,17 @@ export default function ComparePages() {
             )}
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-slate-200 px-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-            <p className="text-sm text-slate-500">
-              Showing {pageRangeStart}-{pageRangeEnd} of {filteredPages.length} compare pages
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="admin-reference-pagination">
+            <div>
+              <p>
+                Showing {pageRangeStart}-{pageRangeEnd} of{" "}
+                {compareStats.filtered_total.toLocaleString("en-IN")} records
+              </p>
+              <div className="admin-reference-pagination-controls">
               <button
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={currentPageSafe <= 1}
-                className="inline-flex h-9 min-w-9 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
               >
                 {"<"}
               </button>
@@ -2177,55 +2211,54 @@ export default function ComparePages() {
                   key={pageNumber}
                   type="button"
                   onClick={() => setCurrentPage(pageNumber)}
-                  className={`inline-flex h-9 min-w-9 items-center justify-center rounded-md border px-3 text-sm font-semibold transition ${
-                    pageNumber === currentPageSafe
-                      ? "border-[#4D39FF] bg-[#4D39FF] text-white"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  }`}
+                  className={pageNumber === currentPageSafe ? "is-active" : ""}
                 >
                   {pageNumber}
                 </button>
               ))}
+              {pageNumberItems[pageNumberItems.length - 1] < totalPages ? (
+                <span aria-hidden="true">...</span>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                 disabled={currentPageSafe >= totalPages}
-                className="inline-flex h-9 min-w-9 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
               >
                 {">"}
               </button>
+              </div>
             </div>
           </div>
         </div>
         ) : null}
 
         {activeStudioView === "editor" ? (
-          <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-          <div className="flex flex-col gap-3 border-b border-slate-200 px-3 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div >
+          <div >
+            <div >
               <button
                 type="button"
                 onClick={() => setActiveStudioView("registry")}
-                className="inline-flex h-9 items-center justify-center gap-2 self-start rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+
               >
-                <FaArrowLeft className="text-xs" />
+                <FaArrowLeft  />
                 Registry
               </button>
-              <h2 className="text-lg font-semibold text-slate-950">
+              <h2 >
                 Compare Page Editor
               </h2>
             </div>
-            <div className="text-sm text-slate-500">ID: {editorIdentity}</div>
+            <div >ID: {editorIdentity}</div>
           </div>
 
-          <div className="space-y-0">
-            <section className="border-b border-slate-200 px-2 py-4 sm:px-4">
-              <h3 className="text-sm font-semibold text-slate-950">
+          <div >
+            <section >
+              <h3 >
                 1. Select Smartphones (2 to 3)
               </h3>
 
-              <div className="mt-3 flex flex-col gap-3">
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div >
+                <div >
                   {form.items.map((item, index) => {
                     const isPrimary = item.product_id === form.primary_product_id;
                     const canMoveLeft = index > 0;
@@ -2233,79 +2266,75 @@ export default function ComparePages() {
                     return (
                       <div
                         key={item.product_id}
-                        className={`relative rounded-md border px-3 py-3 ${
-                          isPrimary
-                            ? "border-[#8B5CF6] bg-[#FAF7FF]"
-                            : "border-slate-200 bg-white"
-                        }`}
+
                       >
                         {isPrimary ? (
-                          <span className="absolute left-0 top-0 rounded-br-md rounded-tl-md bg-[#6D35FF] px-2 py-1 text-[10px] font-semibold text-white">
+                          <span >
                             Primary
                           </span>
                         ) : null}
                         <button
                           type="button"
                           onClick={() => handleRemoveItem(item.product_id)}
-                          className="absolute right-2 top-2 text-slate-400 transition hover:text-slate-700"
+
                         >
-                          <FaTimes className="text-sm" />
+                          <FaTimes  />
                         </button>
-                        <div className="flex items-center gap-3 pt-4">
-                          <div className="flex shrink-0 flex-col gap-0.5 pt-1 text-slate-300">
-                            <span className="block h-1 w-1 rounded-full bg-current" />
-                            <span className="block h-1 w-1 rounded-full bg-current" />
-                            <span className="block h-1 w-1 rounded-full bg-current" />
-                            <span className="block h-1 w-1 rounded-full bg-current" />
+                        <div >
+                          <div >
+                            <span  />
+                            <span  />
+                            <span  />
+                            <span  />
                           </div>
                           <DeviceThumb
                             item={enhanceItemWithThumb(item)}
                             index={index}
-                            className="h-14 w-10 shrink-0"
+
                             alt={`${item.product_name} thumbnail`}
                           />
-                          <div className="min-w-0 flex-1">
-                            <p className="line-clamp-2 text-sm font-semibold text-slate-900">
+                          <div >
+                            <p >
                               {item.product_name}
                             </p>
-                            <p className="mt-1 text-xs text-slate-500">
+                            <p >
                               {item.brand_name || "Unknown brand"}
                             </p>
                           </div>
                         </div>
-                        <div className="mt-3 flex items-center justify-between gap-2">
+                        <div >
                           {!isPrimary ? (
                             <button
                               type="button"
                               onClick={() => handleSetPrimary(item.product_id)}
-                              className="text-xs font-semibold text-[#4D39FF]"
+
                             >
                               Make Primary
                             </button>
                           ) : (
-                            <span className="text-xs font-semibold text-emerald-600">
+                            <span >
                               Primary Device
                             </span>
                           )}
-                          <div className="flex items-center gap-1">
+                          <div >
                             {canMoveLeft ? (
                               <button
                                 type="button"
                                 onClick={() => handleMoveItem(index, -1)}
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-100 hover:text-slate-500"
+
                                 aria-label="Move device left"
                               >
-                                <span className="text-[10px]">{"<"}</span>
+                                <span >{"<"}</span>
                               </button>
                             ) : null}
                             {canMoveRight ? (
                               <button
                                 type="button"
                                 onClick={() => handleMoveItem(index, 1)}
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-100 hover:text-slate-500"
+
                                 aria-label="Move device right"
                               >
-                                <span className="text-[10px]">{">"}</span>
+                                <span >{">"}</span>
                               </button>
                             ) : null}
                           </div>
@@ -2318,14 +2347,14 @@ export default function ComparePages() {
                     <button
                       type="button"
                       onClick={() => searchInputRef.current?.focus()}
-                      className="flex min-h-[132px] items-center justify-center rounded-md border border-dashed border-[#C4B5FD] bg-[#FCFBFF] px-4 py-4 text-center"
+
                     >
                       <div>
-                        <p className="text-xl font-semibold text-[#6D35FF]">+</p>
-                        <p className="mt-2 text-sm font-semibold text-[#6D35FF]">
+                        <p >+</p>
+                        <p >
                           Add Device
                         </p>
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p >
                           ({form.items.length} to 3 devices)
                         </p>
                       </div>
@@ -2333,15 +2362,15 @@ export default function ComparePages() {
                   ) : null}
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div >
                   <button
                     type="button"
                     onClick={() => fetchSuggestions(form.primary_product_id, true)}
                     disabled={!form.primary_product_id || suggestionsLoading}
-                    className="inline-flex items-center gap-2 self-start text-sm font-semibold text-[#6D35FF] disabled:opacity-50"
+
                   >
                     {suggestionsLoading ? (
-                      <FaSpinner className="animate-spin" />
+                      <FaSpinner  />
                     ) : (
                       <FaMagic />
                     )}
@@ -2359,16 +2388,16 @@ export default function ComparePages() {
                         }));
                         setSuggestions([]);
                       }}
-                      className="inline-flex items-center gap-2 self-start text-sm font-semibold text-[#6D35FF]"
+
                     >
-                      <FaTrash className="text-xs" />
+                      <FaTrash  />
                       Clear all
                     </button>
                   ) : null}
                 </div>
 
-                <div className="relative">
-                  <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
+                <div >
+                  <FaSearch  />
                   <input
                     ref={searchInputRef}
                     type="text"
@@ -2376,25 +2405,25 @@ export default function ComparePages() {
                     onChange={(event) => setSearchQuery(event.target.value)}
                     id="compare-page-device-search"
                     placeholder="Search smartphones to add into this compare page"
-                    className="h-11 w-full rounded-md border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
+
                   />
                 </div>
 
                 {searchQuery.trim().length >= 2 ? (
-                  <div className="rounded-md border border-slate-200 bg-white">
+                  <div >
                     {searchLoading ? (
-                      <div className="px-4 py-4 text-sm text-slate-500">
-                        <span className="inline-flex items-center gap-2">
-                          <FaSpinner className="animate-spin" />
+                      <div >
+                        <span >
+                          <FaSpinner  />
                           Searching smartphones
                         </span>
                       </div>
                     ) : searchResults.length === 0 ? (
-                      <div className="px-4 py-4 text-sm text-slate-500">
+                      <div >
                         No smartphone results found.
                       </div>
                     ) : (
-                      <div className="divide-y divide-slate-200">
+                      <div >
                         {searchResults.map((item, index) => {
                           const alreadyAdded = form.items.some(
                             (entry) => entry.product_id === item.product_id,
@@ -2402,20 +2431,20 @@ export default function ComparePages() {
                           return (
                             <div
                               key={item.product_id}
-                              className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+
                             >
-                              <div className="flex min-w-0 items-center gap-3">
+                              <div >
                                 <DeviceThumb
                                   item={enhanceItemWithThumb(item)}
                                   index={index}
-                                  className="h-12 w-9 shrink-0"
+
                                   alt={`${item.product_name} thumbnail`}
                                 />
-                                <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-slate-900">
+                                <div >
+                                  <p >
                                     {item.product_name}
                                   </p>
-                                  <p className="mt-1 text-xs text-slate-500">
+                                  <p >
                                     {item.brand_name || "Unknown brand"}
                                     {item.best_price != null
                                       ? ` | Rs ${Number(item.best_price).toLocaleString("en-IN")}`
@@ -2423,7 +2452,7 @@ export default function ComparePages() {
                                   </p>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-2">
+                              <div >
                                 <button
                                   type="button"
                                   onClick={() => addItemToForm(item, false)}
@@ -2432,7 +2461,7 @@ export default function ComparePages() {
                                     (form.items.length >= MAX_COMPARE_ITEMS &&
                                       !alreadyAdded)
                                   }
-                                  className="inline-flex h-9 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+
                                 >
                                   {alreadyAdded ? "Added" : "Add"}
                                 </button>
@@ -2443,7 +2472,7 @@ export default function ComparePages() {
                                     form.items.length >= MAX_COMPARE_ITEMS &&
                                     !alreadyAdded
                                   }
-                                  className="inline-flex h-9 items-center justify-center rounded-md bg-[#4D39FF] px-3 text-xs font-semibold text-white transition hover:opacity-95 disabled:opacity-50"
+
                                 >
                                   Use as Primary
                                 </button>
@@ -2457,14 +2486,14 @@ export default function ComparePages() {
                 ) : null}
 
                 {form.primary_product_id && availableSuggestions.length ? (
-                  <div className="flex flex-wrap gap-2">
+                  <div >
                     {availableSuggestions.map((item) => (
                       <button
                         key={`suggestion-${item.product_id}`}
                         type="button"
                         onClick={() => handleAddSuggestion(item)}
                         disabled={form.items.length >= MAX_COMPARE_ITEMS}
-                        className="rounded-full border border-[#C4B5FD] bg-[#FAF7FF] px-3 py-1.5 text-xs font-semibold text-[#6D35FF] transition hover:bg-[#F4F0FF] disabled:opacity-50"
+
                       >
                         {`+ ${item.product_name}`}
                       </button>
@@ -2474,25 +2503,25 @@ export default function ComparePages() {
               </div>
             </section>
 
-            <section className="border-b border-slate-200 px-2 py-4 sm:px-4">
-              <h3 className="text-sm font-semibold text-slate-950">2. SEO Settings</h3>
-              <div className="mt-3 space-y-3">
+            <section >
+              <h3 >2. SEO Settings</h3>
+              <div >
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label >
                     Slug
                   </label>
-                  <div className="flex overflow-hidden rounded-md border border-slate-200">
+                  <div >
                     <input
                       type="text"
                       value={form.slug}
                       onChange={(event) => setField("slug", event.target.value)}
                       placeholder={previewSlug || "auto generated on save"}
-                      className="h-11 min-w-0 flex-1 border-0 px-3 text-sm text-slate-700 outline-none"
+
                     />
                     <button
                       type="button"
                       onClick={() => copyValue(previewSlug, "Slug")}
-                      className="border-l border-slate-200 px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+
                     >
                       Copy
                     </button>
@@ -2500,11 +2529,11 @@ export default function ComparePages() {
                 </div>
 
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between gap-3">
-                    <label className="block text-sm font-medium text-slate-700">
+                  <div >
+                    <label >
                       SEO Title
                     </label>
-                    <span className="text-xs text-slate-400">
+                    <span >
                       {form.title.length || previewTitle.length}/70
                     </span>
                   </div>
@@ -2513,16 +2542,16 @@ export default function ComparePages() {
                     value={form.title}
                     onChange={(event) => setField("title", event.target.value)}
                     placeholder={previewTitle}
-                    className="h-11 w-full rounded-md border border-slate-200 px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
+
                   />
                 </div>
 
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between gap-3">
-                    <label className="block text-sm font-medium text-slate-700">
+                  <div >
+                    <label >
                       Meta Description
                     </label>
-                    <span className="text-xs text-slate-400">
+                    <span >
                       {form.meta_description.length || previewDescription.length}/160
                     </span>
                   </div>
@@ -2531,46 +2560,46 @@ export default function ComparePages() {
                     onChange={(event) => setField("meta_description", event.target.value)}
                     placeholder={previewDescription}
                     rows={3}
-                    className="w-full rounded-md border border-slate-200 px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
+
                   />
                 </div>
               </div>
             </section>
 
-            <section className="border-b border-slate-200 px-2 py-4 sm:px-4">
-              <h3 className="text-sm font-semibold text-slate-950">
+            <section >
+              <h3 >
                 3. Publishing Settings
               </h3>
 
-              <div className="mt-3 grid gap-3 lg:grid-cols-3">
+              <div >
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label >
                     Status
                   </label>
                   <select
                     value={form.status}
                     onChange={(event) => setField("status", event.target.value)}
-                    className="h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
+
                   >
                     <option value="draft">Draft</option>
                     <option value="published">Published</option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label >
                     Source
                   </label>
                   <select
                     value={form.source}
                     onChange={(event) => setField("source", event.target.value)}
-                    className="h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
+
                   >
                     <option value="automatic">Automatic</option>
                     <option value="manual">Manual</option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label >
                     Generation Reason
                   </label>
                   <select
@@ -2578,7 +2607,7 @@ export default function ComparePages() {
                     onChange={(event) =>
                       setField("generation_reason", event.target.value)
                     }
-                    className="h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
+
                   >
                     <option value="">Select reason</option>
                     {generationReasonOptions.map((option) => (
@@ -2590,9 +2619,9 @@ export default function ComparePages() {
                 </div>
               </div>
 
-              <div className="mt-3 grid gap-3 lg:grid-cols-2">
+              <div >
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label >
                     Segment Label
                   </label>
                   <input
@@ -2600,11 +2629,11 @@ export default function ComparePages() {
                     value={form.segment_label}
                     onChange={(event) => setField("segment_label", event.target.value)}
                     placeholder={previewSegmentLabel || "Premium"}
-                    className="h-11 w-full rounded-md border border-slate-200 px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
+
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label >
                     Smartphone Type Label
                   </label>
                   <input
@@ -2614,26 +2643,26 @@ export default function ComparePages() {
                       setField("smartphone_type_label", event.target.value)
                     }
                     placeholder="Camera Flagship"
-                    className="h-11 w-full rounded-md border border-slate-200 px-3 text-sm text-slate-700 outline-none transition focus:border-[#4D39FF]"
+
                   />
                 </div>
               </div>
 
-              <div className="mt-3">
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <div >
+                <label >
                   Route Path (Auto-generated)
                 </label>
-                <div className="flex overflow-hidden rounded-md border border-slate-200">
+                <div >
                   <input
                     type="text"
                     value={currentRoutePath}
                     readOnly
-                    className="h-11 min-w-0 flex-1 border-0 bg-slate-50 px-3 text-sm text-slate-700 outline-none"
+
                   />
                   <button
                     type="button"
                     onClick={() => copyValue(currentRoutePath, "Route path")}
-                    className="border-l border-slate-200 px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+
                   >
                     Copy
                   </button>
@@ -2641,57 +2670,57 @@ export default function ComparePages() {
               </div>
             </section>
 
-            <section className="border-b border-slate-200 px-2 py-4 sm:px-4">
-              <h3 className="text-sm font-semibold text-slate-950">4. Live Preview</h3>
+            <section >
+              <h3 >4. Live Preview</h3>
 
-              <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
-                <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
-                  <div className="flex shrink-0 items-center gap-2">
+              <div >
+                <div >
+                  <div >
                     {form.items.length ? (
                       form.items.slice(0, MAX_COMPARE_ITEMS).map((item, index) => (
                         <React.Fragment key={`preview-${item.product_id}`}>
                           <DeviceThumb
                             item={enhanceItemWithThumb(item)}
                             index={index}
-                            className="h-20 w-12"
+
                             alt={`${item.product_name} preview`}
                           />
                           {index < Math.min(form.items.length, MAX_COMPARE_ITEMS) - 1 ? (
-                            <span className="text-xs font-semibold text-slate-400">VS</span>
+                            <span >VS</span>
                           ) : null}
                         </React.Fragment>
                       ))
                     ) : (
-                      <div className="rounded-md border border-dashed border-slate-200 px-4 py-5 text-sm text-slate-400">
+                      <div >
                         Add devices to preview compare layout
                       </div>
                     )}
                   </div>
 
-                  <div className="min-w-0 flex-1">
-                    <h4 className="text-xl font-semibold text-[#2944C5]">
+                  <div >
+                    <h4 >
                       {previewTitle}
                     </h4>
                     <a
                       href={`${SITE_ORIGIN}${currentRoutePath}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 inline-flex items-center gap-2 break-all text-sm text-emerald-600"
+
                     >
                       {`${SITE_ORIGIN}${currentRoutePath}`}
-                      <FaExternalLinkAlt className="text-xs" />
+                      <FaExternalLinkAlt  />
                     </a>
-                    <p className="mt-3 text-sm leading-6 text-slate-600">
+                    <p >
                       {previewDescription}
                     </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4D39FF]">
+                    <div >
+                      <span >
                         {form.items.length} Devices
                       </span>
-                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                      <span >
                         {form.source === "automatic" ? "Auto Generated" : "Manual"}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                      <span >
                         {form.updated_at
                           ? `Updated ${formatDateTime(form.updated_at)}`
                           : "Not saved yet"}
@@ -2702,33 +2731,33 @@ export default function ComparePages() {
               </div>
             </section>
 
-            <section className="px-2 py-4 sm:px-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <section >
+              <div >
                 {form.id ? (
                   <button
                     type="button"
                     onClick={deletePage}
                     disabled={saving || deleting}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-60"
+
                   >
-                    {deleting ? <FaSpinner className="animate-spin" /> : <FaTrash />}
+                    {deleting ? <FaSpinner  /> : <FaTrash />}
                     Delete Page
                   </button>
                 ) : (
-                  <span className="text-sm text-slate-400">
+                  <span >
                     Create a published compare page
                   </span>
                 )}
 
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div >
                   <button
                     type="button"
                     onClick={() => handleSaveAs("draft")}
                     disabled={loading || saving || deleting}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+
                   >
                     {saving && form.status === "draft" ? (
-                      <FaSpinner className="animate-spin" />
+                      <FaSpinner  />
                     ) : (
                       <FaSave />
                     )}
@@ -2738,10 +2767,10 @@ export default function ComparePages() {
                     type="button"
                     onClick={() => handleSaveAs("published")}
                     disabled={loading || saving || deleting}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-gradient-to-r from-[#4D39FF] to-[#7A2CFF] px-4 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-60"
+
                   >
                     {saving && form.status === "published" ? (
-                      <FaSpinner className="animate-spin" />
+                      <FaSpinner  />
                     ) : (
                       <FaSave />
                     )}

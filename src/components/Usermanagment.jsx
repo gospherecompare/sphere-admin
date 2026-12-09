@@ -1,5 +1,8 @@
+import CommonTable from "./Ui/CommonTable";
+import "./Usermanagment.css";
 // UserManagement.jsx
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { NavLink } from "react-router-dom";
 import axios from "axios";
 import { buildUrl } from "../api";
 import Cookies from "js-cookie";
@@ -31,15 +34,11 @@ import {
 import {
   FaChevronLeft,
   FaChevronRight,
-  FaEllipsisV,
-  FaFilter,
+  FaDownload,
   FaSearch,
-  FaSyncAlt,
-  FaUpload,
-  FaEdit,
-  FaTrash,
   FaPlus,
   FaEye,
+  FaCheck,
   FaUser,
   FaUsers,
   FaLock,
@@ -49,7 +48,6 @@ import {
   FaUserTag,
   FaPhone,
   FaEnvelope,
-  FaCalendar,
 } from "react-icons/fa";
 
 const DEFAULT_PERMISSION_MODULES = getPermissionMatrix();
@@ -192,8 +190,8 @@ const mergeRoleCatalog = (remoteRoles = [], localRoles = []) => {
   });
 
   return Array.from(roleMap.values()).sort((a, b) => {
-    if (Boolean(a?.built_in) !== Boolean(b?.built_in)) {
-      return Boolean(a?.built_in) ? -1 : 1;
+    if (a?.built_in !== b?.built_in) {
+      return a?.built_in ? -1 : 1;
     }
     return String(a?.title || a?.name || "").localeCompare(
       String(b?.title || b?.name || ""),
@@ -226,36 +224,13 @@ const mergePermissionCatalog = (remotePermissions = [], localPermissions = []) =
   );
 };
 
-const joinClasses = (...classes) => classes.filter(Boolean).join(" ");
-
-const PAGE_CLASS =
-  "mx-auto w-full max-w-[1720px] space-y-4 bg-[radial-gradient(circle_at_top,rgba(76,53,242,0.035),transparent_28%),linear-gradient(180deg,#ffffff_0%,#fcfdff_100%)] px-2 py-3 sm:px-3 md:px-4";
-const PANEL_CLASS =
-  "overflow-hidden rounded-md border border-slate-200 bg-white shadow-none";
-const CARD_CLASS =
-  "rounded-md border border-slate-200 bg-white p-4 shadow-none";
-const FIELD_CLASS =
-  "h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#345CFF] focus:bg-white focus:ring-0 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
-const TEXTAREA_CLASS = joinClasses(FIELD_CLASS, "min-h-[112px] resize-y");
-const PRIMARY_BUTTON_CLASS =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-[#4C35F2] bg-[#4C35F2] px-4 text-sm font-semibold text-white shadow-none transition hover:bg-[#3f2fcb] hover:text-white disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300";
-const SECONDARY_BUTTON_CLASS =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-none transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:text-slate-400";
-const TAB_BUTTON_CLASS =
-  "inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold shadow-none transition";
-const TABLE_ICON_BUTTON_CLASS =
-  "inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-none transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700";
-const TABLE_DANGER_BUTTON_CLASS =
-  "inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-none transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700";
-
 const MANAGEMENT_TABS = [
-  { id: 0, label: "Users", icon: FaUser },
-  { id: 1, label: "Roles", icon: FaUsers },
-  { id: 2, label: "Permissions", icon: FaLock },
+  { id: 0, label: "Users" },
+  { id: 1, label: "Roles & Permissions" },
 ];
 
 const USER_DETAILS_TABS = ["Profile", "Permissions", "Activity"];
-const USER_PAGE_SIZE_OPTIONS = [5, 10, 20];
+const USER_PAGE_SIZE = 10;
 
 const getDisplayName = (user) =>
   user?.display_name ||
@@ -296,52 +271,30 @@ const countRecentEntries = (items = [], days = 30) => {
   }).length;
 };
 
-const getRoleBadgeClass = (tone) => {
-  switch (tone) {
-    case "error":
-      return "border-rose-200 bg-rose-50 text-rose-700";
-    case "warning":
-      return "border-amber-200 bg-amber-50 text-amber-700";
-    case "primary":
-      return "border-blue-200 bg-blue-50 text-blue-700";
-    default:
-      return "border-slate-200 bg-slate-50 text-slate-600";
-  }
-};
-
-const getRoleIconClass = (tone) => {
-  switch (tone) {
-    case "error":
-      return "bg-rose-50 text-rose-600";
-    case "warning":
-      return "bg-amber-50 text-amber-600";
-    case "primary":
-      return "bg-blue-50 text-blue-600";
-    default:
-      return "bg-slate-100 text-slate-600";
-  }
-};
-
-const getStatusBadgeClass = (status) =>
-  String(status || "").toLowerCase() === "inactive"
-    ? "border-slate-200 bg-slate-50 text-slate-600"
-    : "border-emerald-200 bg-emerald-50 text-emerald-700";
-
 const ModalShell = ({ open, onClose, maxWidth = "max-w-4xl", children }) => {
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/45 p-4 sm:p-6"
+      className="admin-user-modal-backdrop"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
         }
       }}
     >
-      <div className={joinClasses("mx-auto my-6 w-full", maxWidth)}>
+      <div className="admin-user-modal-position">
         <div
-          className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-none"
+          className="admin-user-modal"
+          style={{
+            maxWidth:
+              {
+                "max-w-3xl": "48rem",
+                "max-w-4xl": "56rem",
+                "max-w-5xl": "64rem",
+                "max-w-6xl": "72rem",
+              }[maxWidth] || "56rem",
+          }}
           onClick={(event) => event.stopPropagation()}
           role="dialog"
           aria-modal="true"
@@ -361,6 +314,7 @@ const UserManagement = () => {
   const [permissions, setPermissions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedTab, setSelectedTab] = useState(0);
+  const [selectedAccessTab, setSelectedAccessTab] = useState("roles");
   const [selectedUser, setSelectedUser] = useState(null);
   const [userDialogOpen, setUserDialogOpen] = useState(false);
   const [roleAssignmentDialog, setRoleAssignmentDialog] = useState(false);
@@ -371,8 +325,8 @@ const UserManagement = () => {
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState("all");
   const [userStatusFilter, setUserStatusFilter] = useState("all");
+  const [userLastLoginFilter, setUserLastLoginFilter] = useState("all");
   const [userPage, setUserPage] = useState(1);
-  const [userPageSize, setUserPageSize] = useState(10);
   const [authSnapshot, setAuthSnapshot] = useState(() => ({
     permissions: getCurrentPermissions(),
   }));
@@ -699,6 +653,10 @@ const UserManagement = () => {
         actorRole: getCurrentSessionUser()?.role || "admin",
       });
       setUsers((prev) => prev.filter((user) => user.id !== id));
+      setSelectedUser((current) =>
+        String(current?.id) === String(id) ? null : current,
+      );
+      setUserDetailsDialogOpen(false);
       toast.success("User deleted successfully!", "Deleted");
     } catch (err) {
       console.error("Error deleting user:", err);
@@ -1024,45 +982,48 @@ const UserManagement = () => {
     return "default";
   };
 
-  const managementSummary = useMemo(
-    () => [
+  const managementSummary = useMemo(() => {
+    const activeUsers = users.filter(
+      (user) => normalizeLookupKey(user.status || "active") === "active",
+    );
+    const adminUsers = users.filter((user) =>
+      normalizeLookupKey(user.role || "").includes("admin"),
+    );
+    const pendingInvitations = users.filter((user) =>
+      ["invited", "pending"].includes(normalizeLookupKey(user.status || "")),
+    );
+
+    return [
       {
-        label: "Directory",
+        label: "Total users",
         value: users.length,
-        hint: "Accounts available in the admin workspace",
         icon: FaUsers,
-        iconClass: "bg-blue-50 text-blue-700",
+        tone: "blue",
         recent: countRecentEntries(users),
       },
       {
-        label: "Active Users",
-        value: users.filter((user) => user.status !== "inactive").length,
-        hint: "Currently enabled identities",
-        icon: FaUser,
-        iconClass: "bg-emerald-50 text-emerald-700",
-        recent: countRecentEntries(
-          users.filter((user) => user.status !== "inactive"),
-        ),
+        label: "Active",
+        value: activeUsers.length,
+        icon: FaCheck,
+        tone: "green",
+        recent: countRecentEntries(activeUsers),
       },
       {
-        label: "Role Sets",
-        value: roles.length,
-        hint: "Access profiles available for assignment",
+        label: "Administrators",
+        value: adminUsers.length,
         icon: FaShieldAlt,
-        iconClass: "bg-violet-50 text-violet-700",
-        recent: countRecentEntries(roles),
+        tone: "orange",
+        recent: countRecentEntries(adminUsers),
       },
       {
-        label: "Permission Catalog",
-        value: permissions.length,
-        hint: "Server-backed action rules in this workspace",
-        icon: FaLock,
-        iconClass: "bg-orange-50 text-orange-700",
-        recent: countRecentEntries(permissions),
+        label: "Invitations pending",
+        value: pendingInvitations.length,
+        icon: FaEnvelope,
+        tone: "purple",
+        recent: 0,
       },
-    ],
-    [permissions.length, roles.length, users],
-  );
+    ];
+  }, [users]);
 
   const filteredUsers = useMemo(() => {
     const query = String(userSearch || "").trim().toLowerCase();
@@ -1070,6 +1031,9 @@ const UserManagement = () => {
     return users.filter((user) => {
       const roleName = normalizeLookupKey(user.role || "");
       const statusValue = normalizeLookupKey(user.status || "active");
+      const lastLogin = user.last_login ? new Date(user.last_login) : null;
+      const hasValidLastLogin =
+        lastLogin && !Number.isNaN(lastLogin.getTime());
       const haystack = [
         getDisplayName(user),
         getUserHandle(user),
@@ -1087,13 +1051,18 @@ const UserManagement = () => {
       if (userRoleFilter !== "all" && roleName !== userRoleFilter) return false;
       if (userStatusFilter !== "all" && statusValue !== userStatusFilter)
         return false;
+      if (userLastLoginFilter === "never" && hasValidLastLogin) return false;
+      if (userLastLoginFilter === "recent") {
+        const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        if (!hasValidLastLogin || lastLogin.getTime() < cutoff) return false;
+      }
       return true;
     });
-  }, [userRoleFilter, userSearch, userStatusFilter, users]);
+  }, [userLastLoginFilter, userRoleFilter, userSearch, userStatusFilter, users]);
 
   const userPageCount = Math.max(
     1,
-    Math.ceil(filteredUsers.length / userPageSize),
+    Math.ceil(filteredUsers.length / USER_PAGE_SIZE),
   );
 
   useEffect(() => {
@@ -1102,18 +1071,18 @@ const UserManagement = () => {
 
   useEffect(() => {
     setUserPage(1);
-  }, [userRoleFilter, userSearch, userStatusFilter, userPageSize]);
+  }, [userLastLoginFilter, userRoleFilter, userSearch, userStatusFilter]);
 
   const visibleUsers = useMemo(() => {
-    const start = (userPage - 1) * userPageSize;
-    return filteredUsers.slice(start, start + userPageSize);
-  }, [filteredUsers, userPage, userPageSize]);
+    const start = (userPage - 1) * USER_PAGE_SIZE;
+    return filteredUsers.slice(start, start + USER_PAGE_SIZE);
+  }, [filteredUsers, userPage]);
 
   const userStart = filteredUsers.length
-    ? (userPage - 1) * userPageSize + 1
+    ? (userPage - 1) * USER_PAGE_SIZE + 1
     : 0;
   const userEnd = filteredUsers.length
-    ? Math.min(userPage * userPageSize, filteredUsers.length)
+    ? Math.min(userPage * USER_PAGE_SIZE, filteredUsers.length)
     : 0;
 
   const userPaginationItems = useMemo(() => {
@@ -1134,102 +1103,92 @@ const UserManagement = () => {
     return items;
   }, [userPage, userPageCount]);
 
-  const clearUserFilters = useCallback(() => {
-    setUserSearch("");
-    setUserRoleFilter("all");
-    setUserStatusFilter("all");
-    setUserPage(1);
-  }, []);
+  const exportUsers = () => {
+    const escapeCsvCell = (value) => {
+      const text = String(value ?? "");
+      const safeText = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+      return `"${safeText.replace(/"/g, '""')}"`;
+    };
+    const columns = [
+      ["Name", getDisplayName],
+      ["Email", (user) => user.email],
+      ["Role", (user) => user.role],
+      ["Status", (user) => user.status || "active"],
+      ["Last login", (user) => user.last_login],
+      ["Added", (user) => getCreatedAtValue(user)],
+    ];
+    const csv = [
+      columns.map(([label]) => escapeCsvCell(label)).join(","),
+      ...filteredUsers.map((user) =>
+        columns.map(([, getValue]) => escapeCsvCell(getValue(user))).join(","),
+      ),
+    ].join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `users_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  };
 
   // Render user row
   const renderUserRow = (user) => {
     const roleTone = getRoleChipColor(user.role);
+    const status = normalizeLookupKey(user.status || "active");
 
     return (
-      <tr key={user.id} className="border-t border-slate-200 text-sm transition hover:bg-slate-50/70">
-        <td className="px-4 py-4">
-          <div className="flex min-w-[220px] items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-sm font-semibold text-blue-700">
+      <tr key={user.id}>
+        <td>
+          <div className="hooks-table-user-identity">
+            <div className="hooks-table-user-avatar">
               {getUserInitial(user)}
             </div>
-            <div className="min-w-0">
-              <div className="truncate font-semibold text-slate-900">
+            <div className="hooks-table-user-identity-copy">
+              <div className="hooks-table-user-name">
                 {getDisplayName(user)}
               </div>
-              <div className="mt-1 flex items-center gap-2 truncate text-xs text-slate-500">
-                <FaEnvelope className="shrink-0 text-[10px]" />
-                <span className="truncate">{user.email || "No email configured"}</span>
+              <div className="hooks-table-user-phone">
+                <FaPhone aria-hidden="true" />
+                <span>{user.phone || getUserHandle(user)}</span>
               </div>
             </div>
           </div>
         </td>
-        <td className="px-4 py-4 text-slate-600">
-          <div className="flex items-center gap-2">
-            <FaPhone className="text-xs text-slate-400" />
-            <span>{user.phone || "N/A"}</span>
-          </div>
+        <td>
+          {user.email || "-"}
         </td>
-        <td className="px-4 py-4">
-          <span
-            className={joinClasses(
-              "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold",
-              getRoleBadgeClass(roleTone),
-            )}
-          >
+        <td>
+          <span className="hooks-table-user-role-pill" data-tone={roleTone}>
             {roleTone === "error" ? (
-              <FaUserShield className="text-[11px]" />
+              <FaUserShield aria-hidden="true" />
             ) : (
-              <FaUserTag className="text-[11px]" />
+              <FaUserTag aria-hidden="true" />
             )}
             {user.role || "No role"}
           </span>
         </td>
-        <td className="px-4 py-4 text-slate-600">
-          <div className="flex items-center gap-2">
-            <FaCalendar className="text-xs text-slate-400" />
-            <span>{formatDateLabel(user.created_at)}</span>
-          </div>
+        <td>
+          <span className="hooks-table-user-status-pill" data-status={status}>
+            {status.replace(/[-_]/g, " ")}
+          </span>
         </td>
-        <td className="px-4 py-4">
-          <div className="flex flex-wrap items-center gap-2">
+        <td>{formatDateTimeLabel(user.last_login)}</td>
+        <td>{formatDateLabel(getCreatedAtValue(user))}</td>
+        <td>
+          <div className="hooks-table-user-actions">
             <button
               type="button"
               title="View details"
+              aria-label={`View ${getDisplayName(user)}`}
               onClick={() => handleOpenUserDetails(user)}
-              className={TABLE_ICON_BUTTON_CLASS}
             >
-              <FaEye className="text-sm" />
+              <FaEye aria-hidden="true" />
             </button>
-            {canEditUsers ? (
-              <button
-                type="button"
-                title="Edit user"
-                onClick={() => handleOpenUserDialog(user)}
-                className={TABLE_ICON_BUTTON_CLASS}
-              >
-                <FaEdit className="text-sm" />
-              </button>
-            ) : null}
-            {canAssignRoles ? (
-              <button
-                type="button"
-                title="Assign roles"
-                onClick={() => handleOpenRoleAssignment(user)}
-                className={TABLE_ICON_BUTTON_CLASS}
-              >
-                <FaUserShield className="text-sm" />
-              </button>
-            ) : null}
-            {canDeleteUsers ? (
-              <button
-                type="button"
-                title="Delete user"
-                onClick={() => handleDeleteUser(user.id)}
-                className={TABLE_DANGER_BUTTON_CLASS}
-              >
-                <FaTrash className="text-sm" />
-              </button>
-            ) : null}
           </div>
         </td>
       </tr>
@@ -1237,110 +1196,73 @@ const UserManagement = () => {
   };
 
   return (
-    <div className={PAGE_CLASS}>
-      <div className="border-b border-slate-200 pb-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-semibold text-slate-950">
-                User & Access Management
-              </h1>
-              <div className="flex h-10 w-10 items-center justify-center rounded-md border border-violet-200 bg-violet-50 text-violet-600 shadow-none">
-                <FaUserShield className="text-base" />
-              </div>
-            </div>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Manage people, role coverage, and permission overrides across the
-              platform.
-            </p>
-          </div>
-
-          {canCreateUsers ? (
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <button
-                type="button"
-                className={SECONDARY_BUTTON_CLASS}
-                title="Import users"
-              >
-                <FaUpload className="text-sm" />
-                <span>Import Users</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOpenUserDialog()}
-                className={PRIMARY_BUTTON_CLASS}
-              >
-                <FaPlus className="text-sm" />
-                <span>Create User</span>
-              </button>
-            </div>
-          ) : null}
+    <div className="admin-reference-screen admin-user-management">
+      <header className="admin-reference-heading">
+        <div>
+          <h1>User management</h1>
+          <p>Manage admin accounts, roles, access status, and login activity.</p>
         </div>
-      </div>
+        {canCreateUsers ? (
+          <button
+            className="admin-action-button is-primary"
+            type="button"
+            onClick={() => handleOpenUserDialog()}
+          >
+            <FaPlus aria-hidden="true" />
+            Add user
+          </button>
+        ) : null}
+      </header>
 
-      <section>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {managementSummary.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <div
-                key={item.label}
-                className={joinClasses(
-                  CARD_CLASS,
-                  "flex min-h-[112px] items-start gap-4",
-                )}
-              >
-                <div
-                  className={joinClasses(
-                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-md",
-                    item.iconClass,
-                  )}
-                >
-                  <Icon className="text-lg" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold uppercase text-slate-500">
-                    {item.label}
-                  </p>
-                  <p className="mt-2 text-3xl font-bold text-slate-950">
-                    {item.value}
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    {item.hint}
-                  </p>
-                  <p className="mt-3 text-xs font-semibold text-emerald-600">
-                    {item.recent
-                      ? `+ ${item.recent} this month`
-                      : "No recent additions"}
-                  </p>
-                </div>
+      <section className="admin-user-stat-grid" aria-label="User summary">
+        {managementSummary.map((item) => {
+          const Icon = item.icon;
+          return (
+            <article className="admin-user-stat-card" key={item.label}>
+              <span className={`admin-user-stat-icon tone-${item.tone}`}>
+                <Icon aria-hidden="true" />
+              </span>
+              <div className="admin-user-stat-copy">
+                <div className="admin-user-stat-value">{item.value}</div>
+                <div className="admin-user-stat-label">{item.label}</div>
               </div>
-            );
-          })}
-        </div>
+              <span className="admin-user-stat-trend">
+                {item.recent ? `+${item.recent}` : "—"}
+              </span>
+            </article>
+          );
+        })}
       </section>
 
-      <section className={joinClasses(PANEL_CLASS, "p-2 shadow-none")}>
-        <div className="flex flex-wrap gap-2">
+      <section aria-label="User management sections">
+        <div className="admin-workspace-tabs admin-user-management-tabs" role="tablist">
           {MANAGEMENT_TABS.map((tab) => {
-            const Icon = tab.icon;
             const active = selectedTab === tab.id;
+
+            if (tab.id === 1) {
+              return (
+                <NavLink
+                  key={tab.id}
+                  to="/permission-management"
+                  className={({ isActive }) =>
+                    `admin-workspace-tab${isActive ? " is-active" : ""}`
+                  }
+                  role="tab"
+                >
+                  {tab.label}
+                </NavLink>
+              );
+            }
 
             return (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setSelectedTab(tab.id)}
-                className={joinClasses(
-                  TAB_BUTTON_CLASS,
-                  active
-                    ? "bg-[#4C35F2] text-white hover:text-white"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-                )}
+                className={`admin-workspace-tab${active ? " is-active" : ""}`}
+                role="tab"
+                aria-selected={active}
               >
-                <Icon className="text-sm" />
                 {tab.label}
               </button>
             );
@@ -1348,125 +1270,121 @@ const UserManagement = () => {
         </div>
       </section>
 
+      {selectedTab === 1 ? (
+        <div className="admin-user-subtabs" role="tablist" aria-label="Access settings">
+          <button
+            type="button"
+            className={selectedAccessTab === "roles" ? "is-active" : ""}
+            onClick={() => setSelectedAccessTab("roles")}
+            role="tab"
+            aria-selected={selectedAccessTab === "roles"}
+          >
+            Roles
+          </button>
+          <button
+            type="button"
+            className={selectedAccessTab === "permissions" ? "is-active" : ""}
+            onClick={() => setSelectedAccessTab("permissions")}
+            role="tab"
+            aria-selected={selectedAccessTab === "permissions"}
+          >
+            Permissions
+          </button>
+        </div>
+      ) : null}
+
       {selectedTab === 0 ? (
-        <section className={PANEL_CLASS}>
-          <div className="flex flex-col gap-4 border-b border-slate-200 px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-                <FaUser className="text-slate-500" />
-                User Management
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {users.length} account{users.length === 1 ? "" : "s"} in the
-                current workspace.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 text-xs text-slate-500">
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold">
-                {filteredUsers.length} visible
-              </span>
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold">
-                {roles.length} roles
-              </span>
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold">
-                {permissions.length} permissions
-              </span>
-            </div>
+        <section className="admin-reference-table-card">
+          <div className="admin-reference-toolbar admin-user-toolbar">
+            <label className="admin-reference-search">
+              <FaSearch aria-hidden="true" />
+              <input
+                type="search"
+                value={userSearch}
+                onChange={(event) => setUserSearch(event.target.value)}
+                placeholder="Search by name, username, or email..."
+                aria-label="Search users"
+              />
+            </label>
+
+            <label className="admin-user-filter">
+              <select
+                value={userRoleFilter}
+                onChange={(event) => setUserRoleFilter(event.target.value)}
+                aria-label="Filter by role"
+              >
+                <option value="all">Role: All</option>
+                {roles.map((role) => (
+                  <option
+                    key={role.id || role.name}
+                    value={normalizeLookupKey(role.name || role.id || "")}
+                  >
+                    {role.title || role.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="admin-user-filter">
+              <select
+                value={userStatusFilter}
+                onChange={(event) => setUserStatusFilter(event.target.value)}
+                aria-label="Filter by status"
+              >
+                <option value="all">Status: All</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="invited">Invited</option>
+                <option value="pending">Pending</option>
+              </select>
+            </label>
+
+            <label className="admin-user-filter">
+              <select
+                value={userLastLoginFilter}
+                onChange={(event) => setUserLastLoginFilter(event.target.value)}
+                aria-label="Filter by last login"
+              >
+                <option value="all">Last login: All</option>
+                <option value="recent">Within 30 days</option>
+                <option value="never">Never logged in</option>
+              </select>
+            </label>
+
+            <button
+              className="admin-user-toolbar-button"
+              type="button"
+              onClick={exportUsers}
+              title="Export filtered users"
+            >
+              <FaDownload aria-hidden="true" />
+              Export
+            </button>
           </div>
 
-          <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
-            <div className="grid gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(180px,0.7fr)_minmax(180px,0.7fr)_auto_auto]">
-              <label className="relative block">
-                <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
-                <input
-                  type="search"
-                  value={userSearch}
-                  onChange={(event) => setUserSearch(event.target.value)}
-                  className={joinClasses(FIELD_CLASS, "pl-11")}
-                  placeholder="Search users..."
-                />
-              </label>
-
-              <label className="block">
-                <span className="sr-only">Role filter</span>
-                <select
-                  value={userRoleFilter}
-                  onChange={(event) => setUserRoleFilter(event.target.value)}
-                  className={FIELD_CLASS}
-                >
-                  <option value="all">Role: All</option>
-                  {roles.map((role) => (
-                    <option
-                      key={role.id || role.name}
-                      value={normalizeLookupKey(role.name || role.id || "")}
-                    >
-                      {role.title || role.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block">
-                <span className="sr-only">Status filter</span>
-                <select
-                  value={userStatusFilter}
-                  onChange={(event) => setUserStatusFilter(event.target.value)}
-                  className={FIELD_CLASS}
-                >
-                  <option value="all">Status: All</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </label>
-
-              <button
-                type="button"
-                onClick={clearUserFilters}
-                className={SECONDARY_BUTTON_CLASS}
-                title="Reset filters"
-              >
-                <FaFilter className="text-xs" />
-                Filters
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fetchData()}
-                className={SECONDARY_BUTTON_CLASS}
-                title="Refresh users"
-              >
-                <FaSyncAlt className={loading ? "animate-spin text-xs" : "text-xs"} />
-              </button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left">
-              <thead className="bg-slate-50">
-                <tr className="text-xs font-semibold uppercase text-slate-500">
-                  <th className="px-4 py-3 sm:px-6">User</th>
-                  <th className="px-4 py-3">Phone</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Joined</th>
-                  <th className="px-4 py-3 sm:px-6">Actions</th>
+          <div className="admin-reference-table-scroll">
+            <CommonTable className="hooks-table-compact">
+              <thead>
+                <tr>
+                  <th className="hooks-table-user-col-user">User</th>
+                  <th className="hooks-table-user-col-email">Email</th>
+                  <th className="hooks-table-user-col-role">Role</th>
+                  <th className="hooks-table-user-col-status">Status</th>
+                  <th className="hooks-table-user-col-login">Last login</th>
+                  <th className="hooks-table-user-col-added">Added</th>
+                  <th className="hooks-table-user-col-actions">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr>
-                    <td
-                      colSpan={5}
-                      className="px-6 py-10 text-center text-sm text-slate-500"
-                    >
-                    Loading users...
+                    <td colSpan={7}>
+                      Loading users...
                     </td>
                   </tr>
                 ) : filteredUsers.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={5}
-                      className="px-6 py-10 text-center text-sm text-slate-500"
-                    >
+                    <td colSpan={7}>
                       {users.length === 0
                         ? "No users found."
                         : "No users match the current search or filters."}
@@ -1476,25 +1394,24 @@ const UserManagement = () => {
                   visibleUsers.map(renderUserRow)
                 )}
               </tbody>
-            </table>
+            </CommonTable>
           </div>
 
-          <div className="flex flex-col gap-4 border-t border-slate-200 px-5 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-            <p className="text-sm text-slate-500">
+          <div className="admin-reference-pagination admin-user-pagination">
+            <p>
               Showing {userStart} to {userEnd} of {filteredUsers.length} user
               {filteredUsers.length === 1 ? "" : "s"}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white p-1">
+            <div className="admin-user-pagination-right">
+              <div className="admin-reference-pagination-controls">
                 <button
                   type="button"
                   onClick={() => setUserPage((page) => Math.max(1, page - 1))}
                   disabled={userPage <= 1 || filteredUsers.length === 0}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Previous page"
                 >
-                  <FaChevronLeft className="text-xs" />
+                  <FaChevronLeft aria-hidden="true" />
                 </button>
 
                 {userPaginationItems.map((item) =>
@@ -1503,20 +1420,13 @@ const UserManagement = () => {
                       key={item}
                       type="button"
                       onClick={() => setUserPage(item)}
-                      className={joinClasses(
-                        "inline-flex h-9 min-w-9 items-center justify-center rounded-md px-3 text-sm font-semibold transition",
-                        userPage === item
-                          ? "bg-[#4C35F2] text-white shadow-none"
-                          : "text-slate-600 hover:bg-slate-100",
-                      )}
+                      className={item === userPage ? "is-active" : ""}
+                      aria-current={item === userPage ? "page" : undefined}
                     >
                       {item}
                     </button>
                   ) : (
-                    <span
-                      key={item}
-                      className="inline-flex h-9 min-w-9 items-center justify-center rounded-md px-3 text-sm font-semibold text-slate-400"
-                    >
+                    <span key={item}>
                       ...
                     </span>
                   ),
@@ -1528,125 +1438,89 @@ const UserManagement = () => {
                     setUserPage((page) => Math.min(userPageCount, page + 1))
                   }
                   disabled={userPage >= userPageCount || filteredUsers.length === 0}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Next page"
                 >
-                  <FaChevronRight className="text-xs" />
+                  <FaChevronRight aria-hidden="true" />
                 </button>
               </div>
-
-              <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-600">
-                <span>Per page</span>
-                <select
-                  value={userPageSize}
-                  onChange={(event) =>
-                    setUserPageSize(Number(event.target.value) || 10)
-                  }
-                  className={joinClasses(FIELD_CLASS, "min-w-[110px] w-auto py-2.5")}
-                >
-                  {USER_PAGE_SIZE_OPTIONS.map((size) => (
-                    <option key={size} value={size}>
-                      {size} / page
-                    </option>
-                  ))}
-                </select>
-              </label>
             </div>
           </div>
         </section>
       ) : null}
 
-      {selectedTab === 1 ? (
-        <section className={PANEL_CLASS}>
-          <div className="border-b border-slate-200 px-5 py-5 sm:px-6">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <FaUsers className="text-slate-500" />
+      {selectedTab === 1 && selectedAccessTab === "roles" ? (
+        <section className="admin-user-panel">
+          <div className="admin-user-panel-heading">
+            <h2>
+              <FaUsers aria-hidden="true" />
               Role Management
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p>
               {roles.length} role profile{roles.length === 1 ? "" : "s"} with
               inherited access defaults.
             </p>
           </div>
 
-          <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3 sm:p-6">
+          <div className="admin-user-card-grid">
             {roles.map((role) => {
               const roleTone = getRoleChipColor(role.name);
               const rolePermissionCount = expandPermissions(role.permissions).length;
 
               return (
-                <article
-                  key={role.id || role.name}
-                  className={joinClasses(CARD_CLASS, "relative")}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div
-                        className={joinClasses(
-                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-md",
-                          getRoleIconClass(roleTone),
-                        )}
-                      >
+                <article className="admin-user-card" key={role.id || role.name}>
+                  <div className="admin-user-card-heading">
+                    <div className="admin-user-card-title">
+                      <div className={`admin-user-card-icon tone-${roleTone}`}>
                         {roleTone === "error" ? (
-                          <FaUserShield className="text-base" />
+                          <FaUserShield aria-hidden="true" />
                         ) : (
-                          <FaUserTag className="text-base" />
+                          <FaUserTag aria-hidden="true" />
                         )}
                       </div>
-                      <div className="min-w-0">
-                        <h3 className="text-lg font-bold text-slate-900">
+                      <div>
+                        <h3>
                           {role.title || role.name}
                         </h3>
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p>
                           {role.description ||
                             "No description configured for this role."}
                         </p>
                       </div>
                     </div>
-                    <div className="flex flex-col items-end gap-2">
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        <span
-                          className={joinClasses(
-                            "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold",
-                            getRoleBadgeClass(roleTone),
-                          )}
-                        >
+                    <div className="admin-user-card-badges">
+                      <span className={`admin-user-role-pill tone-${roleTone}`}>
                           {role.name}
-                        </span>
+                      </span>
                         {role.built_in ? (
-                          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-semibold uppercase text-emerald-700">
+                          <span className="admin-user-meta-pill">
                             Built-in
                           </span>
                         ) : null}
-                      </div>
-                      <span className="text-slate-400">
-                        <FaEllipsisV className="text-xs" />
-                      </span>
                     </div>
                   </div>
 
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3">
-                      <p className="text-xs font-semibold uppercase text-slate-500">
+                  <div className="admin-user-card-metrics">
+                    <div>
+                      <p>
                         Permission Count
                       </p>
-                      <p className="mt-2 text-2xl font-bold text-slate-900">
+                      <p>
                         {rolePermissionCount}
                       </p>
                     </div>
-                    <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3">
-                      <p className="text-xs font-semibold uppercase text-slate-500">
+                    <div>
+                      <p>
                         Created
                       </p>
-                      <p className="mt-2 text-sm font-semibold text-slate-900">
+                      <p>
                         {formatDateLabel(role.created_at)}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap gap-2 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1">
-                      <FaKey className="text-[10px]" />
+                  <div className="admin-user-card-id">
+                    <span>
+                      <FaKey aria-hidden="true" />
                       ID: {role.id || role.name}
                     </span>
                   </div>
@@ -1657,21 +1531,21 @@ const UserManagement = () => {
         </section>
       ) : null}
 
-      {selectedTab === 2 ? (
-        <section className={PANEL_CLASS}>
-          <div className="border-b border-slate-200 px-5 py-5 sm:px-6">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <FaLock className="text-slate-500" />
+      {selectedTab === 1 && selectedAccessTab === "permissions" ? (
+        <section className="admin-user-panel">
+          <div className="admin-user-panel-heading">
+            <h2>
+              <FaLock aria-hidden="true" />
               System Permissions
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p>
               {permissions.length} permission rule
               {permissions.length === 1 ? "" : "s"} available to roles and user
               overrides.
             </p>
           </div>
 
-          <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4 sm:p-6">
+          <div className="admin-user-card-grid">
             {permissions.map((permission) => {
               const permissionCode = permission.name || permission.id || "permission";
               const permissionParts = String(permissionCode).split(".");
@@ -1683,39 +1557,35 @@ const UserManagement = () => {
                 "rule";
 
               return (
-                <article
-                  key={permission.id || permission.name}
-                  className={joinClasses(CARD_CLASS, "relative")}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-700">
-                      <FaShieldAlt className="text-base" />
+                <article className="admin-user-card" key={permission.id || permission.name}>
+                  <div className="admin-user-card-heading">
+                    <div className="admin-user-card-title">
+                      <div className="admin-user-card-icon tone-blue">
+                        <FaShieldAlt aria-hidden="true" />
+                      </div>
+                      <div>
+                        <h3>
+                          {permissionCode}
+                        </h3>
+                        <p>
+                          {permission.description || "No description available."}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="break-words text-base font-bold text-slate-900">
-                        {permissionCode}
-                      </h3>
-                      <p className="mt-2 text-sm leading-6 text-slate-500">
-                        {permission.description || "No description available."}
-                      </p>
-                    </div>
-                    <span className="text-slate-400">
-                      <FaEllipsisV className="text-xs" />
-                    </span>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                  <div className="admin-user-card-badges">
+                    <span className="admin-user-meta-pill">
                       Module: {permissionModule}
                     </span>
-                    <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
+                    <span className="admin-user-meta-pill">
                       Action: {permissionAction}
                     </span>
                   </div>
 
-                  <div className="mt-4 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1">
-                      <FaKey className="text-[10px]" />
+                  <div className="admin-user-card-id">
+                    <span>
+                      <FaKey aria-hidden="true" />
                       ID: {permission.id || permissionCode}
                     </span>
                   </div>
@@ -1737,14 +1607,14 @@ const UserManagement = () => {
             handleSaveUser();
           }}
         >
-          <div className="border-b border-slate-200 bg-white px-6 py-5 text-slate-900">
-            <div className="flex items-start justify-between gap-4">
+          <div >
+            <div >
               <div>
-                <h2 className="flex items-center gap-2 text-xl font-bold">
-                  <FaUser className="text-sm" />
+                <h2 >
+                  <FaUser  />
                   {userForm.id ? "Edit User" : "Create New User"}
                 </h2>
-                <p className="mt-2 text-sm text-slate-500">
+                <p >
                   Configure core identity details and the default role for this
                   account.
                 </p>
@@ -1752,29 +1622,29 @@ const UserManagement = () => {
               <button
                 type="button"
                 onClick={() => setUserDialogOpen(false)}
-                className={SECONDARY_BUTTON_CLASS}
+
               >
                 Close
               </button>
             </div>
           </div>
 
-          <div className="grid gap-5 p-6 md:grid-cols-2">
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+          <div >
+            <label >
+              <span >
                 Username
               </span>
               <input
                 name="user_name"
                 value={userForm.user_name}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
                 placeholder="e.g. jdoe"
               />
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Email
               </span>
               <input
@@ -1782,39 +1652,39 @@ const UserManagement = () => {
                 type="email"
                 value={userForm.email}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
                 placeholder="name@company.com"
                 required
                 disabled={!!userForm.id}
               />
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 First Name
               </span>
               <input
                 name="first_name"
                 value={userForm.first_name}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
               />
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Last Name
               </span>
               <input
                 name="last_name"
                 value={userForm.last_name}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
               />
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Password
               </span>
               <input
@@ -1822,34 +1692,34 @@ const UserManagement = () => {
                 type="password"
                 value={userForm.password}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
                 required={!userForm.id}
                 placeholder={userForm.id ? "Leave blank to keep current password" : ""}
               />
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Phone
               </span>
               <input
                 name="phone"
                 value={userForm.phone}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
                 placeholder="+91 98765 43210"
               />
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Gender
               </span>
               <select
                 name="gender"
                 value={userForm.gender}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
               >
                 <option value="">Select gender</option>
                 <option value="male">Male</option>
@@ -1858,15 +1728,15 @@ const UserManagement = () => {
               </select>
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Default Role
               </span>
               <select
                 name="role"
                 value={userForm.role}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
               >
                 {roles.length ? (
                   roles.map((role) => (
@@ -1880,75 +1750,75 @@ const UserManagement = () => {
               </select>
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Display Name
               </span>
               <input
                 name="display_name"
                 value={userForm.display_name}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
               />
-              <span className="mt-2 block text-xs text-slate-500">
+              <span >
                 Name shown in bylines and author dropdowns.
               </span>
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Department
               </span>
               <input
                 name="department"
                 value={userForm.department}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
               />
             </label>
 
-            <label className="block md:col-span-1">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Status
               </span>
               <select
                 name="status"
                 value={userForm.status}
                 onChange={handleUserInputChange}
-                className={FIELD_CLASS}
+
               >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
             </label>
 
-            <label className="block md:col-span-2">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Bio / Notes
               </span>
               <textarea
                 name="bio"
                 value={userForm.bio}
                 onChange={handleUserInputChange}
-                className={TEXTAREA_CLASS}
+
                 rows={4}
                 placeholder="Add onboarding context, role notes, or profile details."
               />
             </label>
           </div>
 
-          <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 px-6 py-5">
+          <div >
             <button
               type="button"
               onClick={() => setUserDialogOpen(false)}
-              className={SECONDARY_BUTTON_CLASS}
+
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!userForm.email || (!userForm.id && !userForm.password)}
-              className={PRIMARY_BUTTON_CLASS}
+
             >
               {userForm.id ? "Update User" : "Create User"}
             </button>
@@ -1961,55 +1831,51 @@ const UserManagement = () => {
         onClose={() => setRoleAssignmentDialog(false)}
         maxWidth="max-w-3xl"
       >
-        <div className="border-b border-slate-200 px-6 py-5">
-          <div className="flex items-start justify-between gap-4">
+        <div >
+          <div >
             <div>
-              <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-                <FaUserShield className="text-slate-500" />
+              <h2 >
+                <FaUserShield  />
                 Assign Role to {getDisplayName(selectedUser)}
               </h2>
-              <p className="mt-2 text-sm text-slate-500">
+              <p >
                 Choose the access profile this user should inherit by default.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setRoleAssignmentDialog(false)}
-              className={SECONDARY_BUTTON_CLASS}
+
             >
               Close
             </button>
           </div>
         </div>
 
-        <div className="space-y-3 p-6">
+        <div >
           {roles.map((role) => {
-            const roleTone = getRoleChipColor(role.name);
             const rolePermissionCount = expandPermissions(role.permissions).length;
 
             return (
               <div
                 key={role.id || role.name}
-                className="flex flex-col gap-4 rounded-md border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between"
+
               >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h3 className="text-base font-bold text-slate-900">
+                <div >
+                  <div >
+                    <h3 >
                       {role.title || role.name}
                     </h3>
                     <span
-                      className={joinClasses(
-                        "inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold",
-                        getRoleBadgeClass(roleTone),
-                      )}
+
                     >
                       {role.name}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">
+                  <p >
                     {role.description || "No description configured for this role."}
                   </p>
-                  <p className="mt-3 text-xs font-semibold uppercase text-slate-400">
+                  <p >
                     {rolePermissionCount} permissions
                   </p>
                 </div>
@@ -2017,9 +1883,9 @@ const UserManagement = () => {
                 <button
                   type="button"
                   onClick={() => handleAssignRole(role.id)}
-                  className={PRIMARY_BUTTON_CLASS}
+
                 >
-                  <FaUserTag className="text-xs" />
+                  <FaUserTag  />
                   Assign
                 </button>
               </div>
@@ -2033,43 +1899,40 @@ const UserManagement = () => {
         onClose={() => setUserDetailsDialogOpen(false)}
         maxWidth="max-w-6xl"
       >
-        <div className="border-b border-slate-200 bg-white px-6 py-6 text-slate-900">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-lg font-bold text-blue-700">
+        <div >
+          <div >
+            <div >
+              <div >
                 {getUserInitial(selectedUser)}
               </div>
               <div>
-                <h2 className="text-2xl font-bold">
+                <h2 >
                   {getDisplayName(selectedUser)}
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p >
                   {selectedUser?.email || "No email configured"}
                 </p>
               </div>
             </div>
-            <div className="flex flex-col items-start gap-3 lg:items-end">
+            <div >
               <span
-                className={joinClasses(
-                  "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold",
-                  getRoleBadgeClass(getRoleChipColor(selectedUser?.role)),
-                )}
+
               >
                 {getRoleChipColor(selectedUser?.role) === "error" ? (
-                  <FaUserShield className="text-[11px]" />
+                  <FaUserShield  />
                 ) : (
-                  <FaUserTag className="text-[11px]" />
+                  <FaUserTag  />
                 )}
                 {selectedUser?.role || "No role"}
               </span>
-              <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+              <div >
+                <span >
                   Status: {selectedUser?.status || "active"}
                 </span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
+                <span >
                   Joined: {formatDateLabel(selectedUser?.created_at)}
                 </span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
+                <span >
                   Last login: {formatDateTimeLabel(selectedUser?.last_login)}
                 </span>
               </div>
@@ -2077,19 +1940,14 @@ const UserManagement = () => {
           </div>
         </div>
 
-        <div className="border-b border-slate-200 px-6 py-4">
-          <div className="flex flex-wrap gap-2">
+        <div >
+          <div >
             {USER_DETAILS_TABS.map((tabLabel, index) => (
               <button
                 key={tabLabel}
                 type="button"
                 onClick={() => setUserDetailsTab(index)}
-                className={joinClasses(
-                  TAB_BUTTON_CLASS,
-                  userDetailsTab === index
-                    ? "bg-[#4C35F2] text-white hover:text-white"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-                )}
+
               >
                 {tabLabel}
               </button>
@@ -2097,84 +1955,81 @@ const UserManagement = () => {
           </div>
         </div>
 
-        <div className="space-y-6 p-6">
+        <div >
           {userDetailsTab === 0 ? (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <section className={CARD_CLASS}>
-                <p className="text-xs font-semibold uppercase text-slate-500">
+            <div >
+              <section >
+                <p >
                   Identity
                 </p>
-                <h3 className="mt-3 text-xl font-bold text-slate-900">
+                <h3 >
                   {getDisplayName(selectedUser)}
                 </h3>
-                <p className="mt-1 text-sm text-slate-500">
+                <p >
                   @{getUserHandle(selectedUser)}
                 </p>
-                <p className="mt-4 text-sm leading-7 text-slate-600">
+                <p >
                   {selectedUser?.bio || "No bio available."}
                 </p>
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3">
-                    <p className="text-xs font-semibold uppercase text-slate-500">
+                <div >
+                  <div >
+                    <p >
                       Phone
                     </p>
-                    <p className="mt-2 text-sm font-semibold text-slate-900">
+                    <p >
                       {selectedUser?.phone || "Not provided"}
                     </p>
                   </div>
-                  <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3">
-                    <p className="text-xs font-semibold uppercase text-slate-500">
+                  <div >
+                    <p >
                       Department
                     </p>
-                    <p className="mt-2 text-sm font-semibold text-slate-900">
+                    <p >
                       {selectedUser?.department || "General"}
                     </p>
                   </div>
                 </div>
               </section>
 
-              <section className={CARD_CLASS}>
-                <p className="text-xs font-semibold uppercase text-slate-500">
+              <section >
+                <p >
                   Access Summary
                 </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                <div >
+                  <span >
                     {selectedUserRoleSummary?.title ||
                       selectedUser?.role ||
                       "No role"}
                   </span>
                   <span
-                    className={joinClasses(
-                      "inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold",
-                      getStatusBadgeClass(selectedUser?.status),
-                    )}
+
                   >
                     {selectedUser?.status || "active"}
                   </span>
-                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
+                  <span >
                     {selectedUser?.department || "General"}
                   </span>
                 </div>
-                <p className="mt-4 text-sm leading-7 text-slate-600">
+                <p >
                   {selectedUserRoleSummary?.description ||
                     "This user inherits permissions from the currently assigned role configuration."}
                 </p>
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3">
-                    <p className="text-xs font-semibold uppercase text-slate-500">
+                <div >
+                  <div >
+                    <p >
                       Created
                     </p>
-                    <p className="mt-2 text-sm font-semibold text-slate-900">
+                    <p >
                       {formatDateTimeLabel(selectedUser?.created_at)}
                     </p>
                   </div>
-                  <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3">
-                    <p className="text-xs font-semibold uppercase text-slate-500">
+                  <div >
+                    <p >
                       Last Login
                     </p>
-                    <p className="mt-2 text-sm font-semibold text-slate-900">
+                    <p >
                       {formatDateTimeLabel(selectedUser?.last_login)}
                     </p>
                   </div>
@@ -2185,25 +2040,25 @@ const UserManagement = () => {
 
           {userDetailsTab === 1 ? (
             <div>
-              <p className="text-sm leading-7 text-slate-600">
+              <p >
                 This view separates role defaults from user-specific overrides so
                 the access UI matches the underlying RBAC model for this account.
               </p>
 
-              <div className="mt-4 flex flex-wrap gap-2">
-                <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+              <div >
+                <span >
                   Role defaults: {selectedUserRolePermissions.length}
                 </span>
-                <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
+                <span >
                   User overrides: {expandPermissions(userPermissionDraft).length}
                 </span>
-                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                <span >
                   Effective access: {displayedEffectivePermissions.length}
                 </span>
               </div>
 
-              <div className="mt-5 space-y-5">
-                <section className={CARD_CLASS}>
+              <div >
+                <section >
                   <PermissionsMatrix
                     permissions={selectedUserRolePermissions}
                     readOnly
@@ -2214,7 +2069,7 @@ const UserManagement = () => {
                   />
                 </section>
 
-                <section className={CARD_CLASS}>
+                <section >
                   <PermissionsMatrix
                     permissions={userPermissionDraft}
                     onToggle={
@@ -2230,7 +2085,7 @@ const UserManagement = () => {
                   />
                 </section>
 
-                <section className={CARD_CLASS}>
+                <section >
                   <PermissionsMatrix
                     permissions={displayedEffectivePermissions}
                     readOnly
@@ -2251,14 +2106,14 @@ const UserManagement = () => {
               </div>
 
               {canEditUserOverrides ? (
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div >
                   <button
                     type="button"
                     onClick={() =>
                       setUserPermissionDraft(selectedUserOverridePermissions)
                     }
                     disabled={!hasPendingPermissionChanges}
-                    className={SECONDARY_BUTTON_CLASS}
+
                   >
                     Reset Draft
                   </button>
@@ -2266,7 +2121,7 @@ const UserManagement = () => {
                     type="button"
                     onClick={() => setUserPermissionDraft([])}
                     disabled={!userPermissionDraft.length}
-                    className={SECONDARY_BUTTON_CLASS}
+
                   >
                     Clear Overrides
                   </button>
@@ -2278,25 +2133,25 @@ const UserManagement = () => {
                       !selectedUser?.id ||
                       !hasPendingPermissionChanges
                     }
-                    className={PRIMARY_BUTTON_CLASS}
+
                   >
                     {savingUserPermissions ? "Saving..." : "Save Overrides"}
                   </button>
                 </div>
               ) : null}
 
-              <div className="mt-5 flex flex-wrap gap-2">
+              <div >
                 {displayedEffectivePermissions.length ? (
                   displayedEffectivePermissions.map((permission) => (
                     <span
                       key={permission}
-                      className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600"
+
                     >
                       {permission}
                     </span>
                   ))
                 ) : (
-                  <p className="text-sm text-slate-500">
+                  <p >
                     No effective permission data found.
                   </p>
                 )}
@@ -2306,34 +2161,34 @@ const UserManagement = () => {
 
           {userDetailsTab === 2 ? (
             <div>
-              <p className="text-sm leading-7 text-slate-600">
+              <p >
                 Recent activity associated with this user.
               </p>
 
-              <div className="mt-5 space-y-3">
+              <div >
                 {selectedUserActivity.length ? (
                   selectedUserActivity.map((entry) => (
                     <article
                       key={entry.id}
-                      className="rounded-md border border-slate-200 bg-slate-50 p-4"
+
                     >
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900">
+                      <div >
+                        <div >
+                          <p >
                             {entry.module || "system"} | {entry.action || "activity"}
                           </p>
-                          <p className="mt-2 text-sm leading-6 text-slate-600">
+                          <p >
                             {entry.note || entry.target || "No details"}
                           </p>
                         </div>
-                        <span className="shrink-0 text-xs font-semibold uppercase text-slate-500">
+                        <span >
                           {formatDateTimeLabel(entry.at)}
                         </span>
                       </div>
                     </article>
                   ))
                 ) : (
-                  <div className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-5 py-8 text-center text-sm text-slate-500">
+                  <div >
                     No activity logged for this user yet.
                   </div>
                 )}
@@ -2342,11 +2197,11 @@ const UserManagement = () => {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 px-6 py-5">
+        <div >
           <button
             type="button"
             onClick={() => setUserDetailsDialogOpen(false)}
-            className={SECONDARY_BUTTON_CLASS}
+
           >
             Close
           </button>
@@ -2359,7 +2214,7 @@ const UserManagement = () => {
                   handleOpenUserDialog(selectedUser);
                 }
               }}
-              className={SECONDARY_BUTTON_CLASS}
+
             >
               Edit User
             </button>
@@ -2373,9 +2228,19 @@ const UserManagement = () => {
                   handleOpenRoleAssignment(selectedUser);
                 }
               }}
-              className={PRIMARY_BUTTON_CLASS}
+
             >
               Change Role
+            </button>
+          ) : null}
+          {canDeleteUsers ? (
+            <button
+              className="admin-user-modal-danger"
+              type="button"
+              disabled={!selectedUser?.id}
+              onClick={() => handleDeleteUser(selectedUser?.id)}
+            >
+              Delete User
             </button>
           ) : null}
         </div>

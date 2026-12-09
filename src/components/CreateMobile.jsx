@@ -22,6 +22,7 @@ import {
 import { saveProductNewsLinks } from "../utils/productNewsLinks";
 import { buildMobileSubmitPayload } from "../utils/mobileEditorLogic";
 import ProductNewsAssignments from "./ProductNewsAssignments";
+import "./CreateMobile.css";
 import {
   FaMobile,
   FaSave,
@@ -252,6 +253,7 @@ const CreateMobile = () => {
   const [linkedArticleIds, setLinkedArticleIds] = useState([]);
   const [toasts, setToasts] = useState([]);
   const [activeCreateTab, setActiveCreateTab] = useState("basic");
+  const createSteps = ["basic", "specs", "stores", "publish"];
   const [expandedSections, setExpandedSections] = useState({
     basic: true,
     images: true,
@@ -1173,9 +1175,10 @@ const CreateMobile = () => {
   };
 
   // Form submit handler
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, options = {}) => {
     e.preventDefault();
     setIsLoading(true);
+    const shouldPublish = options.publishEnabled ?? publishEnabled;
 
     // Basic validation
     if (!formData.product.name.trim()) {
@@ -1202,7 +1205,7 @@ const CreateMobile = () => {
         formData,
         mode: "create",
         isUpcomingDevice,
-        publishEnabled,
+        publishEnabled: shouldPublish,
       });
 
       const res = await fetch(buildUrl("/api/smartphones"), {
@@ -1247,7 +1250,7 @@ const CreateMobile = () => {
       showToast(
         "Success",
         `Mobile "${formData.product.name}" created ${
-          publishEnabled ? "and published" : "as draft"
+          shouldPublish ? "and published" : "as draft"
         } successfully${
           linkedArticleIds.length && !linkedNewsError
             ? ", and linked news was saved too."
@@ -1292,6 +1295,34 @@ const CreateMobile = () => {
     });
   };
 
+  const continueCreateStep = () => {
+    if (activeCreateTab === "publish") {
+      handleSubmit({ preventDefault() {} });
+      return;
+    }
+
+    if (activeCreateTab === "basic") {
+      if (!formData.product.name.trim()) {
+        showToast("Validation Error", "Mobile name is required", "error");
+        return;
+      }
+      if (!formData.product.brand_id) {
+        showToast("Validation Error", "Brand is required", "error");
+        return;
+      }
+      if (!formData.smartphone.model.trim()) {
+        showToast("Validation Error", "Model is required", "error");
+        return;
+      }
+    }
+
+    const stepIndex = createSteps.indexOf(activeCreateTab);
+    if (stepIndex < createSteps.length - 1) {
+      setActiveCreateTab(createSteps[stepIndex + 1]);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   // Toast Component
   const Toast = ({ toast }) => {
     const bgColor = {
@@ -1302,28 +1333,26 @@ const CreateMobile = () => {
     };
 
     const icon = {
-      success: <FaCheckCircle className="text-green-500 text-xl" />,
-      error: <FaExclamationCircle className="text-red-500 text-xl" />,
-      warning: <FaExclamationCircle className="text-yellow-500 text-xl" />,
-      info: <FaInfoCircle className="text-blue-500 text-xl" />,
+      success: <FaCheckCircle  />,
+      error: <FaExclamationCircle  />,
+      warning: <FaExclamationCircle  />,
+      info: <FaInfoCircle  />,
     };
 
     return (
       <div
-        className={`bg-white rounded-lg shadow-lg border p-4 max-w-sm w-full flex items-start space-x-3 ${
-          bgColor[toast.type]
-        }`}
+
       >
         {icon[toast.type]}
-        <div className="flex-1">
-          <p className="text-sm font-medium text-gray-900">{toast.title}</p>
-          <p className="text-sm text-gray-600 mt-0.5">{toast.message}</p>
+        <div >
+          <p >{toast.title}</p>
+          <p >{toast.message}</p>
         </div>
         <button
           onClick={() => removeToast(toast.id)}
-          className="text-gray-400 hover:text-gray-600"
+
         >
-          <FaTimesCircle className="text-sm" />
+          <FaTimesCircle  />
         </button>
       </div>
     );
@@ -1368,45 +1397,37 @@ const CreateMobile = () => {
     const { valueKey, labelKey } = getKey();
 
     return (
-      <div className="relative" ref={dropdownRef}>
+      <div  ref={dropdownRef}>
         <button
           type="button"
           onClick={() => {
             setIsOpen(!isOpen);
             setSearchValue("");
           }}
-          className={`flex h-11 w-full items-center justify-between border bg-white px-3 text-left text-sm transition ${
-            value
-              ? "border-[#345CFF]"
-              : "border-slate-200 hover:border-slate-300"
-          }`}
+
         >
           <span
-            className={`${
-              value ? "text-gray-900 font-medium" : "text-gray-500"
-            } truncate text-sm`}
+
           >
             {selectedLabel || placeholder}
           </span>
           <FaChevronDown
-            className={`text-gray-400 text-sm flex-shrink-0 ml-2 ${
-              isOpen ? "transform rotate-180" : ""
-            } transition-transform duration-200`}
+
           />
         </button>
 
         {isOpen && (
-          <div className="absolute z-50 mt-2 w-full overflow-hidden border border-slate-200 bg-white">
+          <div >
             {/* Search input */}
             {showSearch && (
-              <div className="sticky top-0 border-b border-slate-200 bg-white p-3">
-                <div className="relative">
-                  <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm" />
+              <div >
+                <div >
+                  <FaSearch  />
                   <input
                     type="text"
                     value={searchValue}
                     onChange={(e) => setSearchValue(e.target.value)}
-                    className="h-11 w-full border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none transition focus:border-[#345CFF] focus:ring-0"
+
                     placeholder={getSearchPlaceholder()}
                     autoFocus
                   />
@@ -1415,35 +1436,29 @@ const CreateMobile = () => {
             )}
 
             {/* Options list */}
-            <div className="max-h-64 overflow-y-auto">
+            <div >
               {filteredOptions.length > 0 ? (
                 filteredOptions.map((option, idx) => (
                   <button
                     key={option[valueKey]}
                     type="button"
                     onClick={() => onSelect(option)}
-                    className={`flex w-full items-center space-x-3 border-b border-slate-200 px-2 py-3 text-left transition-colors last:border-b-0 sm:px-3 ${
-                      option[valueKey] === value
-                        ? "bg-[#F4F7FF] text-[#345CFF] font-medium"
-                        : idx % 2 === 0
-                          ? "hover:bg-slate-50 text-gray-700"
-                          : "hover:bg-slate-50 text-gray-700"
-                    }`}
+
                   >
-                    <span className="flex-1 truncate text-sm">
+                    <span >
                       {option[labelKey]}
                     </span>
                     {option[valueKey] === value && (
-                      <span className="flex-shrink-0">
-                        <FaCheckCircle className="text-lg" />
+                      <span >
+                        <FaCheckCircle  />
                       </span>
                     )}
                   </button>
                 ))
               ) : (
-                <div className="px-2 py-8 text-center text-gray-500 text-sm sm:px-3">
+                <div >
                   <p>No {type === "brand" ? "brands" : "categories"} found</p>
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p >
                     Try different search term
                   </p>
                 </div>
@@ -1513,27 +1528,19 @@ const CreateMobile = () => {
     };
 
     return (
-      <div className="relative" ref={datePickerRef}>
+      <div  ref={datePickerRef}>
         <button
           type="button"
           onClick={() => setShowDatePicker(!showDatePicker)}
-          className={`flex h-11 w-full items-center justify-between border bg-white px-3 text-left text-sm transition ${
-            formData.smartphone.launch_date
-              ? "border-[#345CFF]"
-              : "border-slate-200 hover:border-slate-300"
-          }`}
+
         >
-          <div className="flex items-center space-x-3">
+          <div >
             <FaCalendar
-              className={`text-lg ${formData.smartphone.launch_date ? "text-blue-500" : "text-gray-400"}`}
+
             />
             <div>
               <span
-                className={`block font-medium ${
-                  formData.smartphone.launch_date
-                    ? "text-gray-900"
-                    : "text-gray-500"
-                }`}
+
               >
                 {formData.smartphone.launch_date
                   ? new Date(
@@ -1546,7 +1553,7 @@ const CreateMobile = () => {
                   : "Select Launch Date"}
               </span>
               {formData.smartphone.launch_date && (
-                <span className="text-xs text-gray-500">
+                <span >
                   {new Date(formData.smartphone.launch_date).toLocaleDateString(
                     "en-US",
                     {
@@ -1558,20 +1565,18 @@ const CreateMobile = () => {
             </div>
           </div>
           <FaChevronDown
-            className={`text-gray-400 text-lg ${
-              showDatePicker ? "transform rotate-180" : ""
-            } transition-transform duration-300`}
+
           />
         </button>
 
         {showDatePicker && (
-          <div className="absolute z-50 mt-2 w-full border border-slate-200 bg-white p-3 sm:w-96 sm:p-4">
+          <div >
             {/* Header */}
-            <div className="mb-4 border border-slate-200 bg-slate-50 px-3 py-3 text-slate-900">
-              <h3 className="text-center text-lg font-bold">
+            <div >
+              <h3 >
                 {months[selectedDate.month]} {selectedDate.year}
               </h3>
-              <p className="mt-1 text-center text-sm text-slate-500">
+              <p >
                 {selectedDate.day
                   ? `${selectedDate.day} ${months[selectedDate.month]} ${selectedDate.year}`
                   : "Pick a date"}
@@ -1579,16 +1584,16 @@ const CreateMobile = () => {
             </div>
 
             {/* Month/Year Navigation */}
-            <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-4">
+            <div >
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                className="p-2 text-gray-700 transition-colors hover:bg-slate-100"
+
               >
-                <FaChevronDown className="transform rotate-90 text-lg" />
+                <FaChevronDown  />
               </button>
 
-              <div className="flex gap-3">
+              <div >
                 <select
                   value={selectedDate.month}
                   onChange={(e) =>
@@ -1597,7 +1602,7 @@ const CreateMobile = () => {
                       month: parseInt(e.target.value),
                     }))
                   }
-                  className="border border-slate-200 bg-white px-2 py-1.5 text-sm font-semibold focus:outline-none focus:border-[#345CFF]"
+
                 >
                   {months.map((month, idx) => (
                     <option key={month} value={idx}>
@@ -1614,7 +1619,7 @@ const CreateMobile = () => {
                       year: parseInt(e.target.value),
                     }))
                   }
-                  className="border border-slate-200 bg-white px-2 py-1.5 text-sm font-semibold focus:outline-none focus:border-[#345CFF]"
+
                 >
                   {generateYears().map((year) => (
                     <option key={year} value={year}>
@@ -1627,18 +1632,18 @@ const CreateMobile = () => {
               <button
                 type="button"
                 onClick={handleNextMonth}
-                className="p-2 text-gray-700 transition-colors hover:bg-slate-100"
+
               >
-                <FaChevronDown className="transform -rotate-90 text-lg" />
+                <FaChevronDown  />
               </button>
             </div>
 
             {/* Weekday Headers */}
-            <div className="grid grid-cols-7 gap-2 mb-3">
+            <div >
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
                 <div
                   key={day}
-                  className="border border-slate-200 bg-slate-50 py-2 text-center text-xs font-bold text-gray-600"
+
                 >
                   {day}
                 </div>
@@ -1646,22 +1651,14 @@ const CreateMobile = () => {
             </div>
 
             {/* Calendar Grid */}
-            <div className="grid grid-cols-7 gap-2 mb-5">
+            <div >
               {calendarDays.map((day, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleDaySelect(day)}
                   disabled={!day}
-                  className={`w-full aspect-square border text-sm font-semibold transition-all ${
-                    !day
-                      ? "text-transparent cursor-default"
-                      : isToday(day)
-                        ? "border-amber-300 bg-amber-50 text-amber-900"
-                        : day === selectedDate.day
-                          ? "border-[#345CFF] bg-[#345CFF] text-white"
-                          : "border-slate-200 bg-white text-gray-700 hover:bg-slate-50 hover:border-slate-300"
-                  } disabled:cursor-default`}
+
                 >
                   {day}
                 </button>
@@ -1669,26 +1666,26 @@ const CreateMobile = () => {
             </div>
 
             {/* Today & Action Buttons */}
-            <div className="flex items-center justify-between border-t border-slate-200 pt-3">
+            <div >
               <button
                 type="button"
                 onClick={handleToday}
-                className="border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-100"
+
               >
                 Today
               </button>
-              <div className="flex space-x-2">
+              <div >
                 <button
                   type="button"
                   onClick={() => setShowDatePicker(false)}
-                  className="border border-slate-200 px-3 py-1.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleDateSelect}
-                  className="border border-[#345CFF] bg-[#345CFF] px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#274eef]"
+
                 >
                   Apply
                 </button>
@@ -1701,87 +1698,105 @@ const CreateMobile = () => {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1720px] min-h-full space-y-4 bg-white px-2 py-3 sm:px-3 md:px-4 [&_input:not([type='checkbox']):not([type='file']):not([type='color'])]:rounded-none [&_input:not([type='checkbox']):not([type='file']):not([type='color'])]:border-slate-200 [&_input:not([type='checkbox']):not([type='file']):not([type='color'])]:focus:ring-0 [&_select]:rounded-none [&_select]:border-slate-200 [&_select]:focus:ring-0 [&_textarea]:rounded-none [&_textarea]:border-slate-200 [&_textarea]:focus:ring-0">
+    <div className="create-mobile-page">
       {/* Toast Container */}
-      <div className="fixed top-4 right-4 z-50 space-y-2 max-w-xs">
+      <div className="create-mobile-toasts">
         {toasts.map((toast) => (
           <Toast key={toast.id} toast={toast} />
         ))}
       </div>
 
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-6">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700/80 mb-1">
-              Inventory
-            </p>
-            <h1 className="font-semibold tracking-[-0.03em] text-slate-950 text-xl sm:text-2xl md:text-3xl">
-              Create New Mobile
-            </h1>
-            <p className="text-[15px] leading-6 text-slate-600 mt-2 text-xs sm:text-sm">
-              Add a new smartphone to your inventory
-            </p>
+      <div className="create-mobile-header">
+        <div className="create-mobile-header-inner">
+          <div className="create-mobile-title-copy">
+            <p className="create-mobile-mobile-breadcrumb">Admin / Products / Smartphones / Create</p>
+            <h1>Create smartphone</h1>
+            <p className="create-mobile-subtitle">Add a new smartphone listing to the MobilesX catalogue.</p>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="create-mobile-header-actions">
             <button
-              onClick={() => window.history.back()}
-              className="px-2 sm:px-3 py-2 border border-slate-200 bg-white text-gray-700 font-medium text-xs sm:text-sm hover:bg-gray-50"
+              type="button"
+              onClick={() => handleSubmit({ preventDefault() {} }, { publishEnabled: false })}
+              className="create-mobile-save-draft admin-action-button"
             >
-              Cancel
+              Save as draft
             </button>
             <button
-              onClick={handleSubmit}
+              type="button"
+              onClick={continueCreateStep}
               disabled={isLoading}
-              className="px-2 sm:px-3 py-2 border border-[#345CFF] bg-[#345CFF] text-white font-medium text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap hover:bg-[#274eef]"
+              className="create-mobile-continue admin-action-button is-primary"
             >
-              {isLoading ? (
-                <FaSpinner className="animate-spin text-sm" />
-              ) : (
-                <FaSave className="text-sm" />
-              )}
-              <span className="hidden sm:inline">
-                {isLoading ? "Creating..." : "Create Mobile"}
-              </span>
-              <span className="sm:hidden">{isLoading ? "..." : "Create"}</span>
+              {isLoading ? <FaSpinner aria-hidden="true" /> : <FaCheckCircle aria-hidden="true" />}
+              {activeCreateTab === "publish" ? "Create smartphone" : "Continue"}
             </button>
           </div>
         </div>
       </div>
 
-      <div className="min-w-0 space-y-3 sm:space-y-4">
+      <nav className="create-mobile-tools-nav admin-tab-nav" aria-label="Smartphone tools">
+        <button type="button" onClick={() => navigate("/products/smartphones/inventory")}>Inventory</button>
+        <button className="is-active" type="button" aria-current="page">Create Product</button>
+        <button type="button" onClick={() => navigate("/products/smartphones/upcoming")}>Upcoming</button>
+        <button type="button" onClick={() => navigate("/products/smartphones/inventory")}>Import / Export</button>
+        <button type="button" onClick={() => navigate("/merchant-product-sync")}>Merchant Sync</button>
+        <button type="button" onClick={() => navigate("/smartphonesrating")}>Ratings</button>
+        <button type="button" onClick={() => navigate("/reports/productpublishstatus")}>Publish Status</button>
+      </nav>
+
+      <nav className="create-mobile-stepper admin-stepper" aria-label="Product creation steps">
+        {[
+          ["basic", "Basic info"],
+          ["specs", "Specifications"],
+          ["stores", "Stores & pricing"],
+          ["publish", "SEO & publish"],
+        ].map(([step, label], index) => (
+          <button
+            className={activeCreateTab === step ? "is-active" : createSteps.indexOf(activeCreateTab) > index ? "is-complete" : ""}
+            key={step}
+            type="button"
+            onClick={() => setActiveCreateTab(step)}
+            aria-current={activeCreateTab === step ? "step" : undefined}
+          >
+            <span>{index + 1}</span>{label}
+          </button>
+        ))}
+      </nav>
+
+      <div className={`create-mobile-form-grid create-mobile-stage-${activeCreateTab}`}>
         {/* Basic Information Section */}
-        <div className="border border-slate-200 bg-white">
+        <div className="create-mobile-section admin-surface-card create-mobile-basic">
           <button
             onClick={() => toggleSection("basic")}
-            className="w-full px-2 sm:px-3 py-2.5 sm:py-3 border-b border-slate-200 flex items-center justify-between hover:bg-gray-50 transition-colors"
+
           >
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="flex h-8 w-8 items-center justify-center border border-blue-200 bg-blue-50 flex-shrink-0">
-                <FaMobile className="text-blue-600 text-sm" />
+            <div className="create-mobile-section-heading">
+              <div >
+                <FaMobile  />
               </div>
-              <div className="text-left min-w-0">
-                <h2 className="font-semibold text-sm sm:text-base text-gray-800">
+              <div >
+                <h2 >
                   Basic Information
                 </h2>
-                <p className="text-xs text-gray-600 hidden sm:block">
+                <p >
                   Name, brand, model and segment
                 </p>
               </div>
             </div>
             {expandedSections.basic ? (
-              <FaChevronDown className="text-sm flex-shrink-0 ml-2" />
+              <FaChevronDown  />
             ) : (
-              <FaChevronRight className="text-sm flex-shrink-0 ml-2" />
+              <FaChevronRight  />
             )}
           </button>
 
           {expandedSections.basic && (
-            <div className="px-2 py-3 sm:px-3 sm:py-4 space-y-3 sm:space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="create-mobile-section-content">
+              <div className="create-mobile-basic-fields">
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Mobile Name *
                   </label>
                   <input
@@ -1790,13 +1805,13 @@ const CreateMobile = () => {
                     value={formData.product.name}
                     onChange={handleChange}
                     required
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="e.g., iPhone 15 Pro Max"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Brand *
                   </label>
                   <CustomDropdown
@@ -1816,7 +1831,7 @@ const CreateMobile = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Model *
                   </label>
                   <input
@@ -1825,13 +1840,13 @@ const CreateMobile = () => {
                     value={formData.smartphone.model}
                     onChange={handleSmartphoneChange}
                     required
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="e.g., A3103"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Segment *
                   </label>
                   <CustomDropdown
@@ -1850,15 +1865,15 @@ const CreateMobile = () => {
                   />
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                <div >
+                  <label >
                     Launch Date
                   </label>
                   <DatePicker />
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                <div >
+                  <label >
                     Official Preorder URL
                   </label>
                   <input
@@ -1866,23 +1881,23 @@ const CreateMobile = () => {
                     name="official_preorder_url"
                     value={formData.smartphone.official_preorder_url || ""}
                     onChange={handleSmartphoneChange}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="https://brand.com/product/preorder"
                   />
                 </div>
 
-                <div className="sm:col-span-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
-                  <div className="mb-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">
+                <div >
+                  <div >
+                    <p >
                       Market Lifecycle
                     </p>
-                    <p className="mt-1 text-xs text-slate-600">
+                    <p >
                       Controls where this phone appears before and after sale
                       goes live.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div >
                     {[
                       [
                         "launch_status_override",
@@ -1915,15 +1930,15 @@ const CreateMobile = () => {
                         SPEC_CONFIDENCE_OPTIONS,
                       ],
                     ].map(([name, label, options]) => (
-                      <label key={name} className="block">
-                        <span className="block text-xs font-medium text-gray-700 mb-1">
+                      <label key={name} >
+                        <span >
                           {label}
                         </span>
                         <select
                           name={name}
                           value={formData.smartphone[name] || ""}
                           onChange={handleSmartphoneChange}
-                          className="w-full border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+
                         >
                           {options.map((option) => (
                             <option key={option.value} value={option.value}>
@@ -1935,8 +1950,8 @@ const CreateMobile = () => {
                     ))}
                   </div>
 
-                  <label className="mt-3 block">
-                    <span className="block text-xs font-medium text-gray-700 mb-1">
+                  <label >
+                    <span >
                       Expected Price
                     </span>
                     <input
@@ -1945,15 +1960,15 @@ const CreateMobile = () => {
                       name="expected_price"
                       value={formData.smartphone.expected_price || ""}
                       onChange={handleSmartphoneChange}
-                      className="w-full border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+
                       placeholder="Optional, e.g. 15999"
                     />
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p >
                       Used only when no confirmed variant/store price exists.
                     </p>
                   </label>
 
-                  <label className="mt-3 flex items-start gap-3 border border-amber-200 bg-amber-50 px-3 py-3">
+                  <label >
                     <input
                       type="checkbox"
                       name="create_ai_summary"
@@ -1967,20 +1982,20 @@ const CreateMobile = () => {
                           },
                         }))
                       }
-                      className="mt-0.5 h-4 w-4 border-slate-300 text-amber-600 focus:ring-amber-500"
+
                     />
                     <span>
-                      <span className="block text-sm font-semibold text-slate-800">
+                      <span >
                         Create AI summary automatically
                       </span>
-                      <span className="mt-1 block text-xs leading-5 text-slate-600">
+                      <span >
                         Enabled by default. Generation runs in the background
                         after saving.
                       </span>
                     </span>
                   </label>
 
-                  <div className="mt-3 rounded-lg border border-white bg-white px-3 py-2 text-xs text-slate-600 shadow-sm">
+                  <div >
                     <p>
                       Auto launch:{" "}
                       {formatLaunchStageLabel(launchStatusAuto) || "Released"}
@@ -1993,13 +2008,13 @@ const CreateMobile = () => {
                       Store state:{" "}
                       {formatStoreStageLabel(storeStage) || "No Store Listing"}
                     </p>
-                    <p className="mt-2 font-semibold text-slate-900">
+                    <p >
                       Render Result:{" "}
                       {renderState.renderType === "available"
                         ? "All Smartphones"
                         : "Upcoming"}
                     </p>
-                    <p className="font-semibold text-blue-700">
+                    <p >
                       Display Status: {renderState.displayStatus}
                     </p>
                   </div>
@@ -2010,48 +2025,48 @@ const CreateMobile = () => {
         </div>
 
         {/* Images Section */}
-        <div className="border border-slate-200 bg-white">
+        <div className="create-mobile-section admin-surface-card create-mobile-images">
           <button
             onClick={() => toggleSection("images")}
-            className="w-full px-2 sm:px-3 py-2.5 sm:py-3 border-b border-slate-200 flex items-center justify-between hover:bg-gray-50 transition-colors"
+
           >
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="flex h-8 w-8 items-center justify-center border border-purple-200 bg-purple-50 flex-shrink-0">
-                <FaCamera className="text-purple-600 text-sm" />
+            <div >
+              <div >
+                <FaCamera  />
               </div>
-              <div className="text-left min-w-0">
-                <h2 className="font-semibold text-sm sm:text-base text-gray-800">
-                  Images
+              <div >
+                <h2 >
+                  Product images
                 </h2>
-                <p className="text-xs text-gray-600 hidden sm:block">
+                <p >
                   {formData.images.length} images uploaded
                 </p>
               </div>
             </div>
             {expandedSections.images ? (
-              <FaChevronDown className="text-sm flex-shrink-0 ml-2" />
+              <FaChevronDown  />
             ) : (
-              <FaChevronRight className="text-sm flex-shrink-0 ml-2" />
+              <FaChevronRight  />
             )}
           </button>
 
           {expandedSections.images && (
-            <div className="px-2 py-3 sm:px-3 sm:py-4">
+            <div className="create-mobile-section-content create-mobile-image-content">
               {formData.images.length > 0 && (
-                <div className="mb-4">
-                  <div className="flex flex-wrap gap-2">
+                <div >
+                  <div >
                     {formData.images.map((src, idx) => (
-                      <div key={idx} className="relative">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gray-100 border border-gray-200 rounded-md overflow-hidden">
+                      <div key={idx} >
+                        <div >
                           <img
                             src={src}
                             alt={`img-${idx}`}
-                            className="w-full h-full object-cover"
+
                           />
                         </div>
                         <button
                           onClick={() => removeImage(idx)}
-                          className="absolute -top-1 -right-1 bg-red-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs hover:bg-red-600"
+
                         >
                           ×
                         </button>
@@ -2061,7 +2076,7 @@ const CreateMobile = () => {
                 </div>
               )}
 
-              <div className="relative">
+              <div className="create-mobile-dropzone admin-dropzone">
                 <input
                   type="file"
                   accept="image/*"
@@ -2072,15 +2087,15 @@ const CreateMobile = () => {
                     const files = Array.from(e.target.files || []);
                     if (files.length) handleImageUpload(files);
                   }}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  className="create-mobile-image-input"
                 />
-                <div className="border-2 border-dashed border-gray-300 px-2 py-4 text-center transition-colors hover:border-blue-400 sm:px-3">
-                  <FaCamera className="text-gray-400 text-lg sm:text-xl mx-auto mb-2" />
-                  <p className="text-xs sm:text-sm text-gray-600">
-                    {isLoading ? "Uploading..." : "Click to upload images"}
+                <div className="create-mobile-dropzone-content admin-dropzone-content">
+                  <FaCamera  />
+                  <p >
+                    {isLoading ? "Uploading..." : "Upload product images"}
                   </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    PNG, JPG, GIF up to 10MB each
+                  <p >
+                    PNG, JPG or WebP, up to 10 images
                   </p>
                 </div>
               </div>
@@ -2089,18 +2104,18 @@ const CreateMobile = () => {
         </div>
 
         {/* Colors Section with name and color picker */}
-        <div className="border border-slate-200 bg-white">
+        <div className="create-mobile-section admin-surface-card create-mobile-colors">
           <button
             onClick={() => toggleSection("colors")}
-            className="w-full px-2 sm:px-3 py-3 border-b border-slate-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="flex h-8 w-8 items-center justify-center border border-pink-200 bg-pink-50">
-                <FaPalette className="text-pink-600" />
+            <div >
+              <div >
+                <FaPalette  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Colors</h2>
-                <p className="text-sm text-gray-600">
+              <div >
+                <h2 >Colors</h2>
+                <p >
                   {formData.smartphone.colors.length} colors added
                 </p>
               </div>
@@ -2109,22 +2124,22 @@ const CreateMobile = () => {
           </button>
 
           {expandedSections.colors && (
-            <div className="px-2 py-3 sm:px-3 sm:py-4 space-y-3">
+            <div >
               <button
                 onClick={addColor}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+
               >
-                <FaPlus className="text-sm" />
+                <FaPlus  />
                 <span>Add Color</span>
               </button>
 
               {formData.smartphone.colors.map((color, index) => (
                 <div
                   key={index}
-                  className="border border-slate-200 bg-slate-50 px-2 py-3 space-y-3 sm:px-3"
+
                 >
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-medium text-gray-700">
+                  <div >
+                    <h4 >
                       Color #{index + 1}
                     </h4>
                     <button
@@ -2137,15 +2152,15 @@ const CreateMobile = () => {
                           smartphone: { ...prev.smartphone, colors: newColors },
                         }));
                       }}
-                      className="text-red-500 hover:text-red-700 text-sm"
+
                     >
                       <FaTrash />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div >
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Color Name
                       </label>
                       <input
@@ -2166,17 +2181,17 @@ const CreateMobile = () => {
                           }));
                         }}
                         placeholder="e.g., Midnight Black, Alpine Green"
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Color Code
                       </label>
-                      <div className="flex items-center space-x-2">
+                      <div >
                         <div
-                          className="w-8 h-8 rounded border border-gray-300"
-                          style={{ backgroundColor: color.code }}
+
+
                         />
                         <input
                           type="color"
@@ -2197,7 +2212,7 @@ const CreateMobile = () => {
                           }}
                           title="Pick a color"
                           aria-label={`Color code${color.name ? ` for ${color.name}` : ""}`}
-                          className="flex-1 h-10 cursor-pointer"
+
                         />
                       </div>
                     </div>
@@ -2209,20 +2224,20 @@ const CreateMobile = () => {
         </div>
 
         {/* Variants Section with updated store fields */}
-        <div className="border border-slate-200 bg-white">
+        <div className="create-mobile-section admin-surface-card create-mobile-variants">
           <button
             onClick={() => toggleSection("variants")}
-            className="w-full px-2 sm:px-3 py-3 border-b border-slate-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="flex h-8 w-8 items-center justify-center border border-green-200 bg-green-50">
-                <FaBoxOpen className="text-green-600" />
+            <div >
+              <div >
+                <FaBoxOpen  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Variants & Stores
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   {formData.variants.length} variants added
                 </p>
               </div>
@@ -2231,22 +2246,22 @@ const CreateMobile = () => {
           </button>
 
           {expandedSections.variants && (
-            <div className="px-2 py-3 sm:px-3 sm:py-4 space-y-4">
+            <div >
               <button
                 onClick={addVariant}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+
               >
-                <FaPlus className="text-sm" />
+                <FaPlus  />
                 <span>Add Variant</span>
               </button>
 
               {formData.variants.map((variant, index) => (
                 <div
                   key={index}
-                  className="border border-slate-200 px-2 py-3 sm:px-3 sm:py-4"
+
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-medium text-gray-800">
+                  <div >
+                    <h3 >
                       Variant #{index + 1}
                     </h3>
                     <button
@@ -2259,15 +2274,15 @@ const CreateMobile = () => {
                           variants: newVariants,
                         }));
                       }}
-                      className="text-red-500 hover:text-red-700"
+
                     >
                       <FaTrash />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                  <div >
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         RAM
                       </label>
                       <CustomDropdown
@@ -2319,7 +2334,7 @@ const CreateMobile = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Storage
                       </label>
                       <CustomDropdown
@@ -2376,7 +2391,7 @@ const CreateMobile = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Base Price (₹)
                       </label>
                       <input
@@ -2394,21 +2409,21 @@ const CreateMobile = () => {
                           }));
                         }}
                         placeholder="e.g., 59999"
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+
                       />
                     </div>
                   </div>
 
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-sm font-medium text-gray-700">
+                  <div >
+                    <div >
+                      <h4 >
                         Stores
                       </h4>
                       <button
                         onClick={() => addStoreToVariant(index)}
-                        className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
+
                       >
-                        <FaPlus className="text-xs" />
+                        <FaPlus  />
                         Add Store
                       </button>
                     </div>
@@ -2416,11 +2431,11 @@ const CreateMobile = () => {
                     {variant.stores.map((store, storeIndex) => (
                       <div
                         key={storeIndex}
-                        className="mb-3 border border-slate-200 bg-slate-50 px-2 py-3 sm:px-3"
+
                       >
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
+                        <div >
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Store Name
                             </label>
                             <CustomDropdown
@@ -2489,7 +2504,7 @@ const CreateMobile = () => {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Price (₹)
                             </label>
                             <input
@@ -2507,15 +2522,15 @@ const CreateMobile = () => {
                                 }));
                               }}
                               placeholder="Actual price"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
+                        <div >
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
-                              <FaTag className="inline mr-1 text-gray-400" />
+                            <label >
+                              <FaTag  />
                               Discount (%)
                             </label>
                             <input
@@ -2535,12 +2550,12 @@ const CreateMobile = () => {
                                 }));
                               }}
                               placeholder="e.g., 15"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
-                          <div className="md:col-span-2">
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
-                              <FaPercent className="inline mr-1 text-gray-400" />
+                          <div >
+                            <label >
+                              <FaPercent  />
                               Special Offers
                             </label>
                             <input
@@ -2558,14 +2573,14 @@ const CreateMobile = () => {
                                 }));
                               }}
                               placeholder="e.g., Bank Offer, Exchange Bonus"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
+                        <div >
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Affiliate URL
                             </label>
                             <input
@@ -2583,11 +2598,11 @@ const CreateMobile = () => {
                                 }));
                               }}
                               placeholder="https://affiliate-link.com/product"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Offer Text
                             </label>
                             <input
@@ -2605,11 +2620,11 @@ const CreateMobile = () => {
                                 }));
                               }}
                               placeholder="e.g., Limited time offer"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Sale Start Date
                             </label>
                             <input
@@ -2626,7 +2641,7 @@ const CreateMobile = () => {
                                   variants: newVariants,
                                 }));
                               }}
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                         </div>
@@ -2640,20 +2655,20 @@ const CreateMobile = () => {
         </div>
 
         {/* Specifications Section with updated connectivity fields */}
-        <div className="border border-slate-200 bg-white">
+        <div className="create-mobile-section admin-surface-card create-mobile-specs">
           <button
             onClick={() => toggleSection("specs")}
-            className="w-full px-2 sm:px-3 py-3 border-b border-slate-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="flex h-8 w-8 items-center justify-center border border-orange-200 bg-orange-50">
-                <FaMicrochip className="text-orange-600" />
+            <div >
+              <div >
+                <FaMicrochip  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Technical Specifications
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   Configure all technical details
                 </p>
               </div>
@@ -2662,24 +2677,20 @@ const CreateMobile = () => {
           </button>
 
           {expandedSections.specs && (
-            <div className="px-2 py-3 sm:px-3 sm:py-4">
+            <div >
               {/* Specification Tabs */}
-              <div className="mb-4">
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:overflow-x-auto sm:pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div >
+                <div >
                   {specTabs.map((tab) => {
                     const Icon = tab.icon;
                     return (
                       <button
                         key={tab.id}
                         onClick={() => setActiveSpecTab(tab.id)}
-                        className={`flex min-w-0 items-center justify-center space-x-2 border px-3 py-2 text-xs font-medium sm:mx-1 sm:flex-shrink-0 sm:justify-start sm:text-sm ${
-                          activeSpecTab === tab.id
-                            ? "border-[#345CFF] bg-[#345CFF] text-white"
-                            : "border-slate-200 bg-white text-gray-700 hover:bg-slate-50"
-                        }`}
+
                       >
-                        <Icon className="text-xs sm:text-sm" />
-                        <span className="truncate">{tab.label}</span>
+                        <Icon  />
+                        <span >{tab.label}</span>
                       </button>
                     );
                   })}
@@ -2687,10 +2698,10 @@ const CreateMobile = () => {
               </div>
 
               {/* Specification Fields */}
-              <div className="space-y-4">
+              <div >
                 {/* Foldable toggle - device level */}
-                <div className="flex items-center gap-3 mb-2">
-                  <label className="flex items-center space-x-2">
+                <div >
+                  <label >
                     <input
                       type="checkbox"
                       checked={!!formData.smartphone.is_foldable}
@@ -2729,18 +2740,18 @@ const CreateMobile = () => {
                       }}
                       title="Enable to edit Fold and Flip specs separately"
                       aria-label="Foldable device toggle"
-                      className="h-4 w-4"
+
                     />
-                    <span className="text-sm text-gray-700">
+                    <span >
                       Foldable device
                     </span>
                   </label>
                 </div>
                 {activeSpecTab === "connectivity" && (
-                  <div className="mb-3 border border-blue-200 bg-blue-50 px-2 py-3 sm:px-3">
-                    <div className="flex items-center space-x-2">
-                      <FaSimCard className="text-blue-500" />
-                      <span className="text-sm text-blue-700">
+                  <div >
+                    <div >
+                      <FaSimCard  />
+                      <span >
                         Enter SIM details like SIM type, slots, eSIM support,
                         etc.
                       </span>
@@ -2749,9 +2760,9 @@ const CreateMobile = () => {
                 )}
 
                 {formData.smartphone.is_foldable ? (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div >
                     <div>
-                      <h4 className="text-sm font-semibold mb-2">Fold</h4>
+                      <h4 >Fold</h4>
                       <DynamicForm
                         data={formData.smartphone[activeSpecTab]?.fold || {}}
                         onChange={(next) =>
@@ -2772,7 +2783,7 @@ const CreateMobile = () => {
                     </div>
 
                     <div>
-                      <h4 className="text-sm font-semibold mb-2">Flip</h4>
+                      <h4 >Flip</h4>
                       <DynamicForm
                         data={formData.smartphone[activeSpecTab]?.flip || {}}
                         onChange={(next) =>
@@ -2811,69 +2822,65 @@ const CreateMobile = () => {
         </div>
 
         {/* Sensors Section */}
-        <div className="border border-slate-200 bg-white">
+        <div className="create-mobile-section admin-surface-card create-mobile-sensors">
           <button
             onClick={() => toggleSection("sensors")}
-            className="w-full px-2 sm:px-3 py-3 border-b border-slate-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="flex h-8 w-8 items-center justify-center border border-red-200 bg-red-50">
-                <FaMicrochip className="text-red-600" />
+            <div >
+              <div >
+                <FaMicrochip  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Sensors</h2>
-                <p className="text-sm text-gray-600">Add sensor information</p>
+              <div >
+                <h2 >Sensors</h2>
+                <p >Add sensor information</p>
               </div>
             </div>
             {expandedSections.sensors ? <FaChevronDown /> : <FaChevronRight />}
           </button>
 
           {expandedSections.sensors && (
-            <div className="px-2 py-3 sm:px-3 sm:py-4">
+            <div >
               <textarea
                 name="sensors"
                 value={formData.smartphone.sensors}
                 onChange={handleSmartphoneChange}
                 placeholder="Enter sensors (comma-separated or JSON array)..."
-                className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 h-32"
+
                 rows="4"
               />
-              <p className="text-xs text-gray-500 mt-2">
+              <p >
                 Example: Fingerprint, Accelerometer, Gyroscope, Compass
               </p>
             </div>
           )}
         </div>
 
-        <ProductNewsAssignments
-          productLabel="mobile"
-          selectedArticleIds={linkedArticleIds}
-          onSelectedArticleIdsChange={setLinkedArticleIds}
-        />
+        <div className="create-mobile-section admin-surface-card create-mobile-news">
+          <ProductNewsAssignments
+            productLabel="mobile"
+            selectedArticleIds={linkedArticleIds}
+            onSelectedArticleIdsChange={setLinkedArticleIds}
+          />
+        </div>
 
         {/* Publish Toggle */}
-        <div className="border border-slate-200 bg-white">
-          <div className="px-2 py-3 sm:px-3 sm:py-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center space-x-3">
+        <div className="create-mobile-section admin-surface-card create-mobile-visibility">
+          <div >
+            <div >
+              <div >
                 <div
-                  className={`flex h-8 w-8 flex-shrink-0 items-center justify-center border ${
-                    publishEnabled
-                      ? "border-green-200 bg-green-50"
-                      : "border-slate-200 bg-slate-50"
-                  }`}
+
                 >
                   <FaStar
-                    className={
-                      publishEnabled ? "text-green-600" : "text-gray-600"
-                    }
+
                   />
                 </div>
-                <div className="min-w-0">
-                  <div className="font-semibold text-gray-800">
-                    Publish Status
+                <div >
+                  <div >
+                    Visibility
                   </div>
-                  <div className="text-sm text-gray-600">
+                  <div >
                     {publishEnabled
                       ? "Mobile will be published immediately"
                       : "Save as draft"}
@@ -2884,11 +2891,8 @@ const CreateMobile = () => {
               <button
                 type="button"
                 onClick={() => setPublishEnabled(!publishEnabled)}
-                className={`w-full border px-3 py-2 font-medium sm:w-auto sm:min-w-[120px] ${
-                  publishEnabled
-                    ? "border-green-600 bg-green-600 text-white hover:bg-green-700"
-                    : "border-slate-200 bg-slate-100 text-gray-800 hover:bg-slate-200"
-                }`}
+                className="admin-action-button"
+
               >
                 {publishEnabled ? "Published" : "Draft"}
               </button>
@@ -2897,15 +2901,16 @@ const CreateMobile = () => {
         </div>
 
         {/* Form Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-4">
+        <div className="create-mobile-section admin-surface-card create-mobile-form-actions">
           <button
             onClick={handleSubmit}
             disabled={isLoading}
-            className="flex-1 border border-[#345CFF] bg-[#345CFF] px-6 py-3 text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:bg-[#274eef]"
+            className="admin-action-button is-primary"
+
           >
             {isLoading ? (
               <>
-                <FaSpinner className="animate-spin" />
+                <FaSpinner  />
                 <span>Creating...</span>
               </>
             ) : (
@@ -2919,7 +2924,8 @@ const CreateMobile = () => {
           <button
             onClick={handlePreview}
             disabled={isLoading}
-            className="flex-1 border border-violet-300 text-violet-700 hover:bg-violet-50 px-6 py-3 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="admin-action-button"
+
           >
             <FaEye />
             <span>Preview</span>
@@ -2927,7 +2933,8 @@ const CreateMobile = () => {
 
           <button
             onClick={() => window.history.back()}
-            className="px-6 py-3 border border-slate-200 bg-white text-gray-700 font-medium hover:bg-gray-50"
+            className="admin-action-button"
+
           >
             Cancel
           </button>

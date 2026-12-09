@@ -138,12 +138,12 @@ const PrimitiveEditor = ({ value, onChange, placeholder, multiline = false }) =>
 
   if (type === "boolean") {
     return (
-      <label className="flex min-h-[44px] items-center justify-between gap-3 border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] px-3 py-2">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-700">
+      <label >
+        <div >
+          <p >
             {value ? "Enabled" : "Disabled"}
           </p>
-          <p className="text-xs text-slate-400">Toggle between true and false</p>
+          <p >Toggle between true and false</p>
         </div>
         <input
           type="checkbox"
@@ -151,7 +151,7 @@ const PrimitiveEditor = ({ value, onChange, placeholder, multiline = false }) =>
           onChange={(e) => onChange(!!e.target.checked)}
           title="Toggle true/false"
           aria-label="Toggle true/false"
-          className="h-4 w-4 rounded-none border-slate-300 text-[#345CFF] focus:ring-[#345CFF]"
+
         />
       </label>
     );
@@ -174,7 +174,7 @@ const PrimitiveEditor = ({ value, onChange, placeholder, multiline = false }) =>
         placeholder={placeholder}
         title={placeholder || "Enter a number"}
         aria-label={placeholder || "Enter a number"}
-        className={editorFieldClassName}
+
       />
     );
   }
@@ -186,7 +186,7 @@ const PrimitiveEditor = ({ value, onChange, placeholder, multiline = false }) =>
         value={value === null || value === undefined ? "" : String(value)}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`${editorTextareaClassName} min-h-[120px] resize-y`}
+
       />
     );
   }
@@ -197,7 +197,7 @@ const PrimitiveEditor = ({ value, onChange, placeholder, multiline = false }) =>
       value={value === null || value === undefined ? "" : String(value)}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className={editorFieldClassName}
+
     />
   );
 };
@@ -234,31 +234,32 @@ const KeyRow = ({
 
   if (!nested) {
     return (
-      <div className="border border-slate-200 bg-white">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-2 py-2.5 sm:px-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+      <div className="dynamic-form-primitive">
+        <div className="dynamic-form-primitive-heading">
+          <div>
+            <div className="dynamic-form-primitive-label">
+              <label >
                 {label}
               </label>
-              <span className="inline-flex items-center border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              <span >
                 {typeBadge}
               </span>
             </div>
             {help ? (
-              <p className="mt-1 text-[11px] leading-5 text-slate-500">{help}</p>
+              <p >{help}</p>
             ) : null}
           </div>
           <button
             type="button"
+            className="dynamic-form-remove"
             onClick={onRemove}
-            className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center border border-slate-200 text-rose-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+
             title="Remove field"
           >
-            <FaTrash className="text-xs" />
+            <FaTrash  />
           </button>
         </div>
-        <div className="px-2 py-3 sm:px-3">
+        <div className="dynamic-form-primitive-control">
           <PrimitiveEditor
             value={value}
             onChange={onChange}
@@ -271,49 +272,51 @@ const KeyRow = ({
   }
 
   return (
-    <div className="overflow-hidden border border-slate-200 bg-white">
-      <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-2 py-2.5 sm:px-3">
+    <div className="dynamic-form-group">
+      <div className="dynamic-form-group-header">
         <button
           type="button"
+          className="dynamic-form-group-toggle"
           onClick={() => setExpanded((p) => !p)}
-          className="flex min-w-0 items-start gap-2 text-left"
+
           title={expanded ? "Collapse" : "Expand"}
         >
           {expanded ? (
-            <FaChevronDown className="mt-0.5 flex-shrink-0 text-xs text-slate-500" />
+            <FaChevronDown  />
           ) : (
-            <FaChevronRight className="mt-0.5 flex-shrink-0 text-xs text-slate-500" />
+            <FaChevronRight  />
           )}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="truncate text-sm font-semibold text-slate-800">
+          <div >
+            <div >
+              <span >
                 {label}
               </span>
-              <span className="inline-flex items-center border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              <span >
                 {typeBadge}
               </span>
-              <span className="text-[11px] font-medium text-slate-400">
+              <span >
                 {nestedSummary}
               </span>
             </div>
             {help ? (
-              <p className="mt-1 text-[11px] leading-5 text-slate-500">{help}</p>
+              <p >{help}</p>
             ) : null}
           </div>
         </button>
 
         <button
           type="button"
+          className="dynamic-form-remove"
           onClick={onRemove}
-          className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center border border-slate-200 text-rose-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+
           title="Remove field"
         >
-          <FaTrash className="text-xs" />
+          <FaTrash  />
         </button>
       </div>
 
       {expanded && (
-        <div className="px-2 py-3 sm:px-3">
+        <div className="dynamic-form-group-content">
           <DynamicForm
             data={value}
             onChange={onChange}
@@ -380,26 +383,20 @@ const ObjectEditor = ({
   const gridMode = level <= 2;
 
   return (
-    <div className={`${level > 0 ? "border-l border-slate-200 pl-2 sm:pl-3" : ""} space-y-3`}>
+    <div className="dynamic-form-object">
       {keys.length === 0 ? (
-        <div className="border border-dashed border-slate-300 bg-slate-50 px-2 py-4 text-xs italic text-slate-500 sm:px-3">
+        <div >
           No fields yet. Add one below.
         </div>
       ) : (
-        <div
-          className={
-            gridMode
-              ? "grid grid-cols-1 gap-3 md:grid-cols-2"
-              : "space-y-3"
-          }
-        >
+        <div className={`dynamic-form-grid${gridMode ? " is-two-up" : ""}`}>
           {keys.map((k) => {
             const value = data[k];
             const isComplex = isPlainObject(value) || Array.isArray(value);
             return (
               <div
                 key={k}
-                className={gridMode && isComplex ? "md:col-span-2" : ""}
+                className={`dynamic-form-item${isComplex ? " is-complex" : ""}`}
               >
                 <KeyRow
                   name={k}
@@ -423,28 +420,28 @@ const ObjectEditor = ({
         </div>
       )}
 
-      <div className="border border-dashed border-slate-300 bg-slate-50">
-        <div className="border-b border-slate-200 px-2 py-2 sm:px-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+      <div className="dynamic-form-add">
+        <div className="dynamic-form-add-heading">
+          <p>
             Add Custom Field
           </p>
-          <p className="mt-1 text-[11px] leading-5 text-slate-400">
+          <p >
             Extend this section with a new key, value type, and content.
           </p>
         </div>
-        <div className="px-2 py-3 sm:px-3">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="dynamic-form-add-controls">
+          <div className="dynamic-form-add-fields">
             <input
               type="text"
               value={newKey}
               onChange={(e) => setNewKey(e.target.value)}
               placeholder="New field name"
-              className={`sm:col-span-2 ${editorFieldClassName}`}
+
             />
             <select
               value={newType}
               onChange={(e) => setNewType(e.target.value)}
-              className={editorFieldClassName}
+
             >
               <option value="string">String</option>
               <option value="number">Number</option>
@@ -456,10 +453,11 @@ const ObjectEditor = ({
           </div>
           <button
             type="button"
+            className="dynamic-form-add-button"
             onClick={addField}
-            className={`${editorGhostButtonClassName} mt-2 w-full sm:w-auto`}
+
           >
-            <FaPlus className="text-xs" />
+            <FaPlus  />
             <span>Add Field</span>
           </button>
         </div>
@@ -504,31 +502,32 @@ const ArrayEditor = ({
   };
 
   return (
-    <div className={`${level > 0 ? "border-l border-slate-200 pl-2 sm:pl-3" : ""} space-y-3`}>
-      <div className="flex items-start justify-between gap-3 border border-slate-200 bg-slate-50 px-2 py-2.5 sm:px-3">
+    <div className="dynamic-form-array">
+      <div className="dynamic-form-array-header">
         <button
           type="button"
+          className="dynamic-form-group-toggle"
           onClick={() => setExpanded((p) => !p)}
-          className="flex min-w-0 items-start gap-2 text-left"
+
         >
           {expanded ? (
-            <FaChevronDown className="mt-0.5 text-xs text-slate-500" />
+            <FaChevronDown  />
           ) : (
-            <FaChevronRight className="mt-0.5 text-xs text-slate-500" />
+            <FaChevronRight  />
           )}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-slate-800">Items</span>
-              <span className="inline-flex items-center border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+          <div >
+            <div >
+              <span >Items</span>
+              <span >
                 {Array.isArray(data) ? data.length : 0}
               </span>
               {inferredType ? (
-                <span className="text-[11px] font-medium text-slate-400">
+                <span >
                   {formatLabel(inferredType)}
                 </span>
               ) : null}
             </div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">
+            <p >
               Manage ordered values for this list.
             </p>
           </div>
@@ -536,34 +535,35 @@ const ArrayEditor = ({
 
         <button
           type="button"
+          className="dynamic-form-add-button"
           onClick={addItem}
-          className="inline-flex h-8 flex-shrink-0 items-center gap-2 border border-slate-200 bg-white px-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#345CFF] transition hover:border-[#345CFF] hover:bg-[#F4F7FF]"
+
         >
-          <FaPlus className="text-xs" />
+          <FaPlus  />
           <span>Add Item</span>
         </button>
       </div>
 
       {expanded && (
-        <div className="space-y-3">
+        <div className="dynamic-form-array-content">
           {Array.isArray(data) && data.length === 0 && (
-            <div className="border border-dashed border-slate-300 bg-slate-50">
-              <div className="border-b border-slate-200 px-2 py-2 sm:px-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+            <div >
+              <div >
+                <p >
                   New Item Type
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-slate-400">
+                <p >
                   Choose the structure for the first item in this list.
                 </p>
               </div>
-              <div className="grid grid-cols-1 items-center gap-2 px-2 py-3 sm:grid-cols-3 sm:px-3">
-                <span className="text-xs text-slate-600 sm:col-span-2">
+              <div >
+                <span >
                   Choose the type for new items:
                 </span>
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value)}
-                  className={editorFieldClassName}
+
                 >
                   <option value="string">String</option>
                   <option value="number">Number</option>
@@ -582,29 +582,30 @@ const ArrayEditor = ({
               return (
                 <div
                   key={`item-${index}`}
-                  className="border border-slate-200 bg-white"
+                  className="dynamic-form-array-item"
                 >
-                  <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-2 py-2.5 sm:px-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                  <div >
+                    <div >
+                      <div >
+                        <span >
                           Item {index + 1}
                         </span>
-                        <span className="inline-flex items-center border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                        <span >
                           {getTypeBadgeLabel(item)}
                         </span>
                       </div>
                     </div>
                     <button
                       type="button"
+                      className="dynamic-form-remove"
                       onClick={() => removeItem(index)}
-                      className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center border border-slate-200 text-rose-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+
                       title="Remove item"
                     >
-                      <FaTrash className="text-xs" />
+                      <FaTrash  />
                     </button>
                   </div>
-                  <div className="px-2 py-3 sm:px-3">
+                  <div >
                     {primitive ? (
                       <PrimitiveEditor
                         value={item}

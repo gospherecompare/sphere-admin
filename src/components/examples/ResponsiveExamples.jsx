@@ -35,9 +35,9 @@ export const ResponsiveDashboard = () => {
 
   return (
     <ResponsiveContainer>
-      <div className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-slate-950 md:text-4xl">Dashboard</h1>
-        <p className="text-gray-600 mt-2">Welcome back to your admin panel</p>
+      <div >
+        <h1 >Dashboard</h1>
+        <p >Welcome back to your admin panel</p>
       </div>
 
       {/* Stats Grid */}
@@ -72,8 +72,8 @@ export const ResponsiveDashboard = () => {
       </ResponsiveGrid>
 
       {/* Progress Section */}
-      <ResponsiveSection title="Project Progress" className="mt-8">
-        <div className="space-y-6">
+      <ResponsiveSection title="Project Progress" >
+        <div >
           <ProgressBar value={85} label="Mobile App" />
           <ProgressBar value={60} label="API Development" color="blue" />
           <ProgressBar value={90} label="Documentation" color="green" />
@@ -116,8 +116,8 @@ export const ResponsiveDataTable = () => {
 
   return (
     <ResponsiveContainer>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-slate-950">Users</h2>
+      <div >
+        <h2 >Users</h2>
         <Button variant="primary" onClick={() => setIsModalOpen(true)}>
           Add User
         </Button>
@@ -169,7 +169,7 @@ export const ResponsiveDataTable = () => {
         ]}
       >
         {editingRow && (
-          <div className="space-y-4">
+          <div >
             <Input label="Name" defaultValue={editingRow.name} />
             <Input label="Email" type="email" defaultValue={editingRow.email} />
             <Input label="Role" defaultValue={editingRow.role} />
@@ -220,7 +220,7 @@ export const ResponsiveForm = () => {
   return (
     <ResponsiveContainer>
       <ResponsiveCard>
-        <h2 className="mb-6 text-2xl font-semibold tracking-[-0.03em] text-slate-950">
+        <h2 >
           Create New Item
         </h2>
 
@@ -234,9 +234,9 @@ export const ResponsiveForm = () => {
           />
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} >
           {/* Two Column Row */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div >
             <Input
               label="First Name"
               placeholder="Enter first name"
@@ -273,11 +273,11 @@ export const ResponsiveForm = () => {
           />
 
           {/* Submit Button */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button variant="primary" className="w-full sm:w-auto">
+          <div >
+            <Button variant="primary" >
               Submit
             </Button>
-            <Button variant="outline" className="w-full sm:w-auto">
+            <Button variant="outline" >
               Cancel
             </Button>
           </div>
@@ -293,14 +293,14 @@ export const ResponsiveForm = () => {
 export const ResponsiveSettingsPage = () => {
   return (
     <ResponsiveContainer>
-      <h1 className="mb-8 text-3xl font-semibold tracking-[-0.03em] text-slate-950 md:text-4xl">Settings</h1>
+      <h1 >Settings</h1>
 
       <Tabs
         tabs={[
           {
             label: "Account",
             content: (
-              <div className="space-y-4">
+              <div >
                 <Input label="Username" placeholder="Enter username" />
                 <Input label="Email" type="email" placeholder="Enter email" />
                 <Button variant="primary">Save Changes</Button>
@@ -310,7 +310,7 @@ export const ResponsiveSettingsPage = () => {
           {
             label: "Security",
             content: (
-              <div className="space-y-4">
+              <div >
                 <Input label="Current Password" type="password" />
                 <Input label="New Password" type="password" />
                 <Input label="Confirm Password" type="password" />
@@ -321,14 +321,14 @@ export const ResponsiveSettingsPage = () => {
           {
             label: "Notifications",
             content: (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
+              <div >
+                <div >
                   <label>Email Notifications</label>
-                  <input type="checkbox" defaultChecked className="w-5 h-5" />
+                  <input type="checkbox" defaultChecked  />
                 </div>
-                <div className="flex items-center justify-between">
+                <div >
                   <label>SMS Notifications</label>
-                  <input type="checkbox" className="w-5 h-5" />
+                  <input type="checkbox"  />
                 </div>
                 <Button variant="primary">Save Preferences</Button>
               </div>
@@ -349,9 +349,9 @@ export const ResponsiveAdminLayout = ({ children }) => {
   return (
     <ResponsiveLayout
       navbar={
-        <div className="flex items-center justify-between w-full">
-          <h1 className="text-lg font-bold text-gray-900">Admin Panel</h1>
-          <div className="flex items-center gap-4">
+        <div >
+          <h1 >Admin Panel</h1>
+          <div >
             <Button variant="ghost" size="sm">
               Profile
             </Button>
@@ -362,7 +362,7 @@ export const ResponsiveAdminLayout = ({ children }) => {
         </div>
       }
       sidebar={
-        <nav className="space-y-2 p-4">
+        <nav >
           <NavItem icon="📊" label="Dashboard" />
           <NavItem icon="👥" label="Users" />
           <NavItem icon="📦" label="Products" />
@@ -379,9 +379,9 @@ export const ResponsiveAdminLayout = ({ children }) => {
  * Navigation Item Component
  */
 const NavItem = ({ icon, label }) => (
-  <button className="w-full flex items-center gap-3 px-4 py-2 text-left hover:bg-gray-100 rounded-lg transition-colors">
+  <button >
     <span>{icon}</span>
-    <span className="text-gray-900">{label}</span>
+    <span >{label}</span>
   </button>
 );
 

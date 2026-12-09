@@ -1,14 +1,15 @@
+import CommonTable from "./Ui/CommonTable";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FaCheckCircle,
   FaChevronLeft,
   FaChevronRight,
+  FaDownload,
   FaEdit,
   FaExclamationCircle,
   FaEye,
   FaEyeSlash,
   FaFilter,
-  FaGlobe,
   FaImage,
   FaPlus,
   FaSave,
@@ -19,6 +20,7 @@ import {
   FaTrash,
   FaUpload,
 } from "react-icons/fa";
+import AdminWorkspaceTabs from "./Ui/AdminWorkspaceTabs";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
 import { uploadToCloudinary } from "../config/cloudinary";
@@ -381,46 +383,44 @@ function StoresOverviewRing({ active, inactive, unverified }) {
   const inactiveDeg = ((active + inactive) / total) * 360;
 
   return (
-    <div className="flex items-center gap-4">
+    <div >
       <div
-        className="relative flex h-28 w-28 items-center justify-center rounded-full"
-        style={{
-          background: `conic-gradient(#57B86A 0deg ${activeDeg}deg, #FF7A8B ${activeDeg}deg ${inactiveDeg}deg, #7CA3FF ${inactiveDeg}deg 360deg)`,
-        }}
+
+
       >
-        <div className="flex h-20 w-20 flex-col items-center justify-center rounded-full bg-white text-center">
-          <span className="text-3xl font-semibold text-slate-950">
+        <div >
+          <span >
             {active + inactive}
           </span>
-          <span className="text-xs font-medium text-slate-500">Total</span>
+          <span >Total</span>
         </div>
       </div>
 
-      <div className="min-w-0 flex-1 space-y-3">
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#57B86A]" />
-            <span className="text-slate-600">Active</span>
+      <div >
+        <div >
+          <div >
+            <span  />
+            <span >Active</span>
           </div>
-          <span className="font-semibold text-slate-900">
+          <span >
             {active} ({((active / total) * 100).toFixed(1)}%)
           </span>
         </div>
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#FF7A8B]" />
-            <span className="text-slate-600">Inactive</span>
+        <div >
+          <div >
+            <span  />
+            <span >Inactive</span>
           </div>
-          <span className="font-semibold text-slate-900">
+          <span >
             {inactive} ({((inactive / total) * 100).toFixed(1)}%)
           </span>
         </div>
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#7CA3FF]" />
-            <span className="text-slate-600">Unverified</span>
+        <div >
+          <div >
+            <span  />
+            <span >Unverified</span>
           </div>
-          <span className="font-semibold text-slate-900">
+          <span >
             {unverified} ({((unverified / total) * 100).toFixed(1)}%)
           </span>
         </div>
@@ -431,19 +431,19 @@ function StoresOverviewRing({ active, inactive, unverified }) {
 
 function StatCard({ label, value, helper, icon: Icon, toneClass }) {
   return (
-    <div className={`${CARD_CLASS} px-4 py-4 sm:px-5`}>
-      <div className="flex items-start justify-between gap-4">
+    <div >
+      <div >
         <div>
-          <p className="text-sm font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
+          <p >{label}</p>
+          <p >
             {value}
           </p>
-          <p className="mt-2 text-xs text-slate-500">{helper}</p>
+          <p >{helper}</p>
         </div>
         <div
-          className={`flex h-12 w-12 items-center justify-center rounded-md border ${toneClass}`}
+
         >
-          <Icon className="text-lg" />
+          <Icon  />
         </div>
       </div>
     </div>
@@ -460,16 +460,14 @@ const OnlineStoreManagement = () => {
   const [formData, setFormData] = useState(createEmptyFormData());
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [countryFilter, setCountryFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedStoreIds, setSelectedStoreIds] = useState([]);
   const [toasts, setToasts] = useState([]);
   const [assetPreviews, setAssetPreviews] = useState({ logo: "", banner: "" });
   const [uploadingField, setUploadingField] = useState("");
   const logoInputRef = useRef(null);
   const bannerInputRef = useRef(null);
-  const itemsPerPage = 10;
+  const itemsPerPage = 5;
 
   const showToast = (title, message, type = "success") => {
     const id = Date.now() + Math.random();
@@ -528,7 +526,7 @@ const OnlineStoreManagement = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, statusFilter, countryFilter, typeFilter]);
+  }, [searchTerm, statusFilter, typeFilter]);
 
   const normalizedStores = useMemo(
     () =>
@@ -563,6 +561,16 @@ const OnlineStoreManagement = () => {
         shippingAvailable: resolveShippingAvailability(store),
         productsCount: resolveProductCount(store),
         verified: resolveVerification(store),
+        lastVerifiedLabel: formatDate(
+          resolveText(
+            store?.last_verified_at,
+            store?.lastVerifiedAt,
+            store?.last_verified,
+            store?.lastVerified,
+            store?.verified_at,
+            store?.verifiedAt,
+          ),
+        ),
         createdLabel: formatDate(store?.created_at || store?.createdAt),
         createdDetailedLabel: formatDateTime(
           store?.created_at || store?.createdAt,
@@ -714,9 +722,6 @@ const OnlineStoreManagement = () => {
         if (statusFilter !== "all" && store.status !== statusFilter) {
           return false;
         }
-        if (countryFilter !== "all" && store.countryLabel !== countryFilter) {
-          return false;
-        }
         if (typeFilter !== "all" && store.typeLabel !== typeFilter) {
           return false;
         }
@@ -734,7 +739,7 @@ const OnlineStoreManagement = () => {
           new Date(b.created_at || 0) - new Date(a.created_at || 0) ||
           a.displayName.localeCompare(b.displayName),
       );
-  }, [normalizedStores, searchTerm, statusFilter, countryFilter, typeFilter]);
+  }, [normalizedStores, searchTerm, statusFilter, typeFilter]);
 
   const totalStores = normalizedStores.length;
   const activeStores = normalizedStores.filter(
@@ -750,34 +755,19 @@ const OnlineStoreManagement = () => {
 
   const totalPages = Math.max(1, Math.ceil(filteredStores.length / itemsPerPage));
   const currentPageSafe = Math.min(currentPage, totalPages);
+  const pageWindowStart = Math.max(
+    1,
+    Math.min(currentPageSafe, totalPages - 3),
+  );
+  const visiblePageNumbers = Array.from(
+    { length: Math.min(totalPages, 4) },
+    (_, index) => pageWindowStart + index,
+  );
   const startIndex = (currentPageSafe - 1) * itemsPerPage;
   const paginatedStores = filteredStores.slice(
     startIndex,
     startIndex + itemsPerPage,
   );
-  const paginatedStoreIds = paginatedStores.map((store) => store.id);
-  const allPageItemsSelected =
-    paginatedStoreIds.length > 0 &&
-    paginatedStoreIds.every((id) => selectedStoreIds.includes(id));
-
-  const toggleStoreSelection = (id) => {
-    setSelectedStoreIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
-
-  const toggleSelectAllOnPage = () => {
-    setSelectedStoreIds((prev) => {
-      if (allPageItemsSelected) {
-        return prev.filter((id) => !paginatedStoreIds.includes(id));
-      }
-
-      const next = new Set(prev);
-      paginatedStoreIds.forEach((id) => next.add(id));
-      return Array.from(next);
-    });
-  };
-
   const resetForm = () => {
     setFormData(createEmptyFormData());
     setAssetPreviews({ logo: "", banner: "" });
@@ -1116,6 +1106,9 @@ const OnlineStoreManagement = () => {
       }
 
       setStores((prev) => prev.filter((item) => item.id !== store.id));
+      if (editingId === store.id) {
+        closeForm();
+      }
       showToast("Deleted", "Store removed successfully.", "success");
     } catch (err) {
       console.error("Delete error:", err);
@@ -1164,8 +1157,34 @@ const OnlineStoreManagement = () => {
   const clearFilters = () => {
     setSearchTerm("");
     setStatusFilter("all");
-    setCountryFilter("all");
     setTypeFilter("all");
+  };
+
+  const exportStores = () => {
+    const quote = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const rows = [
+      ["Store", "Type", "Product Links", "Country", "Last Verified", "Status"],
+      ...filteredStores.map((store) => [
+        store.displayName,
+        store.typeLabel,
+        store.productsCount,
+        store.countryLabel,
+        store.lastVerifiedLabel,
+        store.status,
+      ]),
+    ];
+    const blob = new Blob(
+      [rows.map((row) => row.map(quote).join(",")).join("\r\n")],
+      { type: "text/csv;charset=utf-8" },
+    );
+    const url = window.URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "MobilesX_Stores.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.URL.revokeObjectURL(url);
   };
 
   const statCards = [
@@ -1208,34 +1227,30 @@ const OnlineStoreManagement = () => {
 
   if (showForm) {
     return (
-      <div className="mx-auto w-full max-w-[1720px] space-y-5 bg-transparent px-2 py-3 sm:px-3 md:px-4">
-        <div className="fixed right-4 top-4 z-50 space-y-2">
+      <div >
+        <div >
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`flex w-full max-w-sm items-start gap-3 rounded-md border px-4 py-3 ${
-                toast.type === "success"
-                  ? "border-emerald-200 bg-emerald-50"
-                  : "border-rose-200 bg-rose-50"
-              }`}
+
             >
               {toast.type === "success" ? (
-                <FaCheckCircle className="mt-0.5 text-emerald-600" />
+                <FaCheckCircle  />
               ) : (
-                <FaExclamationCircle className="mt-0.5 text-rose-600" />
+                <FaExclamationCircle  />
               )}
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-slate-900">
+              <div >
+                <p >
                   {toast.title}
                 </p>
-                <p className="mt-0.5 text-sm text-slate-600">{toast.message}</p>
+                <p >{toast.message}</p>
               </div>
               <button
                 type="button"
                 onClick={() => removeToast(toast.id)}
-                className="text-slate-400 transition hover:text-slate-600"
+
               >
-                <FaTimes className="text-sm" />
+                <FaTimes  />
               </button>
             </div>
           ))}
@@ -1246,122 +1261,133 @@ const OnlineStoreManagement = () => {
           type="file"
           accept="image/jpeg,image/png,image/jpg,image/svg+xml,image/webp"
           onChange={handleAssetUpload("logo")}
-          className="hidden"
+
         />
         <input
           ref={bannerInputRef}
           type="file"
           accept="image/jpeg,image/png,image/jpg,image/svg+xml,image/webp"
           onChange={handleAssetUpload("banner")}
-          className="hidden"
+
         />
 
-        <div className="border-b border-slate-200 pb-5">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+        <div >
+          <div >
             <div>
-              <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
+              <h1 >
                 {editorTitle}
               </h1>
-              <p className="mt-2 text-sm text-slate-500">{editorDescription}</p>
+              <p >{editorDescription}</p>
             </div>
 
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <div >
               <button
                 type="button"
                 onClick={closeForm}
-                className={`${pageGhostButtonClassName} w-full justify-center sm:w-auto`}
+
               >
-                <FaChevronLeft className="text-sm" />
+                <FaChevronLeft  />
                 <span>Back to Stores</span>
               </button>
               {editingId ? (
+                <>
+                <button
+                  type="button"
+                  className="admin-reference-store-delete"
+                  onClick={() => editingStore && handleDelete(editingStore)}
+                  disabled={saving || !editingStore}
+                >
+                  <FaTrash aria-hidden="true" />
+                  <span>Delete Store</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleSave}
                   disabled={saving || Boolean(uploadingField)}
-                  className={`${pagePrimaryButtonClassName} w-full justify-center sm:w-auto`}
+
                 >
                   {saving ? (
-                    <FaSpinner className="animate-spin text-sm" />
+                    <FaSpinner  />
                   ) : (
-                    <FaSave className="text-sm" />
+                    <FaSave  />
                   )}
                   <span>Save Changes</span>
                 </button>
+                </>
               ) : null}
             </div>
           </div>
         </div>
 
-        <section className={`xl:hidden ${editorCardClassName}`}>
-          <div className={editorHeaderClassName}>
-            <h2 className="text-lg font-semibold text-slate-950">
+        <section >
+          <div >
+            <h2 >
               Store Preview
             </h2>
           </div>
-          <div className="space-y-4 px-3 py-4 sm:px-4">
+          <div >
             {bannerPreviewUrl ? (
-              <div className="h-24 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+              <div >
                 <img
                   src={bannerPreviewUrl}
                   alt="Store banner preview"
-                  className="h-full w-full object-cover"
+
                 />
               </div>
             ) : null}
-            <div className="flex items-center gap-3">
-              <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white">
+            <div >
+              <div >
                 {logoPreviewUrl ? (
                   <img
                     src={logoPreviewUrl}
                     alt={formData.name || "Store preview"}
-                    className="h-full w-full object-contain p-2"
+
                   />
                 ) : (
-                  <FaStore className="text-2xl text-slate-400" />
+                  <FaStore  />
                 )}
               </div>
-              <div className="min-w-0">
-                <p className="truncate text-xl font-semibold text-slate-950">
+              <div >
+                <p >
                   {formData.name.trim() || "Store Name"}
                 </p>
-                <p className="mt-1 truncate text-sm text-[#4C35F2]">
+                <p >
                   {previewWebsiteLabel}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+                <div >
                   {formData.type ? (
-                    <span className="inline-flex rounded-md border border-violet-200 px-2.5 py-1 text-xs font-semibold text-violet-700">
+                    <span >
                       {formData.type}
                     </span>
                   ) : null}
                   <EditorStatusChip
                     label={formData.status === "active" ? "Active" : "Inactive"}
                     tone={previewStatusTone}
-                    className="rounded-md"
+
                   />
                 </div>
               </div>
             </div>
-            <div className="rounded-md border border-slate-200 px-3 py-3 text-sm text-slate-600">
+            <div >
               <p>URL: {previewStoreUrl}</p>
-              <p className="mt-2 line-clamp-3">{previewDescription}</p>
+              <p >{previewDescription}</p>
             </div>
           </div>
         </section>
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_290px]">
-          <div className="min-w-0 space-y-4">
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+        <div >
+          <div >
+            <section >
+              <div >
+                <h2 >
                   Basic Information
                 </h2>
               </div>
-              <div className="space-y-5 px-2 py-3 sm:px-4 sm:py-4">
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_280px]">
+              <div >
+                <div >
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Store Name <span className="text-rose-500">*</span>
+                    <label >
+                      Store Name <span >*</span>
                     </label>
                     <input
                       type="text"
@@ -1369,16 +1395,16 @@ const OnlineStoreManagement = () => {
                       value={formData.name}
                       onChange={handleInputChange}
                       placeholder="Enter store name"
-                      className={editorFieldClassNameLocal}
+
                     />
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Store Slug <span className="text-rose-500">*</span>
+                    <label >
+                      Store Slug <span >*</span>
                     </label>
-                    <div className="grid grid-cols-[150px_minmax(0,1fr)] overflow-hidden rounded-md border border-slate-200">
-                      <span className="flex items-center border-r border-slate-200 bg-slate-50 px-3 text-sm text-slate-500">
+                    <div >
+                      <span >
                         hooks.in/stores/
                       </span>
                       <input
@@ -1387,48 +1413,48 @@ const OnlineStoreManagement = () => {
                         value={formData.slug}
                         onChange={handleInputChange}
                         placeholder="enter-store-slug"
-                        className="h-11 min-w-0 bg-white px-3 text-sm text-slate-700 outline-none placeholder:text-slate-400"
+
                       />
                     </div>
-                    <p className="mt-2 text-xs text-slate-500">
+                    <p >
                       URL: {previewStoreUrl}
                     </p>
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Store Logo <span className="text-rose-500">*</span>
+                    <label >
+                      Store Logo <span >*</span>
                     </label>
                     <button
                       type="button"
                       onClick={() => triggerAssetInput("logo")}
-                      className="flex min-h-[128px] w-full flex-col items-center justify-center rounded-md border border-dashed border-slate-300 bg-white px-4 py-4 text-center transition hover:border-[#4C35F2]"
+
                     >
                       {logoPreviewUrl ? (
-                        <div className="relative flex h-full w-full items-center justify-center">
+                        <div >
                           <img
                             src={logoPreviewUrl}
                             alt="Store logo preview"
-                            className="max-h-[92px] max-w-full object-contain"
+
                           />
-                          <span className="absolute right-0 top-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-500">
+                          <span >
                             Change
                           </span>
                         </div>
                       ) : isUploadingLogo ? (
                         <>
-                          <FaSpinner className="animate-spin text-2xl text-slate-400" />
-                          <span className="mt-2 text-sm font-medium text-slate-700">
+                          <FaSpinner  />
+                          <span >
                             Uploading logo...
                           </span>
                         </>
                       ) : (
                         <>
-                          <FaUpload className="text-xl text-slate-400" />
-                          <span className="mt-2 text-sm font-medium text-slate-700">
+                          <FaUpload  />
+                          <span >
                             Upload logo
                           </span>
-                          <span className="mt-1 text-xs text-slate-500">
+                          <span >
                             PNG, JPG or SVG up to 2MB
                           </span>
                         </>
@@ -1438,7 +1464,7 @@ const OnlineStoreManagement = () => {
                       <button
                         type="button"
                         onClick={() => clearAsset("logo")}
-                        className="mt-2 text-xs font-semibold text-rose-600 transition hover:text-rose-700"
+
                       >
                         Remove logo
                       </button>
@@ -1446,16 +1472,16 @@ const OnlineStoreManagement = () => {
                   </div>
                 </div>
 
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,1fr)]">
+                <div >
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Store Type <span className="text-rose-500">*</span>
+                    <label >
+                      Store Type <span >*</span>
                     </label>
                     <select
                       name="type"
                       value={formData.type}
                       onChange={handleInputChange}
-                      className={editorFieldClassNameLocal}
+
                     >
                       <option value="">Select store type</option>
                       {availableStoreTypes.map((option) => (
@@ -1467,8 +1493,8 @@ const OnlineStoreManagement = () => {
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Website URL <span className="text-rose-500">*</span>
+                    <label >
+                      Website URL <span >*</span>
                     </label>
                     <input
                       type="url"
@@ -1476,16 +1502,16 @@ const OnlineStoreManagement = () => {
                       value={formData.website}
                       onChange={handleInputChange}
                       placeholder="https://www.example.com"
-                      className={editorFieldClassNameLocal}
+
                     />
                   </div>
 
                   <div>
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <label className="block text-sm font-medium text-slate-700">
+                    <div >
+                      <label >
                         Short Description
                       </label>
-                      <span className="text-xs text-slate-400">
+                      <span >
                         {formData.short_description.length} / 200
                       </span>
                     </div>
@@ -1495,46 +1521,46 @@ const OnlineStoreManagement = () => {
                       onChange={handleInputChange}
                       rows={2}
                       placeholder="Enter short description about the store..."
-                      className={`${editorTextareaClassNameLocal} min-h-[96px] resize-none`}
+
                     />
                   </div>
                 </div>
 
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+                <div >
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                    <label >
                       Store Banner
                     </label>
                     <button
                       type="button"
                       onClick={() => triggerAssetInput("banner")}
-                      className="flex min-h-[120px] w-full flex-col items-center justify-center rounded-md border border-dashed border-slate-300 bg-white px-4 py-4 text-center transition hover:border-[#4C35F2]"
+
                     >
                       {bannerPreviewUrl ? (
-                        <div className="relative h-full w-full overflow-hidden rounded-md border border-slate-200">
+                        <div >
                           <img
                             src={bannerPreviewUrl}
                             alt="Store banner preview"
-                            className="h-full max-h-[150px] w-full object-cover"
+
                           />
-                          <span className="absolute right-2 top-2 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-500">
+                          <span >
                             Change
                           </span>
                         </div>
                       ) : isUploadingBanner ? (
                         <>
-                          <FaSpinner className="animate-spin text-2xl text-slate-400" />
-                          <span className="mt-2 text-sm font-medium text-slate-700">
+                          <FaSpinner  />
+                          <span >
                             Uploading banner...
                           </span>
                         </>
                       ) : (
                         <>
-                          <FaUpload className="text-xl text-slate-400" />
-                          <span className="mt-2 text-sm font-medium text-slate-700">
+                          <FaUpload  />
+                          <span >
                             Upload banner
                           </span>
-                          <span className="mt-1 text-xs text-slate-500">
+                          <span >
                             PNG, JPG or SVG up to 5MB
                           </span>
                         </>
@@ -1544,7 +1570,7 @@ const OnlineStoreManagement = () => {
                       <button
                         type="button"
                         onClick={() => clearAsset("banner")}
-                        className="mt-2 text-xs font-semibold text-rose-600 transition hover:text-rose-700"
+
                       >
                         Remove banner
                       </button>
@@ -1552,14 +1578,14 @@ const OnlineStoreManagement = () => {
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                    <label >
                       Store Established Year
                     </label>
                     <select
                       name="established_year"
                       value={formData.established_year}
                       onChange={handleInputChange}
-                      className={editorFieldClassNameLocal}
+
                     >
                       <option value="">Select year</option>
                       {yearOptions.map((year) => (
@@ -1573,15 +1599,15 @@ const OnlineStoreManagement = () => {
               </div>
             </section>
 
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+            <section >
+              <div >
+                <h2 >
                   Owner Information
                 </h2>
               </div>
-              <div className="grid gap-4 px-2 py-3 sm:px-4 sm:py-4 lg:grid-cols-3">
+              <div >
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     Owner Name
                   </label>
                   <input
@@ -1590,12 +1616,12 @@ const OnlineStoreManagement = () => {
                     value={formData.owner_name}
                     onChange={handleInputChange}
                     placeholder="Enter owner / company name"
-                    className={editorFieldClassNameLocal}
+
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     Owner Email
                   </label>
                   <input
@@ -1604,22 +1630,22 @@ const OnlineStoreManagement = () => {
                     value={formData.owner_email}
                     onChange={handleInputChange}
                     placeholder="Enter email address"
-                    className={editorFieldClassNameLocal}
+
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     Owner Phone
                   </label>
-                  <div className="grid grid-cols-[92px_minmax(0,1fr)] gap-2">
+                  <div >
                     <input
                       type="text"
                       name="owner_phone_code"
                       value={formData.owner_phone_code}
                       onChange={handleInputChange}
                       placeholder="+1"
-                      className={editorFieldClassNameLocal}
+
                     />
                     <input
                       type="text"
@@ -1627,29 +1653,29 @@ const OnlineStoreManagement = () => {
                       value={formData.owner_phone}
                       onChange={handleInputChange}
                       placeholder="Enter phone number"
-                      className={editorFieldClassNameLocal}
+
                     />
                   </div>
                 </div>
               </div>
             </section>
 
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+            <section >
+              <div >
+                <h2 >
                   Store Address
                 </h2>
               </div>
-              <div className="grid gap-4 px-2 py-3 sm:px-4 sm:py-4 xl:grid-cols-5">
+              <div >
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     Country
                   </label>
                   <select
                     name="country"
                     value={formData.country}
                     onChange={handleInputChange}
-                    className={editorFieldClassNameLocal}
+
                   >
                     <option value="">Select country</option>
                     {availableCountries.map((country) => (
@@ -1661,14 +1687,14 @@ const OnlineStoreManagement = () => {
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     State / Province
                   </label>
                   <select
                     name="state"
                     value={formData.state}
                     onChange={handleInputChange}
-                    className={editorFieldClassNameLocal}
+
                   >
                     <option value="">Select state / province</option>
                     {stateOptions.map((state) => (
@@ -1680,7 +1706,7 @@ const OnlineStoreManagement = () => {
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     City
                   </label>
                   <input
@@ -1689,12 +1715,12 @@ const OnlineStoreManagement = () => {
                     value={formData.city}
                     onChange={handleInputChange}
                     placeholder="Enter city"
-                    className={editorFieldClassNameLocal}
+
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     Address
                   </label>
                   <input
@@ -1703,12 +1729,12 @@ const OnlineStoreManagement = () => {
                     value={formData.address}
                     onChange={handleInputChange}
                     placeholder="Enter full address"
-                    className={editorFieldClassNameLocal}
+
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     Zip / Postal Code
                   </label>
                   <input
@@ -1717,29 +1743,29 @@ const OnlineStoreManagement = () => {
                     value={formData.postal_code}
                     onChange={handleInputChange}
                     placeholder="Enter zip / postal code"
-                    className={editorFieldClassNameLocal}
+
                   />
                 </div>
               </div>
             </section>
 
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+            <section >
+              <div >
+                <h2 >
                   Additional Information
                 </h2>
               </div>
-              <div className="space-y-5 px-2 py-3 sm:px-4 sm:py-4">
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,0.8fr)]">
+              <div >
+                <div >
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                    <label >
                       Products Sold
                     </label>
                     <select
                       name="products_sold"
                       value={formData.products_sold}
                       onChange={handleInputChange}
-                      className={editorFieldClassNameLocal}
+
                     >
                       {availableProductCategories.map((option) => (
                         <option key={option} value={option}>
@@ -1750,10 +1776,10 @@ const OnlineStoreManagement = () => {
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                    <label >
                       Payment Methods
                     </label>
-                    <div className="flex min-h-[44px] flex-wrap gap-2 rounded-md border border-slate-200 bg-white px-3 py-2">
+                    <div >
                       {availablePaymentMethods.map((method) => {
                         const active = formData.payment_methods.includes(method);
                         return (
@@ -1761,11 +1787,7 @@ const OnlineStoreManagement = () => {
                             key={method}
                             type="button"
                             onClick={() => togglePaymentMethod(method)}
-                            className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
-                              active
-                                ? "border-[#4C35F2] bg-[#F6F3FF] text-[#4C35F2]"
-                                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                            }`}
+
                           >
                             {method}
                           </button>
@@ -1775,10 +1797,10 @@ const OnlineStoreManagement = () => {
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                    <label >
                       Shipping Available
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div >
                       {[true, false].map((value) => {
                         const active = formData.shipping_available === value;
                         return (
@@ -1791,11 +1813,7 @@ const OnlineStoreManagement = () => {
                                 shipping_available: value,
                               }))
                             }
-                            className={`h-11 rounded-md border text-sm font-semibold transition ${
-                              active
-                                ? "border-[#4C35F2] bg-[#F6F3FF] text-[#4C35F2]"
-                                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                            }`}
+
                           >
                             {value ? "Yes" : "No"}
                           </button>
@@ -1805,14 +1823,14 @@ const OnlineStoreManagement = () => {
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                    <label >
                       Store Status
                     </label>
                     <select
                       name="status"
                       value={formData.status}
                       onChange={handleInputChange}
-                      className={editorFieldClassNameLocal}
+
                     >
                       <option value="active">Active</option>
                       <option value="inactive">Inactive</option>
@@ -1822,28 +1840,28 @@ const OnlineStoreManagement = () => {
               </div>
             </section>
 
-            <section className={editorCardClassName}>
-              <div className="flex flex-col gap-3 px-2 py-4 sm:px-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <section >
+              <div >
+                <div >
                   {editingStore ? (
                     <button
                       type="button"
                       onClick={() => handleDelete(editingStore)}
                       disabled={saving}
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-600 transition hover:border-rose-300 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
+
                     >
-                      <FaTrash className="text-sm" />
+                      <FaTrash  />
                       <span>Delete Store</span>
                     </button>
                   ) : (
-                    <span className="hidden sm:block" />
+                    <span  />
                   )}
 
-                  <div className="flex flex-col gap-2 sm:flex-row">
+                  <div >
                     <button
                       type="button"
                       onClick={closeForm}
-                      className={`${pageGhostButtonClassName} w-full justify-center sm:w-auto`}
+
                     >
                       Cancel
                     </button>
@@ -1851,14 +1869,14 @@ const OnlineStoreManagement = () => {
                       type="button"
                       onClick={handleSave}
                       disabled={saving || Boolean(uploadingField)}
-                      className={`${pagePrimaryButtonClassName} w-full justify-center sm:w-auto`}
+
                     >
                       {saving ? (
-                        <FaSpinner className="animate-spin text-sm" />
+                        <FaSpinner  />
                       ) : editingId ? (
-                        <FaSave className="text-sm" />
+                        <FaSave  />
                       ) : (
-                        <FaPlus className="text-sm" />
+                        <FaPlus  />
                       )}
                       <span>{editingId ? "Save Changes" : "Create Store"}</span>
                     </button>
@@ -1867,26 +1885,26 @@ const OnlineStoreManagement = () => {
               </div>
             </section>
 
-            <section className={`xl:hidden ${editorCardClassName}`}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+            <section >
+              <div >
+                <h2 >
                   {editingId ? "Store Status" : "Store Tips"}
                 </h2>
               </div>
-              <div className="space-y-3 px-3 py-4 text-sm text-slate-600 sm:px-4">
+              <div >
                 {editingId ? (
                   <>
-                    <div className="flex items-center justify-between gap-3">
+                    <div >
                       <span>Status</span>
                       <EditorStatusChip
                         label={formData.status === "active" ? "Active" : "Inactive"}
                         tone={previewStatusTone}
-                        className="rounded-md"
+
                       />
                     </div>
-                    <div className="flex items-center justify-between gap-3">
+                    <div >
                       <span>Verified</span>
-                      <span className="font-medium text-slate-900">
+                      <span >
                         {formData.verified ? "Yes" : "No"}
                       </span>
                     </div>
@@ -1902,61 +1920,61 @@ const OnlineStoreManagement = () => {
             </section>
           </div>
 
-          <aside className="hidden space-y-4 xl:block">
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+          <aside >
+            <section >
+              <div >
+                <h2 >
                   Store Preview
                 </h2>
               </div>
-              <div className="space-y-4 px-4 py-4 text-center">
+              <div >
                 {bannerPreviewUrl ? (
-                  <div className="h-24 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+                  <div >
                     <img
                       src={bannerPreviewUrl}
                       alt="Store banner preview"
-                      className="h-full w-full object-cover"
+
                     />
                   </div>
                 ) : null}
-                <div className="mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white">
+                <div >
                   {logoPreviewUrl ? (
                     <img
                       src={logoPreviewUrl}
                       alt={formData.name || "Store preview"}
-                      className="h-full w-full object-contain p-3"
+
                     />
                   ) : (
-                    <FaStore className="text-3xl text-slate-400" />
+                    <FaStore  />
                   )}
                 </div>
                 <div>
-                  <h3 className="text-2xl font-semibold text-slate-950">
+                  <h3 >
                     {formData.name.trim() || "Store Name"}
                   </h3>
-                  <p className="mt-2 text-sm text-[#4C35F2]">
+                  <p >
                     {previewWebsiteLabel}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-2">
+                <div >
                   {formData.type ? (
-                    <span className="inline-flex rounded-md border border-violet-200 px-2.5 py-1 text-xs font-semibold text-violet-700">
+                    <span >
                       {formData.type}
                     </span>
                   ) : null}
                   <EditorStatusChip
                     label={formData.status === "active" ? "Active" : "Inactive"}
                     tone={previewStatusTone}
-                    className="rounded-md"
+
                   />
                 </div>
-                <p className="text-sm text-slate-500">{previewDescription}</p>
+                <p >{previewDescription}</p>
                 {previewWebsiteHref ? (
                   <a
                     href={previewWebsiteHref}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center rounded-md border border-slate-200 px-4 py-2 text-sm font-semibold text-[#4C35F2] transition hover:border-[#4C35F2]"
+
                   >
                     Visit Store
                   </a>
@@ -1966,79 +1984,73 @@ const OnlineStoreManagement = () => {
 
             {editingId ? (
               <>
-                <section className={editorCardClassName}>
-                  <div className={editorHeaderClassName}>
-                    <h2 className="text-lg font-semibold text-slate-950">
+                <section >
+                  <div >
+                    <h2 >
                       Store Status
                     </h2>
                   </div>
-                  <div className="space-y-3 px-4 py-4 text-sm text-slate-600">
-                    <div className="flex items-center justify-between gap-3">
+                  <div >
+                    <div >
                       <span>Status</span>
                       <EditorStatusChip
                         label={formData.status === "active" ? "Active" : "Inactive"}
                         tone={previewStatusTone}
-                        className="rounded-md"
+
                       />
                     </div>
-                    <div className="flex items-center justify-between gap-3">
+                    <div >
                       <span>Verified</span>
-                      <span className="font-medium text-slate-900">
+                      <span >
                         {formData.verified ? "Yes" : "No"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-3">
+                    <div >
                       <span>Products</span>
-                      <span className="font-medium text-slate-900">
+                      <span >
                         {editingStore?.productsCount?.toLocaleString() || "0"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-3">
+                    <div >
                       <span>Joined On</span>
-                      <span className="font-medium text-slate-900">
+                      <span >
                         {editingStore?.createdLabel || "Not set"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-3">
+                    <div >
                       <span>Last Updated</span>
-                      <span className="font-medium text-slate-900">
+                      <span >
                         {editingStore?.updatedDetailedLabel || "Not set"}
                       </span>
                     </div>
                   </div>
                 </section>
 
-                <section className={editorCardClassName}>
-                  <div className={editorHeaderClassName}>
-                    <div className="flex items-center justify-between gap-3">
-                      <h2 className="text-lg font-semibold text-slate-950">
+                <section >
+                  <div >
+                    <div >
+                      <h2 >
                         Recent Activity
                       </h2>
-                      <span className="text-sm font-semibold text-[#4C35F2]">
+                      <span >
                         View All
                       </span>
                     </div>
                   </div>
-                  <div className="space-y-4 px-4 py-4">
+                  <div >
                     {recentActivity.map((item) => (
-                      <div key={`${item.title}-${item.detail}`} className="grid grid-cols-[16px_minmax(0,1fr)] gap-3">
+                      <div key={`${item.title}-${item.detail}`} >
                         <span
-                          className={`mt-1.5 h-3 w-3 rounded-full ${
-                            item.tone === "emerald"
-                              ? "bg-emerald-400"
-                              : item.tone === "blue"
-                                ? "bg-blue-400"
-                                : "bg-violet-400"
-                          }`}
+
                         />
                         <div>
-                          <p className="text-sm font-semibold text-slate-900">
+                          <p >
                             {item.title}
                           </p>
-                          <p className="mt-1 text-sm text-slate-500">
+                          <p >
                             {item.detail}
                           </p>
-                          <p className="mt-1 text-sm text-slate-500">
+                          <p >
                             {item.helper}
                           </p>
                         </div>
@@ -2049,13 +2061,13 @@ const OnlineStoreManagement = () => {
               </>
             ) : (
               <>
-                <section className={editorCardClassName}>
-                  <div className={editorHeaderClassName}>
-                    <h2 className="text-lg font-semibold text-slate-950">
+                <section >
+                  <div >
+                    <h2 >
                       Store Tips
                     </h2>
                   </div>
-                  <div className="space-y-4 px-4 py-4 text-sm text-slate-600">
+                  <div >
                     <p>Add an official logo and banner for better recognition.</p>
                     <p>Make sure the website URL is correct and accessible.</p>
                     <p>Choose the right store type to help users find it easily.</p>
@@ -2063,17 +2075,17 @@ const OnlineStoreManagement = () => {
                   </div>
                 </section>
 
-                <section className={editorCardClassName}>
-                  <div className={editorHeaderClassName}>
-                    <h2 className="text-lg font-semibold text-slate-950">
+                <section >
+                  <div >
+                    <h2 >
                       Need Help?
                     </h2>
                   </div>
-                  <div className="space-y-3 px-4 py-4 text-sm text-slate-500">
+                  <div >
                     <p>Learn how to manage stores effectively.</p>
                     <button
                       type="button"
-                      className="inline-flex items-center rounded-md border border-slate-200 px-4 py-2 font-semibold text-[#4C35F2] transition hover:border-[#4C35F2]"
+
                     >
                       View Documentation
                     </button>
@@ -2088,98 +2100,76 @@ const OnlineStoreManagement = () => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1720px] space-y-4 bg-white px-2 py-3 sm:px-3 md:px-4">
-      <div className="fixed right-4 top-4 z-50 space-y-2">
+    <div className="admin-reference-screen admin-reference-store">
+      <div >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`flex w-full max-w-sm items-start gap-3 rounded-md border px-4 py-3 ${
-              toast.type === "success"
-                ? "border-emerald-200 bg-emerald-50"
-                : "border-rose-200 bg-rose-50"
-            }`}
+
           >
             {toast.type === "success" ? (
-              <FaCheckCircle className="mt-0.5 text-emerald-600" />
+              <FaCheckCircle  />
             ) : (
-              <FaExclamationCircle className="mt-0.5 text-rose-600" />
+              <FaExclamationCircle  />
             )}
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-900">{toast.title}</p>
-              <p className="mt-0.5 text-sm text-slate-600">{toast.message}</p>
+            <div >
+              <p >{toast.title}</p>
+              <p >{toast.message}</p>
             </div>
             <button
               type="button"
               onClick={() => removeToast(toast.id)}
-              className="text-slate-400 transition hover:text-slate-600"
+
             >
-              <FaTimes className="text-sm" />
+              <FaTimes  />
             </button>
           </div>
         ))}
       </div>
 
-      <div className="border-b border-slate-200 pb-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-              Stores
-            </h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Manage all stores and their information.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <button
-              type="button"
-              onClick={() => fetchStores(false)}
-              disabled={loading || saving}
-              className={pageGhostButtonClassName}
-            >
-              {loading ? (
-                <FaSpinner className="animate-spin text-sm" />
-              ) : (
-                <FaUpload className="text-sm" />
-              )}
-              <span>Import Stores</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleAddNew}
-              className={pagePrimaryButtonClassName}
-            >
-              <FaPlus className="text-sm" />
-              <span>Add New Store</span>
-            </button>
-          </div>
+      <div className="admin-reference-heading">
+        <div className="admin-reference-heading-copy">
+          <h1>Store management</h1>
+          <p>Maintain retailer profiles, store links and offer-source integrations.</p>
+        </div>
+        <div className="admin-reference-heading-actions">
+          <button
+            type="button"
+            onClick={handleAddNew}
+            className="admin-action-button is-primary"
+          >
+            <FaPlus />
+            <span>Add store</span>
+          </button>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <AdminWorkspaceTabs group="specifications" />
+
+      <div className="admin-reference-summary">
         {statCards.map((card) => (
           <StatCard key={card.label} {...card} />
         ))}
       </div>
 
       {error ? (
-        <div className="flex items-start gap-3 rounded-md border border-rose-200 px-4 py-3 text-sm text-rose-700">
-          <FaExclamationCircle className="mt-0.5 shrink-0" />
+        <div >
+          <FaExclamationCircle  />
           <span>{error}</span>
         </div>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
+      <div className="admin-reference-content">
+        <div>
           {showForm ? (
-            <section className={CARD_CLASS}>
-              <div className={PANEL_HEADER_CLASS}>
-                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <section>
+              <div >
+                <div >
                   <div>
-                    <h2 className="text-lg font-semibold text-slate-950">
+                    <h2 >
                       {editingId ? "Edit Store" : "Add New Store"}
                     </h2>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p >
                       Update the store name, logo, and live status used across
                       product mapping flows.
                     </p>
@@ -2187,19 +2177,19 @@ const OnlineStoreManagement = () => {
                   <button
                     type="button"
                     onClick={closeForm}
-                    className={pageGhostButtonClassName}
+
                   >
-                    <FaTimes className="text-sm" />
+                    <FaTimes  />
                     <span>Close</span>
                   </button>
                 </div>
               </div>
 
-              <div className="px-2 py-3 sm:px-4 sm:py-4">
-                <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
-                  <div className="space-y-4">
+              <div >
+                <div >
+                  <div >
                     <div>
-                      <label className="mb-2 block text-sm font-medium text-slate-700">
+                      <label >
                         Store Name
                       </label>
                       <input
@@ -2208,19 +2198,19 @@ const OnlineStoreManagement = () => {
                         value={formData.name}
                         onChange={handleInputChange}
                         placeholder="e.g. Amazon, Flipkart, Vijay Sales"
-                        className={pageFieldClassName}
+
                       />
                     </div>
 
                     <div>
-                      <label className="mb-2 block text-sm font-medium text-slate-700">
+                      <label >
                         Status
                       </label>
                       <select
                         name="status"
                         value={formData.status}
                         onChange={handleInputChange}
-                        className={pageFieldClassName}
+
                       >
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
@@ -2229,7 +2219,7 @@ const OnlineStoreManagement = () => {
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                    <label >
                       Store Logo
                     </label>
                     <input
@@ -2237,36 +2227,36 @@ const OnlineStoreManagement = () => {
                       ref={fileInputRef}
                       onChange={handleImageUpload}
                       accept="image/jpeg,image/png,image/jpg,image/svg+xml,image/webp"
-                      className="hidden"
+
                     />
 
                     {imagePreview ? (
                       <button
                         type="button"
                         onClick={triggerFileInput}
-                        className="flex h-[210px] w-full items-center justify-center rounded-md border border-dashed border-slate-300 p-4 transition hover:border-[#4C35F2]"
+
                       >
                         <img
                           src={imagePreview}
                           alt="Store preview"
-                          className="max-h-full max-w-full object-contain"
+
                         />
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={triggerFileInput}
-                        className="flex h-[210px] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 px-4 text-center transition hover:border-[#4C35F2]"
+
                       >
                         {uploadingImage ? (
-                          <FaSpinner className="animate-spin text-2xl text-slate-400" />
+                          <FaSpinner  />
                         ) : (
-                          <FaImage className="text-2xl text-slate-400" />
+                          <FaImage  />
                         )}
-                        <span className="text-sm font-medium text-slate-700">
+                        <span >
                           Upload store logo
                         </span>
-                        <span className="text-xs text-slate-500">
+                        <span >
                           JPEG, PNG, SVG, WebP up to 5MB
                         </span>
                       </button>
@@ -2274,25 +2264,25 @@ const OnlineStoreManagement = () => {
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <div >
                   <button
                     type="button"
                     onClick={closeForm}
-                    className={pageGhostButtonClassName}
+
                   >
-                    <FaTimes className="text-sm" />
+                    <FaTimes  />
                     <span>Cancel</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleSave}
                     disabled={saving || uploadingImage}
-                    className={pagePrimaryButtonClassName}
+
                   >
                     {saving || uploadingImage ? (
-                      <FaSpinner className="animate-spin text-sm" />
+                      <FaSpinner  />
                     ) : (
-                      <FaSave className="text-sm" />
+                      <FaSave  />
                     )}
                     <span>{editingId ? "Update Store" : "Save Store"}</span>
                   </button>
@@ -2301,203 +2291,133 @@ const OnlineStoreManagement = () => {
             </section>
           ) : null}
 
-          <section className={CARD_CLASS}>
-            <div className="border-b border-slate-200 px-2 py-3 sm:px-3 lg:px-4">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                <div className="relative min-w-0 flex-1">
-                  <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
-                    placeholder="Search stores by name or slug..."
-                    className={`${pageFieldClassName} pl-10`}
-                  />
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-4">
-                  <select
-                    value={statusFilter}
-                    onChange={(event) => setStatusFilter(event.target.value)}
-                    className={pageFieldClassName}
-                  >
-                    {STATUS_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={countryFilter}
-                    onChange={(event) => setCountryFilter(event.target.value)}
-                    className={pageFieldClassName}
-                  >
-                    <option value="all">All Countries</option>
-                    {uniqueCountries.map((country) => (
-                      <option key={country} value={country}>
-                        {country}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={typeFilter}
-                    onChange={(event) => setTypeFilter(event.target.value)}
-                    className={pageFieldClassName}
-                  >
-                    <option value="all">All Types</option>
-                    {uniqueTypes.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button type="button" className={pageGhostButtonClassName}>
-                    <FaFilter className="text-sm" />
-                    <span>Filters</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-xs font-medium text-slate-500">
-                  {selectedStoreIds.length
-                    ? `${selectedStoreIds.length} stores selected in the current view`
-                    : "Select rows for bulk review or follow-up actions."}
-                </p>
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="text-sm font-semibold text-[#4C35F2] transition hover:text-[#3d2bd0]"
-                >
-                  Reset
-                </button>
-              </div>
+          <div className="admin-reference-toolbar admin-reference-store-toolbar">
+            <div className="admin-reference-search">
+              <FaSearch />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Search by name, model or SKU..."
+              />
             </div>
 
-            <div className="hidden overflow-x-auto lg:block">
-              <table className="min-w-full text-sm text-slate-700">
-                <thead className="text-xs uppercase tracking-[0.08em] text-slate-500">
+            <div className="admin-reference-filters">
+              <select
+                value={typeFilter}
+                onChange={(event) => setTypeFilter(event.target.value)}
+                aria-label="Filter by store type"
+              >
+                <option value="all">Store type: All</option>
+                {uniqueTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+                aria-label="Filter by status"
+              >
+                <option value="all">Status: All</option>
+                {STATUS_OPTIONS.filter((option) => option.value !== "all").map(
+                  (option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ),
+                )}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              className="admin-reference-export"
+              onClick={exportStores}
+            >
+              <FaDownload aria-hidden="true" />
+              Export
+            </button>
+          </div>
+
+          <section className="admin-reference-table-card">
+            <div className="admin-reference-table-scroll">
+              <CommonTable className="hooks-table-compact">
+                <thead>
                   <tr>
-                    <th className="w-12 px-4 py-3 text-left font-semibold">
-                      <input
-                        type="checkbox"
-                        checked={allPageItemsSelected}
-                        onChange={toggleSelectAllOnPage}
-                        aria-label="Select all stores on this page"
-                        className="h-4 w-4 rounded-[3px] border-slate-300 text-[#4C35F2] focus:ring-[#4C35F2]"
-                      />
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold">Store</th>
-                    <th className="px-4 py-3 text-left font-semibold">Slug</th>
-                    <th className="px-4 py-3 text-left font-semibold">Owner</th>
-                    <th className="px-4 py-3 text-left font-semibold">Country</th>
-                    <th className="px-4 py-3 text-left font-semibold">Type</th>
-                    <th className="px-4 py-3 text-left font-semibold">Status</th>
-                    <th className="px-4 py-3 text-left font-semibold">Products</th>
-                    <th className="px-4 py-3 text-left font-semibold">Joined On</th>
-                    <th className="px-4 py-3 text-left font-semibold">Actions</th>
+                    <th>Store</th>
+                    <th>Type</th>
+                    <th>Product Links</th>
+                    <th>Country</th>
+                    <th>Last Verified</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan="10" className="px-4 py-12 text-center">
-                        <FaSpinner className="mx-auto animate-spin text-2xl text-[#4C35F2]" />
+                      <td colSpan="7">
+                        <FaSpinner  />
                       </td>
                     </tr>
                   ) : paginatedStores.length ? (
                     paginatedStores.map((store) => (
-                      <tr key={store.id} className="hover:bg-slate-50/40">
-                        <td className="px-4 py-4">
-                          <input
-                            type="checkbox"
-                            checked={selectedStoreIds.includes(store.id)}
-                            onChange={() => toggleStoreSelection(store.id)}
-                            aria-label={`Select ${store.displayName}`}
-                            className="h-4 w-4 rounded-[3px] border-slate-300 text-[#4C35F2] focus:ring-[#4C35F2]"
-                          />
+                      <tr key={store.id}>
+                        <td className="hooks-table-store-name">
+                          {store.displayName}
                         </td>
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border border-slate-200">
-                              {store.logoUrl ? (
-                                <img
-                                  src={store.logoUrl}
-                                  alt={store.displayName}
-                                  className="h-8 w-8 object-contain"
-                                  onError={(event) => {
-                                    event.currentTarget.onerror = null;
-                                    event.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                                      store.displayName,
-                                    )}&background=4C35F2&color=fff&size=40`;
-                                  }}
-                                />
-                              ) : (
-                                <FaStore className="text-slate-400" />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-semibold text-slate-900">
-                                {store.displayName}
-                              </p>
-                              <p className="mt-1 text-xs text-slate-500">
-                                {store.verified ? "Verified" : "Unverified"}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 text-slate-500">{store.slug}</td>
-                        <td className="px-4 py-4">{store.ownerLabel}</td>
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-2">
-                            <span>{store.countryFlag || "•"}</span>
-                            <span>{store.countryLabel}</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4">
-                          <span className="inline-flex rounded-md border border-violet-200 px-2.5 py-1 text-xs font-semibold text-violet-700">
-                            {store.typeLabel}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <button
-                            type="button"
-                            onClick={() => toggleStatus(store)}
-                            className="text-left"
-                          >
-                            <EditorStatusChip
-                              label={store.status === "active" ? "Active" : "Inactive"}
-                              tone={store.status === "active" ? "success" : "danger"}
-                              className="rounded-md"
-                            />
-                          </button>
-                        </td>
-                        <td className="px-4 py-4 font-semibold text-[#4C35F2]">
+                        <td>{store.typeLabel}</td>
+                        <td>
                           {store.productsCount.toLocaleString()}
                         </td>
-                        <td className="px-4 py-4 text-slate-500">
-                          {store.createdLabel}
+                        <td>{store.countryLabel}</td>
+                        <td>
+                          {store.lastVerifiedLabel === "Not set"
+                            ? "-"
+                            : store.lastVerifiedLabel}
                         </td>
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-2">
+                        <td>
+                          <button
+                            type="button"
+                            className={`hooks-table-status ${
+                              !store.verified
+                                ? "hooks-table-status-verify"
+                                : store.status === "active"
+                                  ? "hooks-table-status-published"
+                                  : "hooks-table-status-draft"
+                            }`}
+                            onClick={() =>
+                              store.verified
+                                ? toggleStatus(store)
+                                : handleEdit(store)
+                            }
+                            disabled={saving}
+                            aria-label={
+                              !store.verified
+                                ? `Review URL for ${store.displayName}`
+                                : `Set ${store.displayName} ${
+                                    store.status === "active" ? "inactive" : "active"
+                                  }`
+                            }
+                          >
+                            {!store.verified
+                              ? "Verify URL"
+                              : store.status === "active"
+                                ? "Active"
+                                : "Inactive"}
+                          </button>
+                        </td>
+                        <td>
+                          <div className="hooks-table-actions">
                             <button
                               type="button"
                               onClick={() => handleEdit(store)}
-                              className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:border-blue-200 hover:text-blue-700"
+                              aria-label={`Edit ${store.displayName}`}
                               title="Edit store"
                             >
-                              <FaEdit />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(store)}
-                              className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:border-rose-200 hover:text-rose-700"
-                              title="Delete store"
-                            >
-                              <FaTrash />
+                              <FaEdit aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -2505,15 +2425,15 @@ const OnlineStoreManagement = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="10" className="px-4 py-12 text-center">
-                        <div className="mx-auto max-w-md">
-                          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-md border border-slate-200">
-                            <FaStore className="text-2xl text-slate-400" />
+                      <td colSpan="7">
+                        <div >
+                          <div >
+                            <FaStore  />
                           </div>
-                          <p className="mt-4 text-base font-semibold text-slate-900">
+                          <p >
                             No stores found
                           </p>
-                          <p className="mt-2 text-sm text-slate-500">
+                          <p >
                             Try adjusting your search or add a new store.
                           </p>
                         </div>
@@ -2521,117 +2441,134 @@ const OnlineStoreManagement = () => {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </CommonTable>
             </div>
 
-            <div className="divide-y divide-slate-200 lg:hidden">
+            <div className="admin-reference-mobile-cards">
               {loading ? (
-                <div className="px-2 py-10 text-center sm:px-3">
-                  <FaSpinner className="mx-auto animate-spin text-2xl text-[#4C35F2]" />
+                <div >
+                  <FaSpinner  />
                 </div>
               ) : paginatedStores.length ? (
                 paginatedStores.map((store) => (
                   <article
                     key={`mobile-${store.id}`}
-                    className="space-y-3 px-2 py-4 sm:px-3"
+
                   >
-                    <div className="flex items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={selectedStoreIds.includes(store.id)}
-                        onChange={() => toggleStoreSelection(store.id)}
-                        aria-label={`Select ${store.displayName}`}
-                        className="mt-1 h-4 w-4 flex-shrink-0 rounded-[3px] border-slate-300 text-[#4C35F2] focus:ring-[#4C35F2]"
-                      />
-                      <div className="flex min-w-0 flex-1 items-start gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border border-slate-200">
+                    <div >
+                      <div >
+                        <div >
                           {store.logoUrl ? (
                             <img
                               src={store.logoUrl}
                               alt={store.displayName}
-                              className="h-8 w-8 object-contain"
+
                             />
                           ) : (
-                            <FaStore className="text-slate-400" />
+                            <FaStore  />
                           )}
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-base font-semibold text-slate-900">
+                        <div >
+                          <h3 >
                             {store.displayName}
                           </h3>
-                          <p className="mt-1 text-xs text-slate-500">{store.slug}</p>
+                          <p >{store.slug}</p>
                         </div>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div >
                       <div>
-                        <p className="text-xs uppercase tracking-[0.08em] text-slate-400">
-                          Owner
+                        <p >Last Verified</p>
+                        <p >
+                          {store.lastVerifiedLabel === "Not set"
+                            ? "-"
+                            : store.lastVerifiedLabel}
                         </p>
-                        <p className="mt-1 text-slate-700">{store.ownerLabel}</p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-[0.08em] text-slate-400">
+                        <p >
+                          Owner
+                        </p>
+                        <p >{store.ownerLabel}</p>
+                      </div>
+                      <div>
+                        <p >
                           Country
                         </p>
-                        <p className="mt-1 text-slate-700">
+                        <p >
                           {store.countryFlag ? `${store.countryFlag} ` : ""}
                           {store.countryLabel}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-[0.08em] text-slate-400">
+                        <p >
                           Type
                         </p>
-                        <p className="mt-1 text-slate-700">{store.typeLabel}</p>
+                        <p >{store.typeLabel}</p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-[0.08em] text-slate-400">
+                        <p >
                           Products
                         </p>
-                        <p className="mt-1 font-semibold text-[#4C35F2]">
+                        <p >
                           {store.productsCount.toLocaleString()}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-[0.08em] text-slate-400">
+                        <p >
                           Joined On
                         </p>
-                        <p className="mt-1 text-slate-700">{store.createdLabel}</p>
+                        <p >{store.createdLabel}</p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-[0.08em] text-slate-400">
+                        <p >
                           Status
                         </p>
-                        <div className="mt-1">
+                        <div >
                           <button
                             type="button"
-                            onClick={() => toggleStatus(store)}
-                            className="text-left"
+                            onClick={() =>
+                              store.verified
+                                ? toggleStatus(store)
+                                : handleEdit(store)
+                            }
+
                           >
                             <EditorStatusChip
-                              label={store.status === "active" ? "Active" : "Inactive"}
-                              tone={store.status === "active" ? "success" : "danger"}
-                              className="rounded-md"
+                              label={
+                                !store.verified
+                                  ? "Verify URL"
+                                  : store.status === "active"
+                                    ? "Active"
+                                    : "Inactive"
+                              }
+                              tone={
+                                !store.verified
+                                  ? "warning"
+                                  : store.status === "active"
+                                    ? "success"
+                                    : "danger"
+                              }
+
                             />
                           </button>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div >
                       <button
                         type="button"
                         onClick={() => handleEdit(store)}
-                        className="flex-1 rounded-md border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700"
+
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(store)}
-                        className="flex-1 rounded-md border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-rose-200 hover:text-rose-700"
+
                       >
                         Delete
                       </button>
@@ -2639,69 +2576,54 @@ const OnlineStoreManagement = () => {
                   </article>
                 ))
               ) : (
-                <div className="px-2 py-10 text-center sm:px-3">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-md border border-slate-200">
-                    <FaStore className="text-2xl text-slate-400" />
+                <div >
+                  <div >
+                    <FaStore  />
                   </div>
-                  <p className="mt-4 text-base font-semibold text-slate-900">
+                  <p >
                     No stores found
                   </p>
-                  <p className="mt-2 text-sm text-slate-500">
+                  <p >
                     Try adjusting your search or add a new store.
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="border-t border-slate-200 px-2 py-3 sm:px-3 lg:px-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-slate-500">
-                  Showing{" "}
-                  <span className="font-semibold text-slate-900">
-                    {filteredStores.length ? startIndex + 1 : 0}
-                  </span>{" "}
-                  to{" "}
-                  <span className="font-semibold text-slate-900">
-                    {Math.min(startIndex + itemsPerPage, filteredStores.length)}
-                  </span>{" "}
-                  of{" "}
-                  <span className="font-semibold text-slate-900">
-                    {filteredStores.length}
-                  </span>{" "}
-                  stores
+            <div className="admin-reference-pagination">
+              <div >
+                <p >
+                  Showing {filteredStores.length ? startIndex + 1 : 0}-
+                  {Math.min(startIndex + itemsPerPage, filteredStores.length)} of{" "}
+                  {filteredStores.length.toLocaleString()} records
                 </p>
 
-                <div className="flex items-center gap-2">
+                <div >
                   <button
                     type="button"
                     onClick={() =>
                       setCurrentPage((prev) => Math.max(prev - 1, 1))
                     }
                     disabled={currentPageSafe === 1}
-                    className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+
                   >
                     <FaChevronLeft />
                   </button>
 
-                  {Array.from({ length: totalPages }, (_, index) => index + 1)
-                    .slice(
-                      Math.max(0, currentPageSafe - 2),
-                      Math.max(0, currentPageSafe - 2) + 5,
-                    )
-                    .map((page) => (
-                      <button
-                        key={page}
-                        type="button"
-                        onClick={() => setCurrentPage(page)}
-                        className={`flex h-10 w-10 items-center justify-center rounded-md border text-sm font-semibold transition ${
-                          currentPageSafe === page
-                            ? "border-[#4C35F2] bg-[#4C35F2] text-white"
-                            : "border-slate-200 text-slate-700 hover:bg-slate-50"
-                        }`}
-                      >
-                        {page}
-                      </button>
-                    ))}
+                  {visiblePageNumbers.map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page)}
+                      className={page === currentPageSafe ? "is-active" : ""}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  {visiblePageNumbers[visiblePageNumbers.length - 1] <
+                  totalPages ? (
+                    <span aria-hidden="true">...</span>
+                  ) : null}
 
                   <button
                     type="button"
@@ -2709,7 +2631,7 @@ const OnlineStoreManagement = () => {
                       setCurrentPage((prev) => Math.min(prev + 1, totalPages))
                     }
                     disabled={currentPageSafe === totalPages}
-                    className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+
                   >
                     <FaChevronRight />
                   </button>
@@ -2719,14 +2641,14 @@ const OnlineStoreManagement = () => {
           </section>
         </div>
 
-        <aside className="space-y-4">
-          <section className={CARD_CLASS}>
-            <div className={PANEL_HEADER_CLASS}>
-              <h2 className="text-lg font-semibold text-slate-950">
+        <aside >
+          <section >
+            <div >
+              <h2 >
                 Stores Overview
               </h2>
             </div>
-            <div className="px-3 py-4 sm:px-4">
+            <div >
               <StoresOverviewRing
                 active={activeStores}
                 inactive={inactiveStores}
@@ -2735,109 +2657,96 @@ const OnlineStoreManagement = () => {
             </div>
           </section>
 
-          <section className={CARD_CLASS}>
-            <div className={PANEL_HEADER_CLASS}>
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold text-slate-950">
+          <section >
+            <div >
+              <div >
+                <h2 >
                   Top Stores by Products
                 </h2>
                 <button
                   type="button"
                   onClick={() => setCurrentPage(1)}
-                  className="text-sm font-semibold text-[#4C35F2] transition hover:text-[#3d2bd0]"
+
                 >
                   View All
                 </button>
               </div>
             </div>
-            <div className="space-y-4 px-3 py-4 sm:px-4">
+            <div >
               {topStores.length ? (
                 topStores.map((store, index) => (
                   <div
                     key={`top-store-${store.id}`}
-                    className="grid grid-cols-[18px_minmax(0,1fr)_58px] items-center gap-3"
+
                   >
-                    <span className="text-sm font-medium text-slate-500">
+                    <span >
                       {index + 1}.
                     </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="truncate text-sm font-semibold text-slate-800">
+                    <div >
+                      <div >
+                        <span >
                           {store.displayName}
                         </span>
                       </div>
-                      <div className="mt-2 h-1.5 rounded-full bg-slate-100">
+                      <div >
                         <div
-                          className="h-1.5 rounded-full bg-gradient-to-r from-[#4C35F2] to-[#7C5CFF]"
-                          style={{
-                            width: `${Math.max(
-                              18,
-                              (store.productsCount / maxProducts) * 100,
-                            )}%`,
-                          }}
+
+
                         />
                       </div>
                     </div>
-                    <span className="text-right text-sm font-semibold text-slate-700">
+                    <span >
                       {store.productsCount.toLocaleString()}
                     </span>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-slate-500">
+                <p >
                   No store usage data is available yet.
                 </p>
               )}
             </div>
           </section>
 
-          <section className={CARD_CLASS}>
-            <div className={PANEL_HEADER_CLASS}>
-              <h2 className="text-lg font-semibold text-slate-950">
+          <section >
+            <div >
+              <h2 >
                 Quick Actions
               </h2>
             </div>
-            <div className="space-y-2 px-3 py-4 sm:px-4">
+            <div >
               <button
                 type="button"
                 onClick={handleAddNew}
-                className={`${pageGhostButtonClassName} w-full justify-start`}
+
               >
-                <FaPlus className="text-sm text-[#4C35F2]" />
+                <FaPlus  />
                 <span>Add New Store</span>
               </button>
               <button
                 type="button"
                 onClick={() => fetchStores(false)}
-                className={`${pageGhostButtonClassName} w-full justify-start`}
+
               >
-                <FaUpload className="text-sm text-[#4C35F2]" />
+                <FaUpload  />
                 <span>Import Stores</span>
               </button>
               <button
                 type="button"
                 onClick={clearFilters}
-                className={`${pageGhostButtonClassName} w-full justify-start`}
+
               >
-                <FaFilter className="text-sm text-[#4C35F2]" />
+                <FaFilter  />
                 <span>Reset Filters</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedStoreIds([])}
-                className={`${pageGhostButtonClassName} w-full justify-start`}
-              >
-                <FaGlobe className="text-sm text-[#4C35F2]" />
-                <span>Clear Selection</span>
               </button>
             </div>
           </section>
 
-          <section className={CARD_CLASS}>
-            <div className={PANEL_HEADER_CLASS}>
-              <h2 className="text-lg font-semibold text-slate-950">Need Help?</h2>
+          <section >
+            <div >
+              <h2 >Need Help?</h2>
             </div>
-            <div className="space-y-3 px-3 py-4 text-sm text-slate-500 sm:px-4">
+            <div >
               <p>
                 Store records here are used in product variant mapping screens
                 for mobiles, laptops, and appliances.

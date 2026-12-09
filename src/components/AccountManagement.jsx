@@ -1,9 +1,12 @@
+import CommonTable from "./Ui/CommonTable";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import AdminWorkspaceTabs from "./Ui/AdminWorkspaceTabs";
 import Cookies from "js-cookie";
 import axios from "axios";
 import { buildUrl } from "../api";
 import { useToast } from "./Ui/ToastProvider";
+import "./AccountManagement.css";
 import {
   FaCalendarAlt,
   FaCheck,
@@ -15,27 +18,20 @@ import {
   FaEye,
   FaEyeSlash,
   FaHistory,
-  FaInfoCircle,
   FaKey,
   FaLock,
   FaPhone,
-  FaQuestionCircle,
   FaRegCreditCard,
   FaSave,
   FaShieldAlt,
   FaSpinner,
   FaTimes,
   FaUser,
-  FaUserEdit,
 } from "react-icons/fa";
 
 const PIN_PATTERN = /^\d{7}$/;
 const DELETE_PIN_PATTERN = /^\d{4}$/;
 const ADMIN_ROLE_TOKENS = new Set(["admin", "ceo"]);
-const INPUT_CLASS =
-  "h-11 w-full rounded-lg border border-slate-200 bg-white px-4 text-base text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-700 sm:text-sm";
-const ERROR_INPUT_CLASS =
-  "h-11 w-full rounded-lg border border-red-300 bg-white px-4 text-base text-slate-700 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100 sm:text-sm";
 
 const normalizeRoleToken = (role) =>
   String(role || "")
@@ -46,18 +42,15 @@ const normalizeRoleToken = (role) =>
 const isAdminUser = (user) =>
   ADMIN_ROLE_TOKENS.has(normalizeRoleToken(user?.role));
 
-const getInputClass = (hasError = false, extraClass = "") =>
-  `${hasError ? ERROR_INPUT_CLASS : INPUT_CLASS} ${extraClass}`;
-
 const FieldError = ({ visible, children }) =>
-  visible ? <p className="mt-1 text-xs text-red-600">{children}</p> : null;
+  visible ? <p >{children}</p> : null;
 
 const VisibilityButton = ({ visible, onClick, label }) => (
   <button
     type="button"
     aria-label={label}
     onClick={onClick}
-    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700"
+
   >
     {visible ? <FaEyeSlash /> : <FaEye />}
   </button>
@@ -67,14 +60,14 @@ const AccountManagement = () => {
   const navigate = useNavigate();
   const toast = useToast();
   const [activeTab, setActiveTab] = useState("profile");
-  const [initialLoading, setInitialLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [profileSaving, setProfileSaving] = useState(false);
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [pinSaving, setPinSaving] = useState(false);
   const [deletePinSaving, setDeletePinSaving] = useState(false);
   const [deletePinDeleting, setDeletePinDeleting] = useState(false);
   const [userData, setUserData] = useState(null);
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(true);
 
   const [profileForm, setProfileForm] = useState({
     username: "",
@@ -82,6 +75,7 @@ const AccountManagement = () => {
     phone: "",
     first_name: "",
     last_name: "",
+    full_name: "",
     gender: "",
   });
   const [profileErrors, setProfileErrors] = useState({});
@@ -158,6 +152,7 @@ const AccountManagement = () => {
       phone: user.phone || "",
       first_name: user.first_name || "",
       last_name: user.last_name || "",
+      full_name: [user.first_name, user.last_name].filter(Boolean).join(" "),
       gender: user.gender || "",
     });
   };
@@ -284,6 +279,13 @@ const AccountManagement = () => {
     }
     if (name === "phone" && value && !/^[\d\s+()-]+$/.test(value)) {
       return "Invalid phone number";
+    }
+    if (
+      name === "full_name" &&
+      value &&
+      !/^[A-Za-z\s-]+$/.test(value)
+    ) {
+      return "Only letters allowed";
     }
     if (
       (name === "first_name" || name === "last_name") &&
@@ -518,7 +520,7 @@ const AccountManagement = () => {
 
   const validateProfileForm = () => {
     const errors = {};
-    ["email"].forEach((field) => {
+    ["email", "full_name"].forEach((field) => {
       const error = validateProfileField(field, profileForm[field]);
       if (error) errors[field] = error;
     });
@@ -588,8 +590,8 @@ const AccountManagement = () => {
         {
           email: profileForm.email,
           phone: profileForm.phone,
-          first_name: profileForm.first_name,
-          last_name: profileForm.last_name,
+          first_name: profileForm.full_name.trim().split(/\s+/)[0] || "",
+          last_name: profileForm.full_name.trim().split(/\s+/).slice(1).join(" "),
           gender: profileForm.gender,
         },
         { headers: getAuthHeaders(getToken()) },
@@ -939,15 +941,6 @@ const AccountManagement = () => {
     return [email, role].filter(Boolean).join(" | ");
   };
 
-  const getDeleteAuditOutcomeClass = (audit) => {
-    const outcome = String(audit?.outcome || "").toLowerCase();
-    const status = Number(audit?.http_status);
-    if (outcome === "deleted" || (status >= 200 && status < 300)) {
-      return "bg-green-50 text-green-700";
-    }
-    return "bg-red-50 text-red-700";
-  };
-
   const getPasswordStrengthColor = () => {
     if (passwordStrength <= 1) return "bg-red-500";
     if (passwordStrength <= 2) return "bg-orange-500";
@@ -977,66 +970,50 @@ const AccountManagement = () => {
 
   const accountTabs = [
     { id: "profile", label: "Profile", icon: FaUser },
-    { id: "password", label: "Security", icon: FaLock },
+    { id: "preferences", label: "Preferences", icon: FaCalendarAlt },
+    { id: "notifications", label: "Notifications", icon: FaEnvelope },
+    { id: "sessions", label: "Sessions", icon: FaDesktop },
+    { id: "password", label: "Change password", icon: FaLock },
     { id: "pin", label: "Organization PIN", icon: FaRegCreditCard },
     ...(isAdminRole
       ? [{ id: "delete-pin", label: "Delete PIN", icon: FaShieldAlt }]
       : []),
   ];
-
-  const quickActions = [
-    {
-      title: "Change Password",
-      description: "Update your account password",
-      icon: FaLock,
-      iconClass: "bg-[#2864dc]",
-      onClick: () => setActiveTab("password"),
-    },
-    {
-      title: "Organization PIN",
-      description: "Rotate your shared access PIN",
-      icon: FaKey,
-      iconClass: "bg-[#8457dc]",
-      onClick: () => setActiveTab("pin"),
-    },
-    ...(isAdminRole
-      ? [
-          {
-            title: "Delete Audit PIN",
-            description: deletePinStatus.isConfigured
-              ? "Rotate or remove delete approval"
-              : "Create delete approval PIN",
-            icon: FaShieldAlt,
-            iconClass: "bg-[#d93d53]",
-            onClick: () => setActiveTab("delete-pin"),
-          },
-        ]
-      : []),
-    {
-      title: "Profile Details",
-      description: "Review your account information",
-      icon: FaUserEdit,
-      iconClass: "bg-[#17a866]",
-      onClick: () => {
-        setActiveTab("profile");
-        setIsEditing(true);
-      },
-    },
-    {
-      title: "Security Status",
-      description: "Review account protection",
-      icon: FaHistory,
-      iconClass: "bg-[#f28a16]",
-      onClick: () => setActiveTab("pin"),
-    },
-  ];
+  const renderPreferencesCard = () => (
+    <article className="admin-account-card admin-account-preferences-card">
+      <div className="admin-account-card-heading">
+        <div>
+          <h2>Preferences</h2>
+          <p>Manage these settings</p>
+        </div>
+      </div>
+      <div className="admin-account-form">
+        <div className="admin-account-field">
+          <label htmlFor="account-language">Language</label>
+          <input id="account-language" value="English" readOnly />
+        </div>
+        <div className="admin-account-field">
+          <label htmlFor="account-date-format">Date format</label>
+          <input
+            id="account-date-format"
+            value="DD MMM YYYY"
+            readOnly
+          />
+        </div>
+        <div className="admin-account-field">
+          <label htmlFor="account-theme">Theme</label>
+          <input id="account-theme" value="Light" readOnly />
+        </div>
+      </div>
+    </article>
+  );
 
   if (initialLoading && !userData) {
     return (
-      <div className="flex min-h-[520px] items-center justify-center">
-        <div className="text-center">
-          <FaSpinner className="mx-auto mb-4 animate-spin text-4xl text-[#2864dc]" />
-          <p className="text-sm font-medium text-slate-500">
+      <div className="admin-account-loading">
+        <div>
+          <FaSpinner aria-hidden="true" />
+          <p>
             Loading account settings...
           </p>
         </div>
@@ -1045,115 +1022,165 @@ const AccountManagement = () => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1560px] space-y-4 pb-2 sm:space-y-5">
-      <section className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <main className="admin-reference-screen admin-account-settings">
+      <header className="admin-reference-heading admin-account-heading">
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-blue-600">
-            System Administration
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">
-            Account Settings
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Manage your profile, security settings and organization preferences.
+          <h1>Account management</h1>
+          <p>
+            Manage your administrator profile and personal preferences.
           </p>
         </div>
-        <div className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-[0_10px_35px_rgba(15,23,42,0.04)] sm:px-4 lg:w-auto">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-            <FaQuestionCircle />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-slate-800">Need help?</p>
-            <p className="text-xs text-slate-500">View account documentation</p>
+        {activeTab === "profile" ? (
+          <div className="admin-reference-heading-actions">
+            {isEditing ? (
+              <button
+                className="admin-account-button is-secondary"
+                type="button"
+                onClick={() => {
+                  setIsEditing(false);
+                  setProfileErrors({});
+                  setProfileTouched({});
+                  if (userData) populateProfileForm(userData);
+                }}
+              >
+                <FaTimes aria-hidden="true" />
+                Cancel
+              </button>
+            ) : null}
+            <button
+              className="admin-action-button is-primary admin-account-save-button"
+              type={isEditing ? "submit" : "button"}
+              form={isEditing ? "account-profile-form" : undefined}
+              onClick={() => {
+                if (!isEditing) setIsEditing(true);
+              }}
+              disabled={profileSaving}
+            >
+              {profileSaving ? (
+                <FaSpinner className="admin-account-spinner" aria-hidden="true" />
+              ) : isEditing ? (
+                <FaSave aria-hidden="true" />
+              ) : (
+                <FaEdit aria-hidden="true" />
+              )}
+              {isEditing ? "Save profile" : "Edit profile"}
+            </button>
           </div>
-        </div>
-      </section>
+        ) : null}
+      </header>
 
-      <nav
-        aria-label="Account settings sections"
-        className="flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white px-1 shadow-[0_10px_35px_rgba(15,23,42,0.04)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-3"
-      >
-        {accountTabs.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => {
-              setActiveTab(id);
-              if (id !== "profile") setIsEditing(false);
-            }}
-            className={`flex min-w-fit shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-semibold transition sm:px-4 sm:py-4 ${
-              activeTab === id
-                ? "border-blue-600 text-blue-600"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            {React.createElement(Icon)}
-            {label}
-          </button>
-        ))}
-      </nav>
+      <AdminWorkspaceTabs group="gemini" />
+
+      <div className="admin-account-layout">
+        <nav className="admin-account-nav" aria-label="Account settings">
+          {accountTabs.map(({ id, label, icon: Icon }) => (
+            <React.Fragment key={id}>
+              {id === "password" ? (
+                <span className="admin-account-nav-divider">Security</span>
+              ) : null}
+              <button
+                type="button"
+                className={activeTab === id ? "is-active" : ""}
+                aria-current={activeTab === id ? "page" : undefined}
+                onClick={() => {
+                  setActiveTab(id);
+                  if (id !== "profile") setIsEditing(false);
+                }}
+              >
+                {React.createElement(Icon, { "aria-hidden": true })}
+                {label}
+              </button>
+            </React.Fragment>
+          ))}
+        </nav>
+
+        <div className="admin-account-content">
 
       {activeTab === "profile" && (
-        <>
-          <section className="grid gap-4 xl:grid-cols-[1.18fr_0.98fr]">
-            <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_12px_36px_rgba(15,23,42,0.045)] sm:p-6">
-              <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-950">
-                    Profile Information
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Update your personal details and how others see you.
-                  </p>
-                </div>
-                {!isEditing && (
-                  <button
-                    type="button"
-                    onClick={() => setIsEditing(true)}
-                    className="inline-flex h-10 items-center gap-2 rounded-lg border border-blue-200 px-4 text-sm font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50"
-                  >
-                    <FaEdit />
-                    Edit Profile
-                  </button>
-                )}
+        <section className="admin-account-profile-grid">
+          <article className="admin-account-card admin-account-profile-card">
+            <div className="admin-account-card-heading">
+              <div>
+                <h2>Personal information</h2>
+                <p>Manage these settings</p>
+              </div>
+            </div>
+
+            <form
+              id="account-profile-form"
+              className="admin-account-form"
+              onSubmit={handleUpdateProfile}
+            >
+              <div className="admin-account-field">
+                <label htmlFor="account-full-name">Full name</label>
+                <input
+                  id="account-full-name"
+                  type="text"
+                  name="full_name"
+                  value={profileForm.full_name}
+                  onChange={handleProfileChange}
+                  onBlur={handleProfileBlur}
+                  disabled={!isEditing}
+                />
+                <FieldError
+                  visible={profileErrors.full_name && profileTouched.full_name}
+                >
+                  {profileErrors.full_name}
+                </FieldError>
               </div>
 
-              <form onSubmit={handleUpdateProfile} className="space-y-4">
-                <div>
-                  <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-600">
-                    <FaEnvelope className="text-slate-400" />
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <FaEnvelope className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
-                    <input
-                      type="email"
-                      name="email"
-                      value={profileForm.email}
-                      onChange={handleProfileChange}
-                      onBlur={handleProfileBlur}
-                      disabled={!isEditing}
-                      className={getInputClass(
-                        profileErrors.email && profileTouched.email,
-                        "pl-11",
-                      )}
-                    />
-                  </div>
-                  <FieldError
-                    visible={profileErrors.email && profileTouched.email}
-                  >
-                    {profileErrors.email}
-                  </FieldError>
-                </div>
+              <div className="admin-account-field">
+                <label htmlFor="account-email">Email address</label>
+                <input
+                  id="account-email"
+                  type="email"
+                  name="email"
+                  value={profileForm.email}
+                  onChange={handleProfileChange}
+                  onBlur={handleProfileBlur}
+                  disabled={!isEditing}
+                />
+                <FieldError
+                  visible={profileErrors.email && profileTouched.email}
+                >
+                  {profileErrors.email}
+                </FieldError>
+              </div>
 
-                <div>
-                  <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-600">
-                    <FaPhone className="text-slate-400" />
-                    Phone Number
-                  </label>
-                  <div className="relative">
-                    <FaPhone className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
+              <div className="admin-account-field">
+                <label htmlFor="account-role">Role</label>
+                <input
+                  id="account-role"
+                  type="text"
+                  value={humanizeAuditValue(
+                    userData?.role || Cookies.get("role") || "Not set",
+                  )}
+                  disabled
+                  readOnly
+                />
+              </div>
+
+              <div className="admin-account-field">
+                <label htmlFor="account-timezone">Timezone</label>
+                <input
+                  id="account-timezone"
+                  type="text"
+                  value={
+                    Intl.DateTimeFormat().resolvedOptions().timeZone ||
+                    "Local time zone"
+                  }
+                  disabled
+                  readOnly
+                />
+              </div>
+
+              <details className="admin-account-extra-profile">
+                <summary>Additional profile details</summary>
+                <div className="admin-account-extra-profile-grid">
+                  <div className="admin-account-field">
+                    <label htmlFor="account-phone">Phone number</label>
                     <input
+                      id="account-phone"
                       type="tel"
                       name="phone"
                       value={profileForm.phone}
@@ -1161,365 +1188,83 @@ const AccountManagement = () => {
                       onBlur={handleProfileBlur}
                       disabled={!isEditing}
                       placeholder="+1 (555) 000-0000"
-                      className={getInputClass(
-                        profileErrors.phone && profileTouched.phone,
-                        "pl-11",
-                      )}
                     />
-                  </div>
-                  <FieldError
-                    visible={profileErrors.phone && profileTouched.phone}
-                  >
-                    {profileErrors.phone}
-                  </FieldError>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {[
-                    { name: "first_name", label: "First Name" },
-                    { name: "last_name", label: "Last Name" },
-                  ].map(({ name, label }) => (
-                    <div key={name}>
-                      <label className="mb-2 block text-xs font-semibold text-slate-600">
-                        {label}
-                      </label>
-                      <input
-                        type="text"
-                        name={name}
-                        value={profileForm[name]}
-                        onChange={handleProfileChange}
-                        onBlur={handleProfileBlur}
-                        disabled={!isEditing}
-                        className={getInputClass(
-                          profileErrors[name] && profileTouched[name],
-                        )}
-                      />
-                      <FieldError
-                        visible={profileErrors[name] && profileTouched[name]}
-                      >
-                        {profileErrors[name]}
-                      </FieldError>
-                    </div>
-                  ))}
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-xs font-semibold text-slate-600">
-                    Gender
-                  </label>
-                  <select
-                    name="gender"
-                    value={profileForm.gender}
-                    onChange={handleProfileChange}
-                    disabled={!isEditing}
-                    className={getInputClass()}
-                  >
-                    <option value="">Select Gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-
-                {isEditing && (
-                  <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-                    <button
-                      type="submit"
-                      disabled={profileSaving}
-                      className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    <FieldError
+                      visible={profileErrors.phone && profileTouched.phone}
                     >
-                      {profileSaving ? (
-                        <FaSpinner className="animate-spin" />
-                      ) : (
-                        <FaSave />
-                      )}
-                      Save Changes
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsEditing(false);
-                        setProfileErrors({});
-                        setProfileTouched({});
-                        if (userData) populateProfileForm(userData);
-                      }}
-                      className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                      {profileErrors.phone}
+                    </FieldError>
+                  </div>
+                  <div className="admin-account-field">
+                    <label htmlFor="account-gender">Gender</label>
+                    <select
+                      id="account-gender"
+                      name="gender"
+                      value={profileForm.gender}
+                      onChange={handleProfileChange}
+                      disabled={!isEditing}
                     >
-                      <FaTimes />
-                      Cancel
-                    </button>
+                      <option value="">Select Gender</option>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="other">Other</option>
+                    </select>
                   </div>
-                )}
-              </form>
-
-              <div className="mt-5 flex items-start gap-3 rounded-lg border border-blue-100 bg-blue-50/70 px-4 py-3">
-                <FaInfoCircle className="mt-0.5 text-blue-600" />
-                <div>
-                  <p className="text-xs font-semibold text-blue-700">
-                    Profile Visibility
-                  </p>
-                  <p className="mt-1 text-xs text-slate-600">
-                    Your profile information is visible to authorized team
-                    members only.
-                  </p>
                 </div>
+              </details>
+            </form>
+          </article>
+          {renderPreferencesCard()}
+        </section>
+      )}
+
+      {activeTab === "preferences" && (
+        <section className="admin-account-profile-grid">
+          {renderPreferencesCard()}
+        </section>
+      )}
+
+      {activeTab === "notifications" && (
+        <section className="admin-account-profile-grid">
+          <article className="admin-account-card">
+            <div className="admin-account-card-heading">
+              <div>
+                <h2>Notifications</h2>
+                <p>Notification preferences are not available in this workspace yet.</p>
               </div>
-            </article>
-
-            <div className="space-y-4">
-              <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_12px_36px_rgba(15,23,42,0.045)] sm:p-6">
-              <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-600">
-                  <FaShieldAlt />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-lg font-bold text-slate-950">
-                      Organization PIN
-                    </h2>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                        pinStatus.isConfigured
-                          ? "bg-green-50 text-green-700"
-                          : "bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {pinStatus.isConfigured ? "Configured" : "Not Set"}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">
-                    Your organization PIN adds an extra layer of security after
-                    password verification.
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className={`mt-6 flex gap-3 rounded-lg border px-4 py-4 ${
-                  pinStatus.isConfigured
-                    ? "border-green-100 bg-green-50/70"
-                    : "border-amber-100 bg-amber-50/70"
-                }`}
-              >
-                <FaLock
-                  className={`mt-0.5 ${
-                    pinStatus.isConfigured ? "text-green-600" : "text-amber-600"
-                  }`}
-                />
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">
-                    PIN Status
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">
-                    {pinStatus.isConfigured
-                      ? "The organization PIN is configured and active."
-                      : "Create the organization PIN to finish securing admin login."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-4 border-b border-slate-100 py-6 sm:grid-cols-2">
-                <div className="flex gap-3">
-                  <FaCalendarAlt className="mt-0.5 text-blue-600" />
-                  <div>
-                    <p className="text-xs font-semibold text-blue-600">
-                      Last Updated
-                    </p>
-                    <p className="mt-1 text-sm font-medium text-slate-700">
-                      {formatPinUpdatedAt(pinStatus.updated_at)}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex gap-3">
-                  <FaUser className="mt-0.5 text-blue-600" />
-                  <div>
-                    <p className="text-xs font-semibold text-blue-600">
-                      Updated By
-                    </p>
-                    <p className="mt-1 break-all text-sm font-medium text-slate-700">
-                      {updatedByLabel}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("pin")}
-                className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-blue-300 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
-              >
-                <FaKey />
-                {pinStatus.isConfigured ? "Change PIN" : "Create PIN"}
-              </button>
-
-              <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-100 bg-amber-50/70 px-4 py-3">
-                <FaExclamationCircle className="mt-0.5 text-amber-500" />
-                <div>
-                  <p className="text-xs font-semibold text-slate-800">
-                    Important
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">
-                    You will need to enter your current PIN before making any
-                    changes.
-                  </p>
-                </div>
-              </div>
-              </article>
-
-              {isAdminRole && (
-                <article className="min-w-0 rounded-xl border border-rose-100 bg-white p-4 shadow-[0_12px_36px_rgba(15,23,42,0.045)] sm:p-6">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600">
-                      <FaShieldAlt />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-bold text-slate-950">
-                          Delete Audit PIN
-                        </h2>
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                            deletePinStatus.isConfigured
-                              ? "bg-green-50 text-green-700"
-                              : "bg-amber-50 text-amber-700"
-                          }`}
-                        >
-                          {deletePinStatus.isConfigured
-                            ? "Configured"
-                            : "Not Set"}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm leading-6 text-slate-500">
-                        Required before audited delete actions. Admin password
-                        is needed to create, update, or remove it.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div
-                    className={`mt-6 flex gap-3 rounded-lg border px-4 py-4 ${
-                      deletePinStatus.isConfigured
-                        ? "border-green-100 bg-green-50/70"
-                        : "border-amber-100 bg-amber-50/70"
-                    }`}
-                  >
-                    <FaLock
-                      className={`mt-0.5 ${
-                        deletePinStatus.isConfigured
-                          ? "text-green-600"
-                          : "text-amber-600"
-                      }`}
-                    />
-                    <div>
-                      <p className="text-sm font-semibold text-slate-800">
-                        Delete Approval Status
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-slate-600">
-                        {deletePinStatus.isConfigured
-                          ? "Delete approval is active for audited destructive actions."
-                          : "Create the delete PIN before admins can complete audited deletes."}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 border-b border-slate-100 py-6 sm:grid-cols-2">
-                    <div className="flex gap-3">
-                      <FaCalendarAlt className="mt-0.5 text-rose-600" />
-                      <div>
-                        <p className="text-xs font-semibold text-rose-600">
-                          Last Updated
-                        </p>
-                        <p className="mt-1 text-sm font-medium text-slate-700">
-                          {formatPinUpdatedAt(deletePinStatus.updated_at)}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-3">
-                      <FaUser className="mt-0.5 text-rose-600" />
-                      <div>
-                        <p className="text-xs font-semibold text-rose-600">
-                          Updated By
-                        </p>
-                        <p className="mt-1 break-all text-sm font-medium text-slate-700">
-                          {deletePinUpdatedByLabel}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("delete-pin")}
-                    className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-rose-200 text-sm font-semibold text-rose-600 transition hover:bg-rose-50"
-                  >
-                    <FaKey />
-                    {deletePinStatus.isConfigured
-                      ? "Manage Delete PIN"
-                      : "Create Delete PIN"}
-                  </button>
-                </article>
-              )}
             </div>
-          </section>
+          </article>
+        </section>
+      )}
 
-          <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_12px_36px_rgba(15,23,42,0.045)] sm:p-5">
-            <div className="mb-4">
-              <h2 className="text-base font-bold text-slate-950">
-                Quick Actions
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Common account and security actions
-              </p>
+      {activeTab === "sessions" && (
+        <section className="admin-account-profile-grid">
+          <article className="admin-account-card">
+            <div className="admin-account-card-heading">
+              <div>
+                <h2>Sessions</h2>
+                <p>Session management is not available in this workspace yet.</p>
+              </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-              {quickActions.map(
-                ({ title, description, icon: Icon, iconClass, onClick }) => (
-                  <button
-                    key={title}
-                    type="button"
-                    onClick={onClick}
-                    className="group flex min-w-0 items-center gap-3 rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-3 text-left transition hover:border-blue-100 hover:bg-blue-50/40"
-                  >
-                    <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${iconClass}`}
-                    >
-                      {React.createElement(Icon, { className: "text-sm" })}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-bold text-slate-800">
-                        {title}
-                      </span>
-                      <span className="mt-1 block text-[11px] text-slate-500">
-                        {description}
-                      </span>
-                    </span>
-                    <FaChevronRight className="text-xs text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
-                  </button>
-                ),
-              )}
-            </div>
-          </section>
-
-          <p className="flex items-center justify-center gap-2 py-1 text-xs text-slate-500">
-            <FaShieldAlt />
-            Your account is protected with organization-level security.
-          </p>
-        </>
+          </article>
+        </section>
       )}
 
       {activeTab === "password" && (
-        <section className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-          <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_12px_36px_rgba(15,23,42,0.045)] sm:p-6">
-            <div className="mb-6">
-              <h2 className="text-lg font-bold text-slate-950">
+        <section className="admin-account-password-panel">
+          <article className="admin-account-card">
+            <div className="admin-account-card-heading">
+              <div>
+              <h2>
                 Change Password
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p>
                 Use a strong, unique password for your admin account.
               </p>
+              </div>
             </div>
 
-            <form onSubmit={handleChangePassword} className="space-y-4">
+            <form onSubmit={handleChangePassword} className="admin-account-password-form">
               {[
                 {
                   name: "currentPassword",
@@ -1538,20 +1283,17 @@ const AccountManagement = () => {
                 },
               ].map(({ name, label, visibility }) => (
                 <div key={name}>
-                  <label className="mb-2 block text-xs font-semibold text-slate-600">
+                  <label >
                     {label}
                   </label>
-                  <div className="relative">
+                  <div >
                     <input
                       type={showPasswords[visibility] ? "text" : "password"}
                       name={name}
                       value={passwordForm[name]}
                       onChange={handlePasswordChange}
                       onBlur={handlePasswordBlur}
-                      className={getInputClass(
-                        passwordErrors[name] && passwordTouched[name],
-                        "pr-11",
-                      )}
+
                     />
                     <VisibilityButton
                       visible={showPasswords[visibility]}
@@ -1573,19 +1315,20 @@ const AccountManagement = () => {
               ))}
 
               {passwordForm.newPassword && (
-                <div className="rounded-lg border border-slate-100 bg-slate-50 px-4 py-3">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-600">
+                <div >
+                  <div >
+                    <span >
                       Password strength
                     </span>
-                    <span className="text-xs font-semibold text-slate-500">
+                    <span >
                       {getPasswordStrengthText()}
                     </span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+                  <div className="admin-account-strength-bar">
                     <div
-                      className={`h-full rounded-full ${getPasswordStrengthColor()} transition-all`}
-                      style={{ width: `${(passwordStrength / 5) * 100}%` }}
+
+                      className={`admin-account-strength-fill ${getPasswordStrengthColor()}`}
+                      style={{ width: `${passwordStrength * 20}%` }}
                     />
                   </div>
                 </div>
@@ -1594,10 +1337,10 @@ const AccountManagement = () => {
               <button
                 type="submit"
                 disabled={passwordSaving}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+
               >
                 {passwordSaving ? (
-                  <FaSpinner className="animate-spin" />
+                  <FaSpinner  />
                 ) : (
                   <FaLock />
                 )}
@@ -1606,15 +1349,15 @@ const AccountManagement = () => {
             </form>
           </article>
 
-          <aside className="space-y-4">
-            <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white">
+          <aside >
+            <div >
+              <span >
                 <FaShieldAlt />
               </span>
-              <h3 className="mt-4 text-base font-bold text-slate-900">
+              <h3 >
                 Password guidance
               </h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
+              <p >
                 Use a unique password with uppercase and lowercase letters,
                 numbers, and symbols. Avoid reusing credentials from another
                 service.
@@ -1623,52 +1366,52 @@ const AccountManagement = () => {
             <button
               type="button"
               onClick={() => setActiveTab("pin")}
-              className="group flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-[0_12px_36px_rgba(15,23,42,0.045)] transition hover:border-blue-200"
+
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-50 text-violet-600">
+              <span >
                 <FaKey />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-slate-800">
+              <span >
+                <span >
                   Organization PIN
                 </span>
-                <span className="mt-1 block text-xs text-slate-500">
+                <span >
                   Review your second login step
                 </span>
               </span>
-              <FaChevronRight className="text-slate-400 transition group-hover:translate-x-0.5" />
+              <FaChevronRight  />
             </button>
           </aside>
         </section>
       )}
 
       {activeTab === "pin" && (
-        <section className="grid gap-4 lg:grid-cols-[1.08fr_0.92fr]">
-          <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_12px_36px_rgba(15,23,42,0.045)] sm:p-6">
-            <div className="mb-6 flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600">
+        <section className="admin-account-pin-panel">
+          <article className="admin-account-card">
+            <div >
+              <span >
                 <FaKey />
               </span>
               <div>
-                <h2 className="text-lg font-bold text-slate-950">
+                <h2 >
                   {pinStatus.isConfigured
                     ? "Change Organization PIN"
                     : "Create Organization PIN"}
                 </h2>
-                <p className="mt-1 text-sm leading-6 text-slate-500">
+                <p >
                   This shared seven-digit PIN is required after email and
                   password verification.
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleUpdateOrganizationPin} className="space-y-4">
+            <form onSubmit={handleUpdateOrganizationPin} >
               {pinStatus.isConfigured && (
                 <div>
-                  <label className="mb-2 block text-xs font-semibold text-slate-600">
+                  <label >
                     Current Organization PIN
                   </label>
-                  <div className="relative">
+                  <div >
                     <input
                       type={showPins.current ? "text" : "password"}
                       name="currentPin"
@@ -1677,10 +1420,7 @@ const AccountManagement = () => {
                       onBlur={handlePinBlur}
                       inputMode="numeric"
                       maxLength={7}
-                      className={getInputClass(
-                        pinErrors.currentPin && pinTouched.currentPin,
-                        "pr-11 tracking-[0.28em]",
-                      )}
+
                     />
                     <VisibilityButton
                       visible={showPins.current}
@@ -1716,10 +1456,10 @@ const AccountManagement = () => {
                 },
               ].map(({ name, label, visibility }) => (
                 <div key={name}>
-                  <label className="mb-2 block text-xs font-semibold text-slate-600">
+                  <label >
                     {label}
                   </label>
-                  <div className="relative">
+                  <div >
                     <input
                       type={showPins[visibility] ? "text" : "password"}
                       name={name}
@@ -1728,10 +1468,7 @@ const AccountManagement = () => {
                       onBlur={handlePinBlur}
                       inputMode="numeric"
                       maxLength={7}
-                      className={getInputClass(
-                        pinErrors[name] && pinTouched[name],
-                        "pr-11 tracking-[0.28em]",
-                      )}
+
                     />
                     <VisibilityButton
                       visible={showPins[visibility]}
@@ -1750,7 +1487,7 @@ const AccountManagement = () => {
                 </div>
               ))}
 
-              <div className="rounded-lg border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs leading-5 text-slate-600">
+              <div >
                 Use an exact seven-digit PIN for your admin team. The stored PIN
                 is protected with one-way hashing.
               </div>
@@ -1758,10 +1495,10 @@ const AccountManagement = () => {
               <button
                 type="submit"
                 disabled={pinSaving}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+
               >
                 {pinSaving ? (
-                  <FaSpinner className="animate-spin" />
+                  <FaSpinner  />
                 ) : (
                   <FaShieldAlt />
                 )}
@@ -1772,38 +1509,42 @@ const AccountManagement = () => {
             </form>
           </article>
 
-          <aside className="space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_12px_36px_rgba(15,23,42,0.045)]">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-green-50 text-green-600">
+          <aside >
+            <div >
+              <span >
                 <FaShieldAlt />
               </span>
-              <h3 className="mt-4 text-base font-bold text-slate-900">
+              <h3 >
                 PIN security status
               </h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
+              <p >
                 {pinStatus.isConfigured
                   ? "Your organization PIN is configured and required after password verification."
                   : "No organization PIN exists yet. Create one to complete the admin login flow."}
               </p>
-              <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
-                <div className="flex items-center gap-3 text-xs text-slate-600">
-                  <FaCalendarAlt className="text-blue-600" />
+              <div >
+                <div >
+                  <FaCalendarAlt  />
                   {formatPinUpdatedAt(pinStatus.updated_at)}
                 </div>
-                <div className="flex items-center gap-3 text-xs text-slate-600">
-                  <FaDesktop className="text-blue-600" />
+                <div >
+                  <FaDesktop  />
                   Applied to all admin logins
+                </div>
+                <div>
+                  <FaUser aria-hidden="true" />
+                  Updated by {updatedByLabel}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-xl border border-amber-100 bg-amber-50/70 p-4">
-              <FaExclamationCircle className="mt-0.5 text-amber-500" />
+            <div >
+              <FaExclamationCircle  />
               <div>
-                <p className="text-xs font-bold text-slate-800">
+                <p >
                   Keep this PIN private
                 </p>
-                <p className="mt-1 text-xs leading-5 text-slate-600">
+                <p >
                   Share the organization PIN only with authorized admin team
                   members and rotate it when access changes.
                 </p>
@@ -1815,35 +1556,35 @@ const AccountManagement = () => {
 
       {activeTab === "delete-pin" && isAdminRole && (
         <>
-        <section className="grid gap-4 lg:grid-cols-[1.08fr_0.92fr]">
-          <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_12px_36px_rgba(15,23,42,0.045)] sm:p-6">
-            <div className="mb-6 flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+        <section className="admin-account-pin-panel">
+          <article className="admin-account-card">
+            <div >
+              <span >
                 <FaShieldAlt />
               </span>
               <div>
-                <span className="mb-2 inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-rose-600">
+                <span >
                   Step 1 of 2
                 </span>
-                <h2 className="text-lg font-bold text-slate-950">
+                <h2 >
                   {deletePinStatus.isConfigured
                     ? "Manage Delete Audit PIN"
                     : "Create Delete Audit PIN"}
                 </h2>
-                <p className="mt-1 text-sm leading-6 text-slate-500">
+                <p >
                   This four-digit PIN is required with a delete reason before
                   audited delete actions can complete.
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleUpdateDeletePin} className="space-y-4">
+            <form onSubmit={handleUpdateDeletePin} >
               {deletePinStatus.isConfigured && (
                 <div>
-                  <label className="mb-2 block text-xs font-semibold text-slate-600">
+                  <label >
                     Current Delete PIN
                   </label>
-                  <div className="relative">
+                  <div >
                     <input
                       type={showDeletePins.current ? "text" : "password"}
                       name="currentPin"
@@ -1852,11 +1593,7 @@ const AccountManagement = () => {
                       onBlur={handleDeletePinBlur}
                       inputMode="numeric"
                       maxLength={4}
-                      className={getInputClass(
-                        deletePinErrors.currentPin &&
-                          deletePinTouched.currentPin,
-                        "pr-11 tracking-[0.35em]",
-                      )}
+
                     />
                     <VisibilityButton
                       visible={showDeletePins.current}
@@ -1895,10 +1632,10 @@ const AccountManagement = () => {
                 },
               ].map(({ name, label, visibility }) => (
                 <div key={name}>
-                  <label className="mb-2 block text-xs font-semibold text-slate-600">
+                  <label >
                     {label}
                   </label>
-                  <div className="relative">
+                  <div >
                     <input
                       type={showDeletePins[visibility] ? "text" : "password"}
                       name={name}
@@ -1907,10 +1644,7 @@ const AccountManagement = () => {
                       onBlur={handleDeletePinBlur}
                       inputMode="numeric"
                       maxLength={4}
-                      className={getInputClass(
-                        deletePinErrors[name] && deletePinTouched[name],
-                        "pr-11 tracking-[0.35em]",
-                      )}
+
                     />
                     <VisibilityButton
                       visible={showDeletePins[visibility]}
@@ -1931,24 +1665,22 @@ const AccountManagement = () => {
                 </div>
               ))}
 
-              <div className="rounded-lg border border-rose-100 bg-rose-50/70 px-4 py-3 text-xs leading-5 text-slate-600">
+              <div >
                 First enter and confirm the exact four-digit delete PIN. The
                 next screen asks for your admin password before anything is
                 saved.
               </div>
 
               <div
-                className={`grid gap-3 ${
-                  deletePinStatus.isConfigured ? "sm:grid-cols-2" : ""
-                }`}
+
               >
                 <button
                   type="submit"
                   disabled={deletePinSaving || deletePinDeleting}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+
                 >
                   {deletePinSaving ? (
-                    <FaSpinner className="animate-spin" />
+                    <FaSpinner  />
                   ) : (
                     <FaShieldAlt />
                   )}
@@ -1960,10 +1692,10 @@ const AccountManagement = () => {
                     type="button"
                     onClick={handleRemoveDeletePin}
                     disabled={deletePinSaving || deletePinDeleting}
-                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+
                   >
                     {deletePinDeleting ? (
-                      <FaSpinner className="animate-spin" />
+                      <FaSpinner  />
                     ) : (
                       <FaTimes />
                     )}
@@ -1974,42 +1706,42 @@ const AccountManagement = () => {
             </form>
           </article>
 
-          <aside className="space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_12px_36px_rgba(15,23,42,0.045)]">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+          <aside >
+            <div >
+              <span >
                 <FaShieldAlt />
               </span>
-              <h3 className="mt-4 text-base font-bold text-slate-900">
+              <h3 >
                 Delete audit status
               </h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
+              <p >
                 {deletePinStatus.isConfigured
                   ? "Delete approval is configured. Admins must provide the delete PIN and a reason before audited deletes run."
                   : "No delete PIN exists yet. Create one here before admins can complete audited delete actions."}
               </p>
-              <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
-                <div className="flex items-center gap-3 text-xs text-slate-600">
-                  <FaCalendarAlt className="text-rose-600" />
+              <div >
+                <div >
+                  <FaCalendarAlt  />
                   {formatPinUpdatedAt(deletePinStatus.updated_at)}
                 </div>
-                <div className="flex items-center gap-3 text-xs text-slate-600">
-                  <FaUser className="text-rose-600" />
+                <div >
+                  <FaUser  />
                   {deletePinUpdatedByLabel}
                 </div>
-                <div className="flex items-center gap-3 text-xs text-slate-600">
-                  <FaDesktop className="text-rose-600" />
+                <div >
+                  <FaDesktop  />
                   Admin role only
                 </div>
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-xl border border-amber-100 bg-amber-50/70 p-4">
-              <FaExclamationCircle className="mt-0.5 text-amber-500" />
+            <div >
+              <FaExclamationCircle  />
               <div>
-                <p className="text-xs font-bold text-slate-800">
+                <p >
                   Admin password required
                 </p>
-                <p className="mt-1 text-xs leading-5 text-slate-600">
+                <p >
                   Creating, rotating, or removing this delete PIN requires the
                   signed-in admin account password.
                 </p>
@@ -2017,18 +1749,18 @@ const AccountManagement = () => {
             </div>
           </aside>
         </section>
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_12px_36px_rgba(15,23,42,0.045)] sm:p-5">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <section className="admin-account-audit-panel">
+          <div >
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-bold text-slate-950">
+              <div >
+                <h2 >
                   Delete Audit Tracking
                 </h2>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                <span >
                   {deleteAuditTotal} records
                 </span>
               </div>
-              <p className="mt-1 text-xs leading-5 text-slate-500">
+              <p >
                 Tracks reason, deleted product or target, date, status and the
                 admin user who approved the delete.
               </p>
@@ -2037,10 +1769,10 @@ const AccountManagement = () => {
               type="button"
               onClick={() => loadDeleteAuditLogs()}
               disabled={deleteAuditLoading}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+
             >
               {deleteAuditLoading ? (
-                <FaSpinner className="animate-spin" />
+                <FaSpinner  />
               ) : (
                 <FaHistory />
               )}
@@ -2049,33 +1781,33 @@ const AccountManagement = () => {
           </div>
 
           {deleteAuditError && (
-            <div className="mb-4 flex items-center gap-3 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div >
               <FaExclamationCircle />
               {deleteAuditError}
             </div>
           )}
 
-          <div className="overflow-hidden rounded-xl border border-slate-200">
-            <div className="overflow-x-auto">
-              <table className="min-w-[980px] w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-[0.08em] text-slate-500">
+          <div className="admin-reference-table-scroll">
+            <div>
+              <CommonTable className="hooks-table-compact">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 font-bold">Date</th>
-                    <th className="px-4 py-3 font-bold">User Name</th>
-                    <th className="px-4 py-3 font-bold">Product / Target</th>
-                    <th className="px-4 py-3 font-bold">Reason</th>
-                    <th className="px-4 py-3 font-bold">Status</th>
-                    <th className="px-4 py-3 font-bold">Route / IP</th>
+                    <th>Date</th>
+                    <th>User Name</th>
+                    <th>Product / Target</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Route / IP</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 bg-white">
+                <tbody>
                   {deleteAuditLoading && !deleteAuditLogs.length && (
                     <tr>
                       <td
                         colSpan={6}
-                        className="px-4 py-8 text-center text-sm text-slate-500"
+
                       >
-                        <FaSpinner className="mx-auto mb-2 animate-spin text-xl text-rose-500" />
+                        <FaSpinner  />
                         Loading delete audit tracking...
                       </td>
                     </tr>
@@ -2085,7 +1817,7 @@ const AccountManagement = () => {
                     <tr>
                       <td
                         colSpan={6}
-                        className="px-4 py-8 text-center text-sm text-slate-500"
+
                       >
                         No audited deletes found yet.
                       </td>
@@ -2093,97 +1825,102 @@ const AccountManagement = () => {
                   )}
 
                   {deleteAuditLogs.map((audit) => (
-                    <tr key={audit.id} className="align-top hover:bg-slate-50/70">
-                      <td className="whitespace-nowrap px-4 py-4 text-xs font-semibold text-slate-700">
+                    <tr key={audit.id}>
+                      <td>
                         {formatPinUpdatedAt(audit.created_at)}
                       </td>
-                      <td className="px-4 py-4">
-                        <p className="font-semibold text-slate-900">
+                      <td>
+                        <p >
                           {getDeleteAuditUserLabel(audit)}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p >
                           {getDeleteAuditUserMeta(audit) || "No user metadata"}
                         </p>
                       </td>
-                      <td className="px-4 py-4">
-                        <p className="max-w-[240px] font-semibold text-slate-900">
+                      <td>
+                        <p >
                           {getDeleteAuditTargetName(audit)}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p >
                           {getDeleteAuditTargetMeta(audit)}
                         </p>
                       </td>
-                      <td className="px-4 py-4">
-                        <p className="max-w-[280px] whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                      <td>
+                        <p >
                           {audit.reason || "No reason recorded"}
                         </p>
                       </td>
-                      <td className="px-4 py-4">
+                      <td>
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${getDeleteAuditOutcomeClass(
-                            audit,
-                          )}`}
+                          className="hooks-table-account-audit-outcome"
+                          data-outcome={
+                            String(audit.outcome || "").toLowerCase() === "deleted" ||
+                            (Number(audit.http_status) >= 200 &&
+                              Number(audit.http_status) < 300)
+                              ? "success"
+                              : "failure"
+                          }
                         >
                           {humanizeAuditValue(audit.outcome) || "Unknown"}
                         </span>
                         {audit.http_status && (
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p >
                             HTTP {audit.http_status}
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-4">
-                        <p className="max-w-[260px] break-all text-xs font-medium text-slate-700">
+                      <td>
+                        <p >
                           {audit.target_route || "Route unavailable"}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p >
                           {audit.request_ip || "IP unavailable"}
                         </p>
                       </td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </CommonTable>
             </div>
           </div>
         </section>
         </>
       )}
 
+        </div>
+      </div>
+
       {deletePinPasswordModal.open && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 px-4 py-6 backdrop-blur-sm">
+        <div className="admin-account-modal-backdrop">
           <button
             type="button"
             aria-label="Close admin password confirmation"
-            className="absolute inset-0 cursor-default"
+
             onClick={closeDeletePinPasswordModal}
           />
           <section
+            className="admin-account-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-pin-password-title"
-            className="relative w-full max-w-md rounded-2xl border border-white/70 bg-white p-5 shadow-[0_24px_80px_rgba(15,23,42,0.28)] sm:p-6"
+
           >
-            <div className="flex items-start gap-3">
+            <div >
               <span
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-                  isDeletePinPasswordRemoval
-                    ? "bg-red-50 text-red-600"
-                    : "bg-rose-50 text-rose-600"
-                }`}
+
               >
                 {isDeletePinPasswordRemoval ? <FaTimes /> : <FaShieldAlt />}
               </span>
-              <div className="min-w-0 flex-1">
+              <div >
                 <h2
                   id="delete-pin-password-title"
-                  className="text-lg font-bold text-slate-950"
+
                 >
                   {isDeletePinPasswordRemoval
                     ? "Verify Admin Password"
                     : "Step 2: Admin Password"}
                 </h2>
-                <p className="mt-1 text-sm leading-6 text-slate-500">
+                <p >
                   {isDeletePinPasswordRemoval
                     ? "Enter your admin password to remove the delete audit PIN."
                     : "Your 4-digit delete PIN entries match. Enter your admin password to save this change."}
@@ -2194,7 +1931,7 @@ const AccountManagement = () => {
                 aria-label="Close admin password modal"
                 onClick={closeDeletePinPasswordModal}
                 disabled={isDeletePinPasswordBusy}
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+
               >
                 <FaTimes />
               </button>
@@ -2202,16 +1939,16 @@ const AccountManagement = () => {
 
             <form
               onSubmit={handleSubmitDeletePinPassword}
-              className="mt-5 space-y-4"
+
             >
               {!isDeletePinPasswordRemoval && (
-                <div className="flex items-start gap-3 rounded-xl border border-green-100 bg-green-50/70 px-4 py-3">
-                  <FaCheck className="mt-0.5 text-green-600" />
+                <div >
+                  <FaCheck  />
                   <div>
-                    <p className="text-xs font-bold text-green-700">
+                    <p >
                       PIN confirmed
                     </p>
-                    <p className="mt-1 text-xs leading-5 text-slate-600">
+                    <p >
                       The admin password is the final approval step before the
                       delete audit PIN is saved.
                     </p>
@@ -2220,13 +1957,13 @@ const AccountManagement = () => {
               )}
 
               {isDeletePinPasswordRemoval && (
-                <div className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50/70 px-4 py-3">
-                  <FaExclamationCircle className="mt-0.5 text-red-600" />
+                <div >
+                  <FaExclamationCircle  />
                   <div>
-                    <p className="text-xs font-bold text-red-700">
+                    <p >
                       Removing this PIN blocks audited deletes
                     </p>
-                    <p className="mt-1 text-xs leading-5 text-slate-600">
+                    <p >
                       Delete actions cannot complete again until an admin
                       creates a new delete PIN.
                     </p>
@@ -2235,10 +1972,10 @@ const AccountManagement = () => {
               )}
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-slate-600">
+                <label >
                   Admin Password
                 </label>
-                <div className="relative">
+                <div >
                   <input
                     type={
                       deletePinPasswordModal.showPassword ? "text" : "password"
@@ -2247,10 +1984,7 @@ const AccountManagement = () => {
                     onChange={handleDeletePinPasswordChange}
                     autoComplete="current-password"
                     autoFocus
-                    className={getInputClass(
-                      Boolean(deletePinPasswordModal.error),
-                      "pr-11",
-                    )}
+
                   />
                   <VisibilityButton
                     visible={deletePinPasswordModal.showPassword}
@@ -2268,26 +2002,22 @@ const AccountManagement = () => {
                 </FieldError>
               </div>
 
-              <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row">
+              <div >
                 <button
                   type="button"
                   onClick={closeDeletePinPasswordModal}
                   disabled={isDeletePinPasswordBusy}
-                  className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isDeletePinPasswordBusy}
-                  className={`inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                    isDeletePinPasswordRemoval
-                      ? "bg-red-600 hover:bg-red-700"
-                      : "bg-rose-600 hover:bg-rose-700"
-                  }`}
+
                 >
                   {isDeletePinPasswordBusy ? (
-                    <FaSpinner className="animate-spin" />
+                    <FaSpinner  />
                   ) : (
                     <FaShieldAlt />
                   )}
@@ -2302,7 +2032,7 @@ const AccountManagement = () => {
           </section>
         </div>
       )}
-    </div>
+    </main>
   );
 };
 

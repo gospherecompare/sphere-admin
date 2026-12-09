@@ -81,8 +81,8 @@ const ExportButton = ({
   };
 
   return (
-    <button onClick={handleClick} disabled={busy} className={className}>
-      <FaDownload className="text-sm lg:text-lg" />
+    <button onClick={handleClick} disabled={busy} >
+      <FaDownload  />
       <span>{busy ? `${label}...` : label}</span>
     </button>
   );

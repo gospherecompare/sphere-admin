@@ -2,9 +2,8 @@ import React, { useId } from "react";
 
 export default function MobileXLogo({
   className,
-  title = "MobileX",
-  "aria-label": ariaLabel = "MobileX",
-  showText = true,
+  title = "MobilesX",
+  "aria-label": ariaLabel = "MobilesX",
   darkBackground = true,
 }) {
   const reactId = useId();

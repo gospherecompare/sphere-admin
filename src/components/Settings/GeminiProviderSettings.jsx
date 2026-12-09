@@ -1,16 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { FaArrowLeft, FaKey, FaSave } from "react-icons/fa";
+import { FaSave } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../../api";
-import {
-  editorCardClassName,
-  editorFieldClassName,
-  editorGhostButtonClassName,
-  editorPrimaryButtonClassName,
-  editorSectionBodyClassName,
-  editorSectionButtonClassName,
-  editorSelectClassName,
-} from "../MobileEditorUi";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
 
 const authHeaders = () => {
   const token = getAuthToken();
@@ -81,78 +72,156 @@ export default function GeminiProviderSettings() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-0 pb-8">
-      <div className="space-y-5">
-        <div className={editorCardClassName}>
-          <div className="flex flex-col gap-3 border-b border-slate-200 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-            <Link to="/settings/gemini" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 transition hover:text-slate-900">
-              <FaArrowLeft className="text-xs" />
-              Back to generations
-            </Link>
-            <span className={`inline-flex items-center border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] ${configured ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}>
-              {configured ? "Connected" : "Not connected"}
-            </span>
-          </div>
-
-          <div className="px-3 py-4 sm:px-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-              Provider setup
-            </p>
-            <h1 className="mt-1 text-3xl font-black tracking-[-0.05em] text-slate-950">
-              Gemini provider
-            </h1>
-          </div>
-        </div>
-
+    <section className="admin-gemini-page admin-gemini-provider">
+      <div className="admin-gemini-layout">
         {loading ? (
-          <div className={editorCardClassName}>
-            <div className="px-4 py-6 text-sm font-medium text-slate-600">Loading provider configuration...</div>
-          </div>
-        ) : (
-          <form onSubmit={saveSettings} className="space-y-5">
-            <div className={editorCardClassName}>
-              <button type="button" className={editorSectionButtonClassName}>
-                <span className="text-sm font-semibold text-slate-900">Connection settings</span>
-              </button>
-              <div className={`${editorSectionBodyClassName} grid gap-4 xl:grid-cols-2`}>
-                <label className="block xl:col-span-2">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">API key</span>
-                  <input
-                    type="password"
-                    value={apiKey}
-                    onChange={(event) => setApiKey(event.target.value)}
-                    placeholder={preview}
-                    className={editorFieldClassName}
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">Active model</span>
-                  <select value={model} onChange={(event) => setModel(event.target.value)} className={editorSelectClassName}>
-                    <option value="gemini-3.6-flash">gemini-3.6-flash</option>
-                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                    <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-                  </select>
-                </label>
-
-                <div className="border border-slate-200 bg-slate-50 px-3 py-3">
-                  <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-                    <FaKey className="text-xs" />
-                    Key preview
-                  </div>
-                  <p className="mt-2 text-sm font-medium text-slate-700">{preview}</p>
-                </div>
+          <>
+            <header className="admin-gemini-header">
+              <div className="admin-gemini-title-copy">
+                <h1>Gemini provider configuration</h1>
+                <p className="admin-gemini-description">
+                  Manage the provider connection, model defaults and request parameters.
+                </p>
               </div>
-            </div>
+            </header>
+            <AdminWorkspaceTabs group="gemini" />
+            <div className="admin-gemini-loading">Loading provider configuration...</div>
+          </>
+        ) : (
+          <form onSubmit={saveSettings} className="admin-gemini-provider__form">
+            <header className="admin-gemini-header">
+              <div className="admin-gemini-header__inner">
+                <div className="admin-gemini-title-copy">
+                  <h1>Gemini provider configuration</h1>
+                  <p className="admin-gemini-description">
+                    Manage the provider connection, model defaults and request parameters.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="admin-gemini-button admin-gemini-button--primary"
+                >
+                  <FaSave aria-hidden="true" />
+                  {saving ? "Saving..." : "Save configuration"}
+                </button>
+              </div>
+            </header>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-              <button type="button" className={editorGhostButtonClassName}>
-                Test connection
-              </button>
-              <button type="submit" disabled={saving} className={editorPrimaryButtonClassName}>
-                <FaSave className="text-sm" />
-                {saving ? "Saving..." : "Save configuration"}
-              </button>
+            <AdminWorkspaceTabs group="gemini" />
+
+            <div className="admin-gemini-provider__settings-layout">
+              <nav className="admin-gemini-provider__section-nav" aria-label="Gemini settings">
+                <a className="is-active" href="#provider-connection">Provider</a>
+                <a href="#model-settings">Models</a>
+                <a href="#request-defaults">Limits</a>
+                <a href="#security">Security</a>
+              </nav>
+
+              <div className="admin-gemini-provider__sections">
+                <section
+                  className="admin-gemini-provider__card"
+                  id="provider-connection"
+                  aria-labelledby="provider-connection-title"
+                >
+                  <div className="admin-gemini-provider__section-heading">
+                    <h2
+                      className="admin-gemini-provider__section-title"
+                      id="provider-connection-title"
+                    >
+                      Provider connection
+                    </h2>
+                    <p>Manage these settings.</p>
+                  </div>
+                  <div className="admin-gemini-provider__fields">
+                    <label className="admin-gemini-field">
+                      <span>Provider</span>
+                      <input
+                        className="admin-gemini-input"
+                        value="Google Gemini"
+                        readOnly
+                      />
+                    </label>
+
+                    <label
+                      className="admin-gemini-field"
+                      id="model-settings"
+                    >
+                      <span>Default model</span>
+                      <select
+                        value={model}
+                        onChange={(event) => setModel(event.target.value)}
+                        className="admin-gemini-input"
+                      >
+                        <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+                        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                        <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                      </select>
+                    </label>
+
+                    <label
+                      className="admin-gemini-field"
+                      id="security"
+                    >
+                      <span>API key</span>
+                      <input
+                        type="password"
+                        value={apiKey}
+                        onChange={(event) => setApiKey(event.target.value)}
+                        placeholder={configured ? preview : "Enter Gemini API key"}
+                        className="admin-gemini-input"
+                        autoComplete="new-password"
+                      />
+                    </label>
+
+                    <div className="admin-gemini-field">
+                      <span>Connection status</span>
+                      <span
+                        className={`admin-gemini-connection-status ${
+                          configured ? "is-connected" : "is-disconnected"
+                        }`}
+                      >
+                        <span className="admin-gemini-connection-status__dot" />
+                        {configured ? "Connected" : "Not connected"}
+                      </span>
+                    </div>
+                  </div>
+                </section>
+
+                <section
+                  className="admin-gemini-provider__card"
+                  id="request-defaults"
+                  aria-labelledby="request-defaults-title"
+                >
+                  <div className="admin-gemini-provider__section-heading">
+                    <h2
+                      className="admin-gemini-provider__section-title"
+                      id="request-defaults-title"
+                    >
+                      Request defaults
+                    </h2>
+                    <p>Manage these settings.</p>
+                  </div>
+                  <div className="admin-gemini-provider__fields admin-gemini-provider__defaults">
+                    <div className="admin-gemini-field">
+                      <span>Temperature</span>
+                      <output className="admin-gemini-input" aria-label="Temperature, fixed service default">0.2</output>
+                    </div>
+                    <div className="admin-gemini-field">
+                      <span>Max output tokens</span>
+                      <output className="admin-gemini-input" aria-label="Maximum output tokens, provider default">Provider default</output>
+                    </div>
+                    <div className="admin-gemini-field">
+                      <span>Timeout</span>
+                      <output className="admin-gemini-input" aria-label="Request timeout">55 seconds</output>
+                    </div>
+                    <div className="admin-gemini-field">
+                      <span>Retry policy</span>
+                      <output className="admin-gemini-input" aria-label="Retry policy">No automatic retries</output>
+                    </div>
+                  </div>
+                </section>
+              </div>
             </div>
           </form>
         )}

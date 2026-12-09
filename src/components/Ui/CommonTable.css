@@ -1,0 +1,103 @@
+.hooks-common-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--mx-text-secondary);
+  font-family: inherit;
+  font-size: var(--admin-type-table-body, 11px);
+  text-align: left;
+}
+
+.hooks-common-table thead th {
+  height: var(--mx-table-header-height);
+  border-bottom: 1px solid var(--mx-border);
+  padding: 0 14px;
+  background: var(--mx-surface-subtle);
+  color: var(--mx-text-muted);
+  font-size: var(--admin-type-table-heading, 9px);
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hooks-common-table tbody td {
+  height: var(--mx-table-row-height);
+  border-bottom: 1px solid var(--mx-border-subtle);
+  padding: var(--mx-table-cell-padding);
+  background: var(--mx-surface);
+  vertical-align: middle;
+}
+
+.hooks-common-table tbody td img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 48px;
+  max-height: 40px;
+  object-fit: contain;
+}
+
+.hooks-common-table tbody tr:last-child td { border-bottom: 0; }
+.hooks-common-table tbody tr:hover td { background: var(--mx-surface-hover); }
+.hooks-common-table tbody td input[type="checkbox"] { width: 15px; height: 15px; accent-color: #2563eb; }
+.hooks-common-table td button {
+  min-height: 25px;
+  border: 1px solid var(--mx-border);
+  border-radius: var(--mx-small-radius);
+  padding: 3px 7px;
+  background: var(--mx-surface);
+  color: var(--mx-text-secondary);
+  font: inherit;
+  font-size: var(--admin-type-caption, 10px);
+  cursor: pointer;
+}
+.hooks-common-table td button:hover { border-color: #bfdbfe; color: var(--mx-primary-hover); }
+.hooks-common-table td button:disabled { cursor: not-allowed; opacity: .55; }
+.hooks-common-table tbody td[colspan] { text-align: center; }
+
+.hooks-common-table.hooks-table-compact tbody td { height: 50px; min-height: 0; padding: 8px 10px; }
+.hooks-common-table .hooks-table-product { display: flex; min-width: 0; align-items: center; gap: 9px; }
+.hooks-common-table .hooks-table-product-thumbnail { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; overflow: hidden; border: 1px solid var(--mx-border); border-radius: 7px; background: var(--mx-primary-soft); color: var(--mx-primary); object-fit: cover; }
+.hooks-common-table img.hooks-table-product-thumbnail { display: block; }
+.hooks-common-table div.hooks-table-product-thumbnail-placeholder { display: grid; object-fit: contain; }
+.hooks-common-table .hooks-table-product-copy { display: grid; min-width: 0; gap: 3px; }
+.hooks-common-table .hooks-table-product-name { overflow: hidden; margin: 0; color: var(--mx-text); font-size: var(--admin-type-table-body, 11px); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.hooks-common-table .hooks-table-product-meta { margin: 0; color: var(--mx-text-subtle); font-size: var(--admin-type-caption, 10px); }
+.hooks-common-table .hooks-table-brand-wrap { display: flex; align-items: center; gap: 6px; }
+.hooks-common-table .hooks-table-brand-logo { max-width: 28px; max-height: 20px; object-fit: contain; }
+.hooks-common-table .hooks-table-brand { color: var(--mx-primary); font-size: var(--admin-type-table-body, 11px); font-weight: 650; }
+.hooks-common-table .hooks-table-price { color: var(--mx-text); font-size: var(--admin-type-table-body, 11px); white-space: nowrap; }
+.hooks-common-table .hooks-table-note { display: block; max-width: 150px; overflow: hidden; margin-top: 4px; color: var(--mx-text-subtle); font-size: var(--admin-type-caption, 10px); text-overflow: ellipsis; white-space: nowrap; }
+.hooks-common-table .hooks-table-badge { display: inline-flex; min-height: 21px; align-items: center; border-radius: 999px; padding: 0 8px; font-size: var(--admin-type-table-body, 11px); font-weight: 650; white-space: nowrap; }
+.hooks-common-table .hooks-table-badge-blue { background: var(--mx-info-bg); color: var(--mx-info); }
+.hooks-common-table .hooks-table-badge-green { background: var(--mx-success-bg); color: var(--mx-success); }
+.hooks-common-table .hooks-table-badge-purple { background: var(--mx-purple-bg); color: var(--mx-purple); }
+.hooks-common-table .hooks-table-ai-status { display: inline-flex; min-height: 21px; align-items: center; border-radius: 999px; padding: 0 8px; font-size: var(--admin-type-caption, 10px); font-weight: 650; white-space: nowrap; }
+.hooks-common-table .hooks-table-ai-status--generated { background: var(--mx-success-bg); color: var(--mx-success); }
+.hooks-common-table .hooks-table-ai-status--pending { background: var(--mx-warning-bg); color: var(--mx-warning); }
+.hooks-common-table .hooks-table-ai-status--waiting { background: var(--mx-info-bg); color: var(--mx-info); }
+.hooks-common-table .hooks-table-ai-status--failed { background: var(--mx-danger-bg); color: var(--mx-danger); }
+.hooks-common-table .hooks-table-ai-status--neutral { background: var(--mx-surface-subtle); color: var(--mx-text-muted); }
+.hooks-common-table .hooks-table-status { display: inline-flex; min-height: 22px; align-items: center; border: 0; border-radius: 999px; padding: 3px 8px; background: #f1f4f8; color: #5f6b7d; cursor: pointer; font: inherit; font-size: var(--admin-type-table-body, 11px); font-weight: 650; white-space: nowrap; }
+.hooks-common-table .hooks-table-status-published,
+.hooks-common-table .hooks-table-status-launched { background: var(--mx-success-bg); color: var(--mx-success); }
+.hooks-common-table .hooks-table-status-upcoming { background: var(--mx-purple-bg); color: var(--mx-purple); }
+.hooks-common-table .hooks-table-status-draft { background: var(--mx-surface-subtle); color: var(--mx-text-muted); }
+.hooks-common-table .hooks-table-status-published:hover,
+.hooks-common-table .hooks-table-status-launched:hover { background: #e9fbf1; color: #078342; }
+.hooks-common-table .hooks-table-status-upcoming:hover { background: var(--mx-purple-bg); color: var(--mx-purple); }
+.hooks-common-table .hooks-table-status-draft:hover { background: var(--mx-surface-subtle); color: var(--mx-text-muted); }
+.hooks-common-table .hooks-table-status-stack { display: grid; min-width: 0; justify-items: start; gap: 2px; }
+.hooks-common-table .hooks-table-actions { display: flex; align-items: center; gap: 5px; }
+.hooks-common-table .hooks-table-actions button { display: grid; width: 26px; min-width: 26px; height: 26px; place-items: center; padding: 0; }
+.hooks-common-table .hooks-table-actions .hooks-table-action-link { display: grid; width: 26px; min-width: 26px; height: 26px; place-items: center; border: 1px solid #dbe4f0; border-radius: 6px; background: #fff; color: #64748b; text-decoration: none; }
+.hooks-common-table .hooks-table-actions .hooks-table-action-link:hover { border-color: #bfdbfe; background: #f8fbff; color: #1d4ed8; }
+.hooks-common-table .hooks-table-actions button.hooks-table-action-danger { border-color: #fee2e2; background: #fffafa; color: #ef4444; }
+.hooks-common-table .hooks-table-actions button.hooks-table-action-danger:hover { border-color: #fecaca; color: #dc2626; }
+.hooks-common-table .hooks-table-empty { padding: 24px 12px; color: #8290a8; font-size: var(--admin-type-body, 12px); text-align: center; }
+
+@media (max-width: 760px) {
+  .hooks-common-table thead th { height: 35px; padding: 0 9px; font-size: var(--admin-type-table-heading, 9px); }
+  .hooks-common-table tbody td { padding: 8px 9px; }
+}

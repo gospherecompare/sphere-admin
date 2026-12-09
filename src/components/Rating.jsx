@@ -287,7 +287,7 @@ const AdminRatingManagement = () => {
     };
 
     return (
-      <div className="flex items-center">
+      <div >
         {[1, 2, 3, 4, 5].map((star) => (
           <button
             key={star}
@@ -295,13 +295,7 @@ const AdminRatingManagement = () => {
             onClick={editable ? () => onChange(star) : undefined}
             onMouseEnter={editable ? () => setHoverRating(star) : undefined}
             onMouseLeave={editable ? () => setHoverRating(0) : undefined}
-            className={`${sizes[size]} ${
-              star <= (hoverRating || rating)
-                ? "text-yellow-400"
-                : "text-gray-300"
-            } transition-colors duration-200 ${
-              editable ? "cursor-pointer hover:scale-110" : ""
-            }`}
+
             disabled={!editable}
           >
             <FaStar />
@@ -314,14 +308,14 @@ const AdminRatingManagement = () => {
   // Rating Category Component
   const RatingCategory = ({ label, value, editable = false, onChange }) => {
     return (
-      <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+      <div >
         <div>
-          <h4 className="font-medium text-gray-700">{label}</h4>
-          <p className="text-sm text-gray-500">Rate from 0 to 5</p>
+          <h4 >{label}</h4>
+          <p >Rate from 0 to 5</p>
         </div>
-        <div className="flex items-center space-x-4">
+        <div >
           <StarRating rating={value} editable={editable} onChange={onChange} />
-          <span className="text-lg font-bold text-gray-800 min-w-[40px] text-right">
+          <span >
             {value.toFixed(1)}
           </span>
         </div>
@@ -346,34 +340,32 @@ const AdminRatingManagement = () => {
     };
 
     const icon = {
-      success: <FaCheck className="text-green-500 text-xl" />,
-      error: <FaExclamationTriangle className="text-red-500 text-xl" />,
-      warning: <FaExclamationTriangle className="text-yellow-500 text-xl" />,
-      info: <FaExclamationTriangle className="text-blue-500 text-xl" />,
+      success: <FaCheck  />,
+      error: <FaExclamationTriangle  />,
+      warning: <FaExclamationTriangle  />,
+      info: <FaExclamationTriangle  />,
     };
 
     return (
       <div
-        className={`fixed right-4 z-50 max-w-sm w-full bg-white rounded-lg shadow-lg border ${
-          bgColor[toast.type]
-        } overflow-hidden animate-slideIn mb-2`}
+
       >
-        <div className="flex p-4">
-          <div className="flex-shrink-0">{icon[toast.type]}</div>
-          <div className="ml-3 flex-1">
-            <div className="flex justify-between items-start">
-              <p className="text-sm font-medium text-gray-900">{toast.title}</p>
+        <div >
+          <div >{icon[toast.type]}</div>
+          <div >
+            <div >
+              <p >{toast.title}</p>
               <button
                 onClick={() => removeToast(toast.id)}
-                className="ml-4 flex-shrink-0 text-gray-400 hover:text-gray-600"
+
               >
-                <FaTimes className="text-sm" />
+                <FaTimes  />
               </button>
             </div>
-            <p className="mt-1 text-sm text-gray-500">{toast.message}</p>
+            <p >{toast.message}</p>
           </div>
         </div>
-        <div className={`h-1 ${iconColor[toast.type]} animate-progress`} />
+        <div  />
       </div>
     );
   };
@@ -381,7 +373,7 @@ const AdminRatingManagement = () => {
   // Toast Container
   const ToastContainer = () => {
     return (
-      <div className="fixed top-4 right-4 z-50 space-y-2">
+      <div >
         {toasts.map((toast) => (
           <Toast key={toast.id} toast={toast} />
         ))}
@@ -410,54 +402,48 @@ const AdminRatingManagement = () => {
     ];
 
     return (
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <div className="flex items-center justify-between mb-6">
+      <div >
+        <div >
           <div>
-            <h3 className="text-lg font-bold text-gray-900">
+            <h3 >
               Rating Statistics
             </h3>
-            <p className="text-sm text-gray-500">
+            <p >
               Average ratings for {selectedSmartphone?.name}
             </p>
           </div>
-          <div className="text-center">
-            <div className="text-4xl font-bold text-gray-900">
+          <div >
+            <div >
               {Number.isFinite(Number(averageRating?.averageRating))
                 ? Number(averageRating.averageRating).toFixed(1)
                 : "N/A"}
             </div>
-            <div className="flex items-center justify-center mt-1">
+            <div >
               <StarRating rating={Number(averageRating?.averageRating) || 0} />
             </div>
-            <p className="text-sm text-gray-500 mt-1">
+            <p >
               {averageRating.totalRatings || 0} total ratings
             </p>
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div >
           {categories.map((category) => (
-            <div key={category.label} className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="font-medium text-gray-700">
+            <div key={category.label} >
+              <div >
+                <span >
                   {category.label}
                 </span>
-                <span className="font-bold text-gray-900">
+                <span >
                   {Number.isFinite(Number(category.value))
                     ? Number(category.value).toFixed(1)
                     : "0.0"}
                 </span>
               </div>
-              <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+              <div >
                 <div
-                  className={`h-full ${category.color} transition-all duration-500`}
-                  style={{
-                    width: `${
-                      Number.isFinite(Number(category.value))
-                        ? (Number(category.value) / 5) * 100
-                        : 0
-                    }%`,
-                  }}
+
+
                 />
               </div>
             </div>
@@ -468,63 +454,55 @@ const AdminRatingManagement = () => {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div >
       <ToastContainer />
 
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
+      <div >
+        <div >
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">
+            <h1 >
               Rating Management
             </h1>
-            <p className="text-gray-600 mt-1">
+            <p >
               Manage user ratings for smartphones
             </p>
           </div>
           <button
             onClick={fetchSmartphones}
-            className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
+
             disabled={loading}
           >
-            <FaSync className={`${loading ? "animate-spin" : ""}`} />
+            <FaSync  />
             <span>Refresh</span>
           </button>
         </div>
 
         {/* Search and Filter */}
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+        <div >
+          <div >
+            <div >
+              <div >
+                <FaSearch  />
                 <input
                   type="text"
                   placeholder="Search smartphones by name, brand, or model..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+
                 />
               </div>
             </div>
-            <div className="flex items-center space-x-2">
+            <div >
               <button
                 onClick={() => setViewMode("list")}
-                className={`px-4 py-2 rounded-lg ${
-                  viewMode === "list"
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
+
               >
                 List View
               </button>
               <button
                 onClick={() => setViewMode("details")}
-                className={`px-4 py-2 rounded-lg ${
-                  viewMode === "details"
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
+
               >
                 Details View
               </button>
@@ -533,30 +511,30 @@ const AdminRatingManagement = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div >
         {/* Left Column: Smartphones List */}
-        <div className="lg:col-span-1">
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div className="p-4 border-b border-gray-200">
-              <h2 className="text-lg font-bold text-gray-900">Smartphones</h2>
-              <p className="text-sm text-gray-500">
+        <div >
+          <div >
+            <div >
+              <h2 >Smartphones</h2>
+              <p >
                 Select a smartphone to manage ratings
               </p>
             </div>
 
-            <div className="overflow-y-auto max-h-[600px]">
+            <div >
               {loading ? (
-                <div className="p-8 text-center">
-                  <FaSpinner className="animate-spin text-3xl text-blue-500 mx-auto mb-3" />
-                  <p className="text-gray-500">Loading smartphones...</p>
+                <div >
+                  <FaSpinner  />
+                  <p >Loading smartphones...</p>
                 </div>
               ) : sortedSmartphones.length === 0 ? (
-                <div className="p-8 text-center">
-                  <FaExclamationTriangle className="text-3xl text-gray-400 mx-auto mb-3" />
-                  <p className="text-gray-500">No smartphones found</p>
+                <div >
+                  <FaExclamationTriangle  />
+                  <p >No smartphones found</p>
                 </div>
               ) : (
-                <div className="divide-y divide-gray-200">
+                <div >
                   {sortedSmartphones.map((phone) => (
                     <div
                       key={phone.id}
@@ -564,26 +542,22 @@ const AdminRatingManagement = () => {
                         setSelectedSmartphone(phone);
                         setEditMode(false);
                       }}
-                      className={`p-4 cursor-pointer transition-colors hover:bg-gray-50 ${
-                        selectedSmartphone?.id === phone.id
-                          ? "bg-blue-50 border-l-4 border-blue-500"
-                          : ""
-                      }`}
+
                     >
-                      <div className="flex items-center justify-between">
+                      <div >
                         <div>
-                          <h3 className="font-bold text-gray-900">
+                          <h3 >
                             {phone.name}
                           </h3>
-                          <p className="text-sm text-gray-500">
+                          <p >
                             {phone.brand} • {phone.model}
                           </p>
                         </div>
-                        <div className="flex items-center space-x-2">
-                          <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-sm">
+                        <div >
+                          <span >
                             {phone.category}
                           </span>
-                          <FaEye className="text-gray-400" />
+                          <FaEye  />
                         </div>
                       </div>
                     </div>
@@ -595,31 +569,31 @@ const AdminRatingManagement = () => {
         </div>
 
         {/* Right Column: Rating Management */}
-        <div className="lg:col-span-2">
+        <div >
           {selectedSmartphone ? (
-            <div className="space-y-6">
+            <div >
               {/* Selected Smartphone Header */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                <div className="flex items-center justify-between mb-4">
+              <div >
+                <div >
                   <div>
-                    <h2 className="text-xl font-bold text-gray-900">
+                    <h2 >
                       {selectedSmartphone.name}
                     </h2>
-                    <p className="text-gray-500">
+                    <p >
                       {selectedSmartphone.brand} {selectedSmartphone.model}
                     </p>
                   </div>
-                  <div className="flex items-center space-x-2">
+                  <div >
                     <button
                       onClick={() => setEditMode(!editMode)}
-                      className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
+
                     >
                       <FaEdit />
                       <span>{editMode ? "Cancel Edit" : "Edit Rating"}</span>
                     </button>
                     <button
                       onClick={() => setShowDeleteConfirm(true)}
-                      className="flex items-center space-x-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors"
+
                     >
                       <FaTrash />
                       <span>Delete All</span>
@@ -633,8 +607,8 @@ const AdminRatingManagement = () => {
 
               {/* Edit/Add Rating Form */}
               {editMode && (
-                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                  <h3 className="text-lg font-bold text-gray-900 mb-4">
+                <div >
+                  <h3 >
                     {ratings.length > 0 ? "Update Rating" : "Add New Rating"}
                   </h3>
 
@@ -645,7 +619,7 @@ const AdminRatingManagement = () => {
                         : handleSubmitNewRating
                     }
                   >
-                    <div className="space-y-4 mb-6">
+                    <div >
                       <RatingCategory
                         label="Display Quality"
                         value={editForm.display}
@@ -692,9 +666,9 @@ const AdminRatingManagement = () => {
                       />
                     </div>
 
-                    <div className="flex items-center justify-between">
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-gray-900">
+                    <div >
+                      <div >
+                        <div >
                           {(
                             (editForm.display +
                               editForm.performance +
@@ -704,24 +678,24 @@ const AdminRatingManagement = () => {
                             5
                           ).toFixed(1)}
                         </div>
-                        <p className="text-sm text-gray-500">Overall Rating</p>
+                        <p >Overall Rating</p>
                       </div>
 
-                      <div className="flex space-x-3">
+                      <div >
                         <button
                           type="button"
                           onClick={() => setEditMode(false)}
-                          className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
                           disabled={loading}
-                          className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50"
+
                         >
                           {loading ? (
-                            <FaSpinner className="animate-spin" />
+                            <FaSpinner  />
                           ) : ratings.length > 0 ? (
                             "Update Rating"
                           ) : (
@@ -736,37 +710,37 @@ const AdminRatingManagement = () => {
 
               {/* Individual Ratings List (if we had endpoint for all ratings) */}
               {viewMode === "list" && ratings.length > 0 && (
-                <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-                  <div className="p-4 border-b border-gray-200">
-                    <h3 className="text-lg font-bold text-gray-900">
+                <div >
+                  <div >
+                    <h3 >
                       All Ratings
                     </h3>
-                    <p className="text-sm text-gray-500">
+                    <p >
                       Individual user ratings
                     </p>
                   </div>
 
-                  <div className="divide-y divide-gray-200">
+                  <div >
                     {ratings.map((rating, index) => (
-                      <div key={index} className="p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center space-x-3">
-                            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                              <span className="font-bold text-blue-600">U</span>
+                      <div key={index} >
+                        <div >
+                          <div >
+                            <div >
+                              <span >U</span>
                             </div>
                             <div>
-                              <p className="font-medium text-gray-900">
+                              <p >
                                 User Rating
                               </p>
-                              <p className="text-sm text-gray-500">
+                              <p >
                                 {new Date(
                                   rating.created_at,
                                 ).toLocaleDateString()}
                               </p>
                             </div>
                           </div>
-                          <div className="text-center">
-                            <div className="text-2xl font-bold text-gray-900">
+                          <div >
+                            <div >
                               {Number.isFinite(Number(rating?.overall_rating))
                                 ? Number(rating.overall_rating).toFixed(1)
                                 : "N/A"}
@@ -778,7 +752,7 @@ const AdminRatingManagement = () => {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mt-3">
+                        <div >
                           {[
                             { label: "Display", value: rating.display },
                             { label: "Performance", value: rating.performance },
@@ -788,12 +762,12 @@ const AdminRatingManagement = () => {
                           ].map((cat) => (
                             <div
                               key={cat.label}
-                              className="text-center p-2 bg-gray-50 rounded"
+
                             >
-                              <p className="text-xs text-gray-500">
+                              <p >
                                 {cat.label}
                               </p>
-                              <p className="font-bold text-gray-900">
+                              <p >
                                 {Number.isFinite(Number(cat.value))
                                   ? Number(cat.value).toFixed(1)
                                   : "N/A"}
@@ -808,12 +782,12 @@ const AdminRatingManagement = () => {
               )}
             </div>
           ) : (
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
-              <FaStar className="text-4xl text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-bold text-gray-900 mb-2">
+            <div >
+              <FaStar  />
+              <h3 >
                 Select a Smartphone
               </h3>
-              <p className="text-gray-500">
+              <p >
                 Choose a smartphone from the list to view and manage its ratings
               </p>
             </div>
@@ -823,35 +797,35 @@ const AdminRatingManagement = () => {
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg w-full max-w-md">
-            <div className="p-6">
-              <div className="flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mx-auto mb-4">
-                <FaExclamationTriangle className="text-red-600 text-xl" />
+        <div >
+          <div >
+            <div >
+              <div >
+                <FaExclamationTriangle  />
               </div>
-              <h3 className="text-xl font-bold text-center mb-2">
+              <h3 >
                 Delete All Ratings
               </h3>
-              <p className="text-gray-600 text-center mb-6">
+              <p >
                 Are you sure you want to delete all ratings for{" "}
-                <span className="font-bold">{selectedSmartphone?.name}</span>?
+                <span >{selectedSmartphone?.name}</span>?
                 This action cannot be undone.
               </p>
 
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-3">
+              <div >
                 <button
                   onClick={() => setShowDeleteConfirm(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleDeleteAllRatings}
                   disabled={loading}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:opacity-50"
+
                 >
                   {loading ? (
-                    <FaSpinner className="animate-spin" />
+                    <FaSpinner  />
                   ) : (
                     "Delete All Ratings"
                   )}

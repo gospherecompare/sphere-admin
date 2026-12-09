@@ -1,3 +1,4 @@
+import CommonTable from "../Ui/CommonTable";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -6,6 +7,7 @@ import {
   FaChartLine,
   FaCheck,
   FaChevronDown,
+  FaDownload,
   FaEdit,
   FaEllipsisH,
   FaEye,
@@ -20,12 +22,14 @@ import {
   FaTimes,
 } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../../api";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
+import "./TrendingManager.css";
 
 const HEADER_COPY = {
   manager: {
-    title: "Trending Manager",
+    title: "Trending management",
     subtitle:
-      "Boost the right products. Control trending rankings, badges and visibility across the platform.",
+      "Curate and review trending product sections displayed across MobileX.",
   },
   rules: {
     title: "Trending Rules",
@@ -52,6 +56,11 @@ const STATUS_STYLES = {
 };
 
 const TRENDING_ROW_LIMIT = 200;
+const TRENDING_VIEW_TABS = [
+  { value: "trending", label: "Trending now" },
+  { value: "views", label: "Most viewed" },
+  { value: "comparisons", label: "Popular comparisons" },
+];
 const CUSTOM_BADGE_VALUE = "__custom_badge__";
 const MANUAL_BADGE_OPTIONS = [
   "Editor Pick",
@@ -84,6 +93,9 @@ const formatCompactNumber = (value) => {
   if (number >= 1000) return `${(number / 1000).toFixed(1)}K`;
   return String(Math.round(number));
 };
+
+const formatNumber = (value) =>
+  new Intl.NumberFormat("en-IN").format(Math.round(toFiniteNumber(value, 0)));
 
 const formatScore = (value) => {
   const number = toFiniteNumber(value, 0);
@@ -190,30 +202,31 @@ const normalizeTrendingRow = (row, index) => {
   };
 };
 
-const SelectField = ({ value, onChange, children, className = "" }) => (
+const SelectField = ({ value, onChange, children, className = "", ...props }) => (
   <select
+    {...props}
+    className={`trending-select ${className}`.trim()}
     value={value}
     onChange={onChange}
-    className={`${FIELD_CLASS} ${className}`}
   >
     {children}
   </select>
 );
 
 const SummaryCard = ({ icon, iconClassName, label, value, delta }) => (
-  <article className="bg-white px-4 py-4 lg:px-5">
-    <div className="flex items-start justify-between gap-4">
+  <article className="trending-summary-card">
+    <div className="trending-summary-card-content">
       <div>
-        <p className="text-sm font-semibold text-slate-500">{label}</p>
-        <p className="mt-2 text-[1.8rem] font-bold leading-none tracking-tight text-slate-950">
+        <p className="trending-summary-label">{label}</p>
+        <p className="trending-summary-value">
           {value}
         </p>
-        <p className="mt-3 flex items-center gap-1 text-xs font-medium text-slate-500">
-          <FaArrowUp className="text-[10px] text-emerald-500" />
+        <p className="trending-summary-delta">
+          <FaArrowUp aria-hidden="true" />
           <span>{delta}</span>
         </p>
       </div>
-      <div className={`flex h-10 w-10 shrink-0 items-center justify-center ${iconClassName}`}>
+      <div className={`trending-summary-icon ${iconClassName || ""}`}>
         {React.createElement(icon, { className: "text-lg" })}
       </div>
     </div>
@@ -238,7 +251,7 @@ const BadgeDropdown = ({ value, onSelect, open, onToggle, onClose }) => {
     options.find((option) => option.value === value) || options[0];
 
   return (
-    <div className="relative mt-1">
+    <div >
       <button
         type="button"
         onClick={onToggle}
@@ -247,31 +260,27 @@ const BadgeDropdown = ({ value, onSelect, open, onToggle, onClose }) => {
             onClose();
           }
         }}
-        className={`flex h-12 w-full items-center justify-between border bg-white px-4 text-left text-sm transition ${
-          open
-            ? "border-[#2563EB] bg-gradient-to-r from-white via-[#F3F7FF] to-[#EEF6FF] ring-4 ring-[#2563EB]/10"
-            : "border-slate-200 hover:border-[#93C5FD] hover:bg-gradient-to-r hover:from-white hover:to-[#F8FBFF]"
-        }`}
+
       >
         <span>
-          <span className="block font-semibold text-slate-800">
+          <span >
             {selected.label}
           </span>
-          <span className="block text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400">
+          <span >
             {selected.meta}
           </span>
         </span>
         <FaChevronDown
-          className={`text-xs text-slate-500 transition ${open ? "rotate-180" : ""}`}
+
         />
       </button>
 
       {open ? (
         <div
           tabIndex={-1}
-          className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 border border-slate-200 bg-white p-1 shadow-[0_22px_55px_rgba(15,23,42,0.18)]"
+
         >
-          <div className="max-h-72 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] [scrollbar-color:#CBD5E1_transparent]">
+          <div >
             {options.map((option) => {
               const active = option.value === value;
               return (
@@ -280,23 +289,17 @@ const BadgeDropdown = ({ value, onSelect, open, onToggle, onClose }) => {
                   type="button"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => onSelect(option.value)}
-                  className={`flex w-full items-center justify-between px-3.5 py-3 text-left text-sm transition ${
-                    active
-                      ? "bg-gradient-to-r from-[#EAF2FF] via-[#EEF4FF] to-[#F4FAFF] text-[#0B66F6]"
-                      : "text-slate-700 hover:bg-gradient-to-r hover:from-white hover:via-[#F8FBFF] hover:to-[#EEF6FF]"
-                  }`}
+
                 >
                   <span>
-                    <span className="block font-semibold">{option.label}</span>
+                    <span >{option.label}</span>
                     <span
-                      className={`block text-[11px] font-medium uppercase tracking-[0.14em] ${
-                        active ? "text-[#0B66F6]/70" : "text-slate-400"
-                      }`}
+
                     >
                       {option.meta}
                     </span>
                   </span>
-                  {active ? <FaCheck className="text-xs" /> : null}
+                  {active ? <FaCheck  /> : null}
                 </button>
               );
             })}
@@ -312,13 +315,15 @@ const TrendingManager = () => {
   const section = searchParams.get("section") || "manager";
   const headerCopy = HEADER_COPY[section] || HEADER_COPY.manager;
 
-  const [activeTab, setActiveTab] = useState("all");
+  const [viewMode, setViewMode] = useState("trending");
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [brandFilter, setBrandFilter] = useState("all");
   const [deviceFilter, setDeviceFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [periodFilter, setPeriodFilter] = useState("7d");
+  const [rowsPerPage, setRowsPerPage] = useState(5);
+  const [currentPage, setCurrentPage] = useState(1);
   const [apiRows, setApiRows] = useState([]);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [refreshStatus, setRefreshStatus] = useState(null);
@@ -491,32 +496,22 @@ const TrendingManager = () => {
 
   useEffect(() => {
     if (section === "rules") {
-      setActiveTab("auto");
+      setStatusFilter("auto");
       return;
     }
 
     if (section === "history") {
-      setActiveTab("manual");
+      setStatusFilter("manual");
       return;
     }
 
-    setActiveTab("all");
+    setStatusFilter("all");
   }, [section]);
 
   const normalizedRows = useMemo(
     () => apiRows.map((row, index) => normalizeTrendingRow(row, index)),
     [apiRows],
   );
-
-  const tabItems = useMemo(() => {
-    const manualRows = normalizedRows.filter((row) => row.manualBoost).length;
-    const autoRows = normalizedRows.length - manualRows;
-    return [
-      { value: "all", label: "All Trending", count: normalizedRows.length },
-      { value: "manual", label: "Manual Boosts", count: manualRows },
-      { value: "auto", label: "Auto Ranked", count: autoRows },
-    ];
-  }, [normalizedRows]);
 
   const summaryCards = useMemo(() => {
     const totalViews = normalizedRows.reduce((sum, row) => sum + row.views7d, 0);
@@ -591,8 +586,6 @@ const TrendingManager = () => {
     const search = query.trim().toLowerCase();
 
     return normalizedRows.filter((row) => {
-      if (activeTab === "manual" && !row.manualBoost) return false;
-      if (activeTab === "auto" && row.manualBoost) return false;
       if (
         statusFilter !== "all" &&
         row.boostStatus.toLowerCase() !== statusFilter
@@ -609,9 +602,59 @@ const TrendingManager = () => {
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(search));
     });
-  }, [activeTab, brandFilter, categoryFilter, deviceFilter, normalizedRows, query, statusFilter]);
+  }, [brandFilter, categoryFilter, deviceFilter, normalizedRows, query, statusFilter]);
 
-  const visibleRows = useMemo(() => filteredRows.slice(0, rowsPerPage), [filteredRows, rowsPerPage]);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    brandFilter,
+    categoryFilter,
+    deviceFilter,
+    normalizedRows,
+    periodFilter,
+    query,
+    rowsPerPage,
+    statusFilter,
+    viewMode,
+  ]);
+
+  const sortedRows = useMemo(() => {
+    const rows = [...filteredRows];
+    if (viewMode === "views") {
+      rows.sort((left, right) => {
+        const leftValue = periodFilter === "all" ? left.viewsTotal : left.views7d;
+        const rightValue = periodFilter === "all" ? right.viewsTotal : right.views7d;
+        return rightValue - leftValue;
+      });
+    } else if (viewMode === "comparisons") {
+      rows.sort((left, right) => {
+        const leftValue =
+          periodFilter === "all" ? left.comparesTotal : left.compares7d;
+        const rightValue =
+          periodFilter === "all" ? right.comparesTotal : right.compares7d;
+        return rightValue - leftValue;
+      });
+    }
+
+    return rows.map((row, index) => ({ ...row, displayPosition: index + 1 }));
+  }, [filteredRows, periodFilter, viewMode]);
+
+  const pageCount = Math.max(1, Math.ceil(sortedRows.length / rowsPerPage));
+  const visibleRows = useMemo(
+    () =>
+      sortedRows.slice(
+        (currentPage - 1) * rowsPerPage,
+        currentPage * rowsPerPage,
+      ),
+    [currentPage, rowsPerPage, sortedRows],
+  );
+  const pageNumbers = useMemo(() => {
+    const firstPage = Math.max(1, Math.min(currentPage - 1, pageCount - 3));
+    return Array.from(
+      { length: Math.min(4, pageCount) },
+      (_, index) => firstPage + index,
+    );
+  }, [currentPage, pageCount]);
 
   const categoryBreakdown = useMemo(() => {
     const totals = normalizedRows.reduce((acc, row) => {
@@ -645,141 +688,114 @@ const TrendingManager = () => {
     }));
   }, [normalizedRows]);
 
+  const exportTrendingRows = () => {
+    const csvValue = (value) => {
+      const text = String(value ?? "");
+      const safeText = /^[\t\r=+\-@]/.test(text) ? `'${text}` : text;
+      return `"${safeText.replace(/"/g, '""')}"`;
+    };
+    const headers = [
+      "Product",
+      "Brand",
+      "Category",
+      `Views (${periodFilter === "all" ? "all time" : "7d"})`,
+      "Trending score",
+      "Position",
+      "Status",
+    ];
+    const rows = sortedRows.map((row) => [
+      row.name,
+      row.brand,
+      row.category,
+      periodFilter === "all" ? row.viewsTotal : row.views7d,
+      row.trendingScore,
+      row.displayPosition,
+      row.boostStatus,
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map(csvValue).join(","))
+      .join("\r\n");
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "trending-management.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
   return (
-    <div className="min-h-full bg-[#F5F7FF] p-2 sm:p-3">
-      <div className="mx-auto max-w-[1480px] space-y-4 sm:space-y-5">
-        <section className="space-y-4">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-            <div>
-              <h1 className="text-[2rem] font-bold tracking-tight text-slate-950 sm:text-[2.35rem]">
+    <div className="trending-manager-page">
+      <div className="admin-reference-screen trending-manager-content">
+        <header className="admin-reference-heading trending-manager-heading">
+          <div>
+            <h1>
                 {headerCopy.title}
-              </h1>
-              <p className="mt-2 max-w-[42rem] text-base text-slate-500">
+            </h1>
+            <p>
                 {headerCopy.subtitle}
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <button
-                type="button"
-                onClick={fetchTrendingRows}
-                disabled={loading}
-                className={`${SECONDARY_BUTTON_CLASS} w-full sm:w-auto`}
-              >
-                {loading ? (
-                  <FaSpinner className="animate-spin text-sm" />
-                ) : (
-                  <FaCalendarAlt className="text-sm" />
-                )}
-                Updated: {formatUpdatedAt(updatedAt)}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openBoostEditor()}
-                className={`${PRIMARY_BUTTON_CLASS} w-full sm:w-auto`}
-              >
-                <FaPlus className="text-sm" />
-                Add Trending Boost
-              </button>
-            </div>
+            </p>
           </div>
-        </section>
 
-        <section className="grid grid-cols-1 gap-px border border-slate-200 bg-slate-200 sm:grid-cols-2 xl:grid-cols-5">
-          {summaryCards.map((card) => (
-            <SummaryCard key={card.label} {...card} />
-          ))}
-        </section>
+            <div className="admin-reference-heading-actions trending-manager-heading-actions">
+              <button
+                type="button"
+                className="admin-action-button is-primary trending-add-button"
+                onClick={() => openBoostEditor()}
+              >
+                <FaPlus aria-hidden="true" />
+                Add trending item
+              </button>
+            </div>
+        </header>
+
+        <AdminWorkspaceTabs group="reports" />
 
         {error ? (
-          <div className="border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+          <div className="admin-reference-error trending-error" role="alert">
             {error}
           </div>
         ) : null}
 
-        <section className={`${SURFACE_CLASS} flex flex-col gap-3 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between`}>
-          <div>
-            <p className="text-sm font-semibold text-slate-900">
-              Automatic refresh · {refreshStatus?.schedule_timezone || "Asia/Kolkata"}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Daily at {(refreshStatus?.schedule_times || ["06:00", "14:00", "22:00"]).join(", ")}
-              {refreshStatus?.next_run_at
-                ? ` · next ${formatScheduleAt(refreshStatus.next_run_at)}`
-                : " · scheduler disabled"}
-            </p>
-          </div>
-          <div className="text-xs text-slate-600">
-            {refreshStatusError ? (
-              <span className="font-medium text-rose-600">{refreshStatusError}</span>
-            ) : (
-              <>
-                <span>
-                  Last successful refresh: {formatScheduleAt(refreshStatus?.last_success_at)}
-                </span>
-                {refreshStatus?.last_error ? (
-                  <span className="ml-2 font-medium text-rose-600">
-                    Error: {refreshStatus.last_error}
-                  </span>
-                ) : null}
-              </>
-            )}
-          </div>
-        </section>
-
-        <section className={`${SURFACE_CLASS} px-2 py-3 sm:px-3 lg:px-4`}>
-          <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-            {tabItems.map((tab) => (
+        <section className="trending-controls-card">
+          <div className="trending-manager-tabs" role="tablist" aria-label="Trending views">
+            {TRENDING_VIEW_TABS.map((tab) => (
               <button
                 key={tab.value}
                 type="button"
-                onClick={() => setActiveTab(tab.value)}
-                className={`px-3 py-2 text-sm font-semibold transition ${
-                  activeTab === tab.value
-                    ? "bg-[#EEF3FF] text-[#345CFF]"
-                    : "text-slate-700 hover:bg-slate-50"
-                }`}
+                className={`trending-manager-tab${viewMode === tab.value ? " is-active" : ""}`}
+                onClick={() => setViewMode(tab.value)}
+                role="tab"
+                aria-selected={viewMode === tab.value}
               >
-                {tab.label} ({tab.count})
+                {tab.label}
               </button>
             ))}
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-[1.35fr_repeat(4,minmax(0,0.82fr))]">
-            <div className="col-span-2 xl:col-span-1">
-              <label className="mb-2 hidden text-sm font-semibold text-slate-700 sm:block">
-                Search
-              </label>
-              <div className="relative">
-                <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search trending products..."
-                  className={`${FIELD_CLASS} pl-10`}
-                />
-              </div>
-            </div>
+          <div className="admin-reference-toolbar trending-filter-toolbar">
+            <label className="admin-reference-search trending-search">
+              <span className="sr-only">Search trending products</span>
+              <FaSearch aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search by name, model or SKU..."
+              />
+            </label>
 
-            <div>
-              <label className="mb-2 hidden text-sm font-semibold text-slate-700 sm:block">
-                Status
-              </label>
-              <SelectField value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                <option value="all">All Status</option>
-                <option value="manual">Manual</option>
-                <option value="auto">Auto</option>
-              </SelectField>
-            </div>
-
-            <div>
-              <label className="mb-2 hidden text-sm font-semibold text-slate-700 sm:block">
-                Category
-              </label>
-              <SelectField value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
-                <option value="all">All Categories</option>
+            <div className="trending-filter-field">
+              <label>Category</label>
+              <SelectField
+                aria-label="Category"
+                value={categoryFilter}
+                onChange={(event) => setCategoryFilter(event.target.value)}
+              >
+                <option value="all">Category: All</option>
                 {categories.map((category) => (
                   <option key={category} value={category}>
                     {category}
@@ -788,388 +804,489 @@ const TrendingManager = () => {
               </SelectField>
             </div>
 
-            <div>
-              <label className="mb-2 hidden text-sm font-semibold text-slate-700 sm:block">
-                Brand
-              </label>
-              <SelectField value={brandFilter} onChange={(event) => setBrandFilter(event.target.value)}>
-                <option value="all">All Brands</option>
-                {brands.map((brand) => (
-                  <option key={brand} value={brand}>
-                    {brand}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-
-            <div>
-              <label className="mb-2 hidden text-sm font-semibold text-slate-700 sm:block">
-                Device
-              </label>
-              <SelectField value={deviceFilter} onChange={(event) => setDeviceFilter(event.target.value)}>
-                <option value="all">All Devices</option>
-                {deviceTypes.map((deviceType) => (
-                  <option key={deviceType} value={deviceType}>
-                    {deviceType}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-          </div>
-
-          <div className="mt-3 grid gap-3 border-t border-slate-200 pt-3 sm:grid-cols-3 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,0.92fr)_auto]">
-            <div>
-              <label className="mb-2 hidden text-sm font-semibold text-slate-700 sm:block">
-                Rows
-              </label>
-              <SelectField value={rowsPerPage} onChange={(event) => setRowsPerPage(Number(event.target.value))}>
-                {[10, 20, 30].map((option) => (
-                  <option key={option} value={option}>
-                    {option} per page
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-
-            <div className="sm:self-end">
-              <button
-                type="button"
-                onClick={recomputeTrendingRows}
-                disabled={loading}
-                className={`${SECONDARY_BUTTON_CLASS} w-full`}
+            <div className="trending-filter-field">
+              <label>Period</label>
+              <SelectField
+                aria-label="Period"
+                value={periodFilter}
+                onChange={(event) => setPeriodFilter(event.target.value)}
               >
-                {loading ? <FaSpinner className="animate-spin text-sm" /> : <FaFilter className="text-sm" />}
-                Recompute
-              </button>
+                <option value="7d">Period: 7 days</option>
+                <option value="all">Period: All time</option>
+              </SelectField>
             </div>
 
-            <div className="sm:self-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab(section === "rules" ? "auto" : section === "history" ? "manual" : "all");
-                  setQuery("");
-                  setCategoryFilter("all");
-                  setBrandFilter("all");
-                  setDeviceFilter("all");
-                  setStatusFilter("all");
-                }}
-                className={`${SECONDARY_BUTTON_CLASS} w-full xl:min-w-[144px]`}
+            <div className="trending-filter-field">
+              <label>Placement</label>
+              <SelectField
+                aria-label="Placement"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
               >
-                <FaRedo className="text-sm" />
-                Reset
-              </button>
+                <option value="all">Placement: All</option>
+                <option value="manual">Manual</option>
+                <option value="auto">Automatic</option>
+              </SelectField>
             </div>
+
+            <details className="trending-advanced-filters">
+              <summary aria-label="Advanced filters and actions" title="Advanced filters and actions">
+                <FaFilter aria-hidden="true" />
+              </summary>
+              <div className="trending-advanced-panel">
+                <label className="trending-filter-field">
+                  <span>Brand</span>
+                  <SelectField
+                    aria-label="Brand"
+                    value={brandFilter}
+                    onChange={(event) => setBrandFilter(event.target.value)}
+                  >
+                    <option value="all">All Brands</option>
+                    {brands.map((brand) => (
+                      <option key={brand} value={brand}>
+                        {brand}
+                      </option>
+                    ))}
+                  </SelectField>
+                </label>
+                <label className="trending-filter-field">
+                  <span>Device</span>
+                  <SelectField
+                    aria-label="Device"
+                    value={deviceFilter}
+                    onChange={(event) => setDeviceFilter(event.target.value)}
+                  >
+                    <option value="all">All Devices</option>
+                    {deviceTypes.map((deviceType) => (
+                      <option key={deviceType} value={deviceType}>
+                        {deviceType}
+                      </option>
+                    ))}
+                  </SelectField>
+                </label>
+                <label className="trending-filter-field">
+                  <span>Rows per page</span>
+                  <SelectField
+                    aria-label="Rows per page"
+                    value={rowsPerPage}
+                    onChange={(event) => setRowsPerPage(Number(event.target.value))}
+                  >
+                    {[5, 10, 20, 30].map((option) => (
+                      <option key={option} value={option}>
+                        {option} rows
+                      </option>
+                    ))}
+                  </SelectField>
+                </label>
+                <div className="trending-advanced-actions">
+                  <button
+                    type="button"
+                    onClick={recomputeTrendingRows}
+                    disabled={loading}
+                    className="trending-filter-action"
+                  >
+                    {loading ? <FaSpinner aria-hidden="true" /> : <FaRedo aria-hidden="true" />}
+                    Recompute
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode("trending");
+                      setQuery("");
+                      setCategoryFilter("all");
+                      setBrandFilter("all");
+                      setDeviceFilter("all");
+                      setPeriodFilter("7d");
+                      setStatusFilter(section === "rules" ? "auto" : section === "history" ? "manual" : "all");
+                    }}
+                    className="trending-filter-action"
+                  >
+                    <FaRedo aria-hidden="true" />
+                    Reset
+                  </button>
+                </div>
+              </div>
+            </details>
+
+            <button
+              type="button"
+              className="admin-action-button trending-export-button"
+              onClick={exportTrendingRows}
+              disabled={filteredRows.length === 0}
+            >
+              <FaDownload aria-hidden="true" />
+              Export
+            </button>
           </div>
 
-          <div className="mt-4 text-sm font-medium text-slate-600">
-            Showing {visibleRows.length === 0 ? 0 : 1} to {visibleRows.length} of {filteredRows.length} trending products
-          </div>
         </section>
 
         {loading ? (
-          <div className={`${SURFACE_CLASS} px-4 py-5 text-sm font-medium text-[#345CFF]`}>
-            <span className="inline-flex items-center gap-2">
-              <FaSpinner className="animate-spin" />
+          <div className="trending-state" role="status" aria-live="polite">
+            <span>
+              <FaSpinner aria-hidden="true" />
               Loading live trending data...
             </span>
           </div>
         ) : null}
 
         {!loading && visibleRows.length === 0 ? (
-          <div className={`${SURFACE_CLASS} px-4 py-8 text-center text-sm text-slate-500`}>
+          <div className="trending-state">
             No trending products match the current filters.
           </div>
         ) : null}
 
         {!loading && visibleRows.length > 0 ? (
           <>
-            <section className={`${SURFACE_CLASS} overflow-hidden lg:hidden`}>
+            <section className="trending-mobile-list" aria-label="Trending products">
               {visibleRows.map((row) => (
                 <article
                   key={`mobile-${row.productId}-${row.rank}`}
-                  className="border-b border-slate-200 last:border-b-0"
+                  className="trending-mobile-card"
                 >
-                  <div className="px-2 py-3 sm:px-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-900">
+                  <div className="trending-mobile-card-content">
+                    <div className="trending-mobile-card-heading">
+                      <div className="trending-mobile-card-product">
+                        <p>
                           {row.name}
                         </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                        <div className="trending-mobile-card-meta">
                           <span>{row.brand}</span>
-                          <span className="text-slate-300">/</span>
+                          <span >/</span>
                           <span>{row.category}</span>
                         </div>
                       </div>
-                      <span className={`shrink-0 px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[row.boostStatus]}`}>
+                      <span className={`trending-status${row.manualBoost ? " is-manual" : ""}`}>
                         {row.boostStatus}
                       </span>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-200 pt-3 text-sm">
+                    <div className="trending-mobile-card-metrics">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
+                        <p >
                           Rank
                         </p>
-                        <p className="mt-1 font-semibold text-slate-900">Final #{row.rank}</p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p >Final #{row.displayPosition}</p>
+                        <p >
                           Auto #{row.automaticRank || row.calculatedRank || "—"}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
+                        <p >
                           Trending Score
                         </p>
-                        <p className="mt-1 font-semibold text-slate-900">{row.trendingScore}</p>
+                        <p >{row.trendingScore}</p>
                       </div>
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
+                        <p >
                           Views
                         </p>
-                        <p className="mt-1 font-medium text-slate-700">{row.impressions}</p>
+                        <p >
+                          {formatCompactNumber(
+                            periodFilter === "all" ? row.viewsTotal : row.views7d,
+                          )}
+                        </p>
                       </div>
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
+                        <p >
                           Search picks
                         </p>
-                        <p className="mt-1 font-medium text-slate-700">
+                        <p >
                           {formatCompactNumber(row.searchSelections7d)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
+                        <p >
                           Boost
                         </p>
-                        <p className="mt-1 font-medium text-slate-700">{row.boostUntil}</p>
+                        <p >{row.boostUntil}</p>
                       </div>
                     </div>
 
-                    <div className="mt-3 flex justify-end gap-2">
+                    <div className="trending-mobile-card-actions">
                       <button
                         type="button"
+                        className="admin-action-button"
                         onClick={() => openBoostEditor(row)}
-                        className="inline-flex h-9 items-center justify-center gap-2 border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
                       >
-                        <FaEdit className="text-xs" />
+                        <FaEdit aria-hidden="true" />
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => clearManualBoost(row)}
-                        disabled={!row.manualBoostConfigured || savingBoost}
-                        className="inline-flex h-9 items-center justify-center gap-2 border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <FaEllipsisH className="text-xs" />
-                        Clear
-                      </button>
+                      {row.manualBoostConfigured ? (
+                        <button
+                          type="button"
+                          className="admin-action-button"
+                          onClick={() => clearManualBoost(row)}
+                          disabled={savingBoost}
+                        >
+                          <FaEllipsisH aria-hidden="true" />
+                          Clear
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 </article>
               ))}
             </section>
 
-            <section className={`${SURFACE_CLASS} hidden overflow-hidden lg:block`}>
-              <div className="border-b border-slate-200 px-4 py-3 lg:px-5">
-                <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-                  <div>
-                    <h2 className="text-base font-semibold text-slate-900">
-                      Live Trending Rankings
-                    </h2>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Manual boosts and automatic ranking signals from the server response
-                    </p>
-                  </div>
-                  <div className="text-sm font-medium text-slate-500">
-                    Showing {filteredRows.length} visible products
-                  </div>
-                </div>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="min-w-full">
-                  <thead className="border-b border-slate-200 bg-slate-50">
+            <section className="admin-reference-table-card trending-table-section">
+              <div className="admin-reference-table-scroll">
+                <CommonTable className="hooks-table-compact hooks-table-trending">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-3 text-left lg:px-5">Rank</th>
-                      <th className="px-4 py-3 text-left">Product</th>
-                      <th className="px-4 py-3 text-left">Brand</th>
-                      <th className="px-4 py-3 text-left">Category</th>
-                      <th className="px-4 py-3 text-left">Hook</th>
-                      <th className="px-4 py-3 text-left">Trending</th>
-                      <th className="px-4 py-3 text-left">Views</th>
-                      <th className="px-4 py-3 text-left">Search picks</th>
-                      <th className="px-4 py-3 text-left">CTR</th>
-                      <th className="px-4 py-3 text-left">Status</th>
-                      <th className="px-4 py-3 text-left">Boost</th>
-                      <th className="px-4 py-3 text-right lg:px-5">Actions</th>
+                      <th>Product</th>
+                      <th>Category</th>
+                      <th>Views</th>
+                      <th>Trend score</th>
+                      <th>Position</th>
+                      <th>Status</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
 
-                  <tbody className="divide-y divide-slate-200 bg-white">
+                  <tbody>
                     {visibleRows.map((row) => (
                       <tr
                         key={`${row.productId}-${row.rank}`}
-                        className="transition hover:bg-slate-50"
+
                       >
-                        <td className="px-4 py-4 align-top lg:px-5">
-                          <p className="font-semibold text-slate-700">Final #{row.rank}</p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            Auto #{row.automaticRank || row.calculatedRank || "—"}
-                          </p>
+                        <td>
+                          <span className="hooks-table-product-name">{row.name}</span>
                         </td>
-                        <td className="px-4 py-4 align-top">
-                          <div className="min-w-0">
-                            <p className="font-semibold text-slate-900">{row.name}</p>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 align-top text-sm font-medium text-slate-700">
-                          {row.brand}
-                        </td>
-                        <td className="px-4 py-4 align-top text-sm text-slate-700">
+                        <td>
                           {row.category}
                         </td>
-                        <td className="px-4 py-4 align-top text-sm font-semibold text-emerald-700">
-                          {row.hookScore}
+                        <td>
+                          {formatNumber(
+                            periodFilter === "all" ? row.viewsTotal : row.views7d,
+                          )}
                         </td>
-                        <td className="px-4 py-4 align-top">
-                          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                            <span>{row.trendingScore}</span>
-                            <FaArrowUp
-                              className={`text-[10px] ${
-                                row.trendDirection === "down"
-                                  ? "rotate-180 text-rose-500"
-                                  : "text-emerald-500"
-                              }`}
-                            />
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 align-top text-sm text-slate-700">
-                          {row.impressions}
-                        </td>
-                        <td className="px-4 py-4 align-top text-sm text-slate-700">
-                          {formatCompactNumber(row.searchSelections7d)}
-                        </td>
-                        <td className="px-4 py-4 align-top text-sm text-slate-700">
-                          {row.ctr}
-                        </td>
-                        <td className="px-4 py-4 align-top">
-                          <span className={`inline-flex px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[row.boostStatus]}`}>
-                            {row.boostStatus}
+                        <td>
+                          <span className="hooks-table-badge hooks-table-badge-blue">
+                            {row.trendingScore}
                           </span>
                         </td>
-                        <td className="px-4 py-4 align-top">
-                          <p className="text-sm font-medium text-slate-700">{row.boostUntil}</p>
-                          <p className="mt-1 text-xs text-slate-500">{row.boostMeta}</p>
+                        <td>
+                          {row.displayPosition}
                         </td>
-                        <td className="px-4 py-4 text-right align-top lg:px-5">
-                          <div className="flex items-center justify-end gap-2">
+                        <td>
+                          <span
+                            className="hooks-table-badge hooks-table-badge-green"
+                          >
+                            {row.manualBoost ? "Manual" : "Active"}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="hooks-table-actions">
                             <button
                               type="button"
                               onClick={() => openBoostEditor(row)}
-                              className="flex h-8 w-8 items-center justify-center border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
-                              title="Edit boost"
+                              title={`Edit boost for ${row.name}`}
                             >
-                              <FaEdit className="text-xs" />
+                              <FaEdit aria-hidden="true" />
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => clearManualBoost(row)}
-                              disabled={!row.manualBoostConfigured || savingBoost}
-                              className="flex h-8 w-8 items-center justify-center border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
-                              title="Clear manual boost"
-                            >
-                              <FaEllipsisH className="text-xs" />
-                            </button>
+                            {row.manualBoostConfigured ? (
+                              <button
+                                type="button"
+                                onClick={() => clearManualBoost(row)}
+                                disabled={savingBoost}
+                                title={`Clear manual boost for ${row.name}`}
+                              >
+                                <FaEllipsisH aria-hidden="true" />
+                              </button>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </CommonTable>
+              </div>
+              <div className="admin-reference-pagination trending-pagination">
+                <span>
+                  Showing{" "}
+                  {visibleRows.length === 0
+                    ? 0
+                    : (currentPage - 1) * rowsPerPage + 1}
+                  -{(currentPage - 1) * rowsPerPage + visibleRows.length} of{" "}
+                  {sortedRows.length} records
+                </span>
+                <nav aria-label="Trending table pages">
+                  <button
+                    type="button"
+                    aria-label="Previous page"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                  >
+                    {"<"}
+                  </button>
+                  {pageNumbers.map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      className={page === currentPage ? "is-active" : ""}
+                      aria-current={page === currentPage ? "page" : undefined}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  {pageCount > pageNumbers[pageNumbers.length - 1] ? (
+                    <>
+                      <span aria-hidden="true">…</span>
+                      <button
+                        type="button"
+                        className={pageCount === currentPage ? "is-active" : ""}
+                        aria-current={pageCount === currentPage ? "page" : undefined}
+                        onClick={() => setCurrentPage(pageCount)}
+                      >
+                        {pageCount}
+                      </button>
+                    </>
+                  ) : null}
+                  <button
+                    type="button"
+                    aria-label="Next page"
+                    disabled={currentPage >= pageCount}
+                    onClick={() =>
+                      setCurrentPage((page) => Math.min(pageCount, page + 1))
+                    }
+                  >
+                    {">"}
+                  </button>
+                </nav>
               </div>
             </section>
           </>
         ) : null}
 
-        <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-          <section className={`${SURFACE_CLASS} px-4 py-4 lg:px-5`}>
-            <div className="flex items-center justify-between gap-3">
+        <section className="trending-secondary-overview">
+          <div className="trending-summary-grid" aria-label="Trending summary">
+            {summaryCards.map((card) => (
+              <SummaryCard key={card.label} {...card} />
+            ))}
+          </div>
+
+          <section className="trending-refresh-card">
+            <div className="trending-refresh-schedule">
+              <p>
+                Automatic refresh · {refreshStatus?.schedule_timezone || "Asia/Kolkata"}
+              </p>
+              <p>
+                Daily at {(refreshStatus?.schedule_times || ["06:00", "14:00", "22:00"]).join(", ")}
+                {refreshStatus?.next_run_at
+                  ? ` · next ${formatScheduleAt(refreshStatus.next_run_at)}`
+                  : " · scheduler disabled"}
+              </p>
+            </div>
+            <div className="trending-refresh-details">
+              {refreshStatusError ? (
+                <span className="trending-refresh-error">{refreshStatusError}</span>
+              ) : (
+                <>
+                  <span>
+                    Last successful refresh: {formatScheduleAt(refreshStatus?.last_success_at)}
+                  </span>
+                  {refreshStatus?.last_error ? (
+                    <span className="trending-refresh-error">
+                      Error: {refreshStatus.last_error}
+                    </span>
+                  ) : null}
+                </>
+              )}
+              <button
+                type="button"
+                className="admin-action-button trending-refresh-button"
+                onClick={fetchTrendingRows}
+                disabled={loading}
+              >
+                {loading ? (
+                  <FaSpinner aria-hidden="true" />
+                ) : (
+                  <FaCalendarAlt aria-hidden="true" />
+                )}
+                <span>Updated {formatUpdatedAt(updatedAt)}</span>
+              </button>
+            </div>
+          </section>
+        </section>
+
+        <section className="trending-insights-grid">
+          <section className="trending-insight-card trending-categories-card">
+            <div className="trending-insight-heading">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3>
                   Top Trending Categories
                 </h3>
-                <p className="mt-1 text-sm text-slate-500">
+                <p>
                   Distribution by 7-day views from live ranking rows
                 </p>
               </div>
-              <div className="text-sm font-medium text-slate-500">
+              <div className="trending-insight-count">
                 {categoryBreakdown.length} groups
               </div>
             </div>
 
-            <div className="mt-4 space-y-3">
+            <div className="trending-category-list">
               {categoryBreakdown.length ? (
                 categoryBreakdown.map((item) => (
-                  <div key={item.label} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="text-sm font-medium text-slate-700">{item.label}</div>
-                      <div className="flex items-center gap-3 text-sm text-slate-500">
+                  <div key={item.label} className="trending-category-row">
+                    <div className="trending-category-row-heading">
+                      <div>{item.label}</div>
+                      <div>
                         <span>{item.value}</span>
-                        <span className="flex items-center gap-1 text-emerald-600">
-                          <FaArrowUp className="text-[10px]" />
+                        <span>
+                          <FaArrowUp aria-hidden="true" />
                           {item.delta}
                         </span>
                       </div>
                     </div>
-                    <div className="h-2 overflow-hidden bg-slate-100">
-                      <div
-                        className="h-full bg-[#345CFF]"
-                        style={{ width: `${item.width}%` }}
-                      />
+                    <div className="trending-category-meter">
+                      <div style={{ width: item.percent }} />
                     </div>
                   </div>
                 ))
               ) : (
-                <div className="border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+                <div className="trending-insight-empty">
                   No trending category data yet. Run a recompute to populate the live rankings.
                 </div>
               )}
             </div>
           </section>
 
-          <section className={`${SURFACE_CLASS} px-4 py-4 lg:px-5`}>
-            <div className="flex items-center justify-between gap-3">
+          <section className="trending-insight-card trending-health-card">
+            <div className="trending-insight-heading">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3>
                   Trending Health
                 </h3>
-                <p className="mt-1 text-sm text-slate-500">
+                <p>
                   Manual vs automatic ranking coverage
                 </p>
               </div>
-              <div className="text-sm font-medium text-slate-500">
+              <div className="trending-insight-count">
                 {normalizedRows.length} products
               </div>
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="trending-health-list">
               {healthItems.map((item) => (
-                <div key={item.label} className="border border-slate-200 px-3 py-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
-                      <span className="h-3 w-3" style={{ backgroundColor: item.color }} />
+                <div key={item.label} className="trending-health-item">
+                  <div>
+                    <span>
+                      <span className="trending-health-dot" />
                       {item.label}
                     </span>
-                    <span className="text-sm font-semibold text-slate-900">
+                    <span>
                       {item.percent}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm text-slate-500">{item.value} products</p>
+                  <p>{item.value} products</p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="trending-quick-actions">
               {QUICK_ACTIONS.map((action) => {
                 const Icon = action.icon;
                 const handleQuickAction = () => {
@@ -1180,10 +1297,9 @@ const TrendingManager = () => {
                     key={action.label}
                     type="button"
                     onClick={handleQuickAction}
-                    className="border border-slate-200 bg-white px-3 py-3 text-left transition hover:bg-slate-50"
                   >
-                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                      <Icon className="text-[#345CFF]" />
+                    <div>
+                      <Icon  />
                       {action.label}
                     </div>
                   </button>
@@ -1194,14 +1310,14 @@ const TrendingManager = () => {
         </section>
 
       {boostDraft ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 px-4 py-6">
-          <div className="w-full max-w-xl border border-slate-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.22)]">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
+        <div className="trending-boost-overlay">
+          <div className="trending-boost-modal" role="dialog" aria-modal="true" aria-labelledby="trending-boost-title">
+            <div className="trending-boost-header">
               <div>
-                <h2 className="text-xl font-bold text-slate-950">
+                <h2 id="trending-boost-title">
                   Manual Trending Boost
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p >
                   Save a server-side boost. The table refreshes from live API
                   data after saving.
                 </p>
@@ -1212,25 +1328,26 @@ const TrendingManager = () => {
                   setBadgeDropdownOpen(false);
                   setBoostDraft(null);
                 }}
-                className="flex h-9 w-9 items-center justify-center border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                className="trending-boost-close"
+                aria-label="Close boost editor"
               >
-                <FaTimes className="text-sm" />
+                <FaTimes aria-hidden="true" />
               </button>
             </div>
 
-            <div className="space-y-4 px-5 py-5">
+            <div className="trending-boost-form">
               {boostDraft.productName ? (
-                <div className="bg-[#EEF1FF] px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#345CFF]">
+                <div className="trending-boost-selected-product">
+                  <p>
                     Selected product
                   </p>
-                  <p className="mt-1 font-semibold text-slate-950">
+                  <p>
                     {boostDraft.productName}
                   </p>
                 </div>
               ) : null}
 
-              <label className="flex items-center gap-3 border border-slate-200 px-4 py-3">
+              <label className="trending-boost-toggle">
                 <input
                   type="checkbox"
                   checked={Boolean(boostDraft.manualBoost)}
@@ -1240,16 +1357,16 @@ const TrendingManager = () => {
                       manualBoost: event.target.checked,
                     }))
                   }
-                  className="h-4 w-4 border-slate-300 text-[#345CFF] focus:ring-[#345CFF]"
+
                 />
-                <span className="text-sm font-semibold text-slate-700">
+                <span >
                   Enable manual boost
                 </span>
               </label>
 
-              <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-                <label className="block">
-                  <span className="text-sm font-semibold text-slate-700">
+              <div className="trending-boost-field-grid">
+                <label >
+                  <span >
                     Priority
                   </span>
                   <input
@@ -1262,12 +1379,12 @@ const TrendingManager = () => {
                         manualPriority: event.target.value,
                       }))
                     }
-                    className="mt-1 h-11 w-full border border-slate-200 bg-white px-4 text-sm text-slate-700 outline-none transition focus:border-[#5A49FF] focus:ring-4 focus:ring-[#5A49FF]/10"
+
                   />
                 </label>
 
-                <label className="block">
-                  <span className="text-sm font-semibold text-slate-700">
+                <label >
+                  <span >
                     Badge
                   </span>
                   <BadgeDropdown
@@ -1303,7 +1420,7 @@ const TrendingManager = () => {
                           manualBadge: event.target.value,
                         }))
                       }
-                      className="mt-3 h-11 w-full border border-slate-200 bg-white px-4 text-sm text-slate-700 outline-none transition focus:border-[#5A49FF] focus:ring-4 focus:ring-[#5A49FF]/10"
+
                       placeholder="Example: Partner Pick"
                     />
                   ) : null}
@@ -1312,9 +1429,9 @@ const TrendingManager = () => {
 
               {boostDraft.manualBoost ? (
                 <>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="block">
-                      <span className="text-sm font-semibold text-slate-700">
+                  <div className="trending-boost-field-grid">
+                    <label>
+                      <span >
                         Starts at
                       </span>
                       <input
@@ -1327,11 +1444,11 @@ const TrendingManager = () => {
                             manualStartsAt: event.target.value,
                           }))
                         }
-                        className="mt-1 h-11 w-full border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#5A49FF] focus:ring-4 focus:ring-[#5A49FF]/10"
+
                       />
                     </label>
-                    <label className="block">
-                      <span className="text-sm font-semibold text-slate-700">
+                    <label>
+                      <span >
                         Ends at
                       </span>
                       <input
@@ -1344,12 +1461,12 @@ const TrendingManager = () => {
                             manualEndsAt: event.target.value,
                           }))
                         }
-                        className="mt-1 h-11 w-full border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#5A49FF] focus:ring-4 focus:ring-[#5A49FF]/10"
+
                       />
                     </label>
                   </div>
-                  <label className="block">
-                    <span className="text-sm font-semibold text-slate-700">
+                  <label className="trending-boost-reason">
+                    <span >
                       Reason
                     </span>
                     <textarea
@@ -1363,10 +1480,10 @@ const TrendingManager = () => {
                           manualReason: event.target.value,
                         }))
                       }
-                      className="mt-1 w-full resize-y border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none focus:border-[#5A49FF] focus:ring-4 focus:ring-[#5A49FF]/10"
+
                       placeholder="Why should this product receive an editorial boost?"
                     />
-                    <span className="mt-1 block text-right text-xs text-slate-400">
+                    <span >
                       {String(boostDraft.manualReason || "").length}/240
                     </span>
                   </label>
@@ -1374,14 +1491,14 @@ const TrendingManager = () => {
               ) : null}
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row sm:justify-end">
+            <div className="trending-boost-actions">
               <button
                 type="button"
                 onClick={() => {
                   setBadgeDropdownOpen(false);
                   setBoostDraft(null);
                 }}
-                className="inline-flex h-11 items-center justify-center border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="admin-action-button"
               >
                 Cancel
               </button>
@@ -1389,9 +1506,9 @@ const TrendingManager = () => {
                 type="button"
                 onClick={saveBoostDraft}
                 disabled={savingBoost}
-                className="inline-flex h-11 items-center justify-center gap-2 bg-gradient-to-r from-[#345CFF] to-[#5C35FF] px-5 text-sm font-semibold text-white shadow-[0_18px_35px_rgba(92,76,255,0.22)] disabled:opacity-60"
+                className="admin-action-button is-primary"
               >
-                {savingBoost ? <FaSpinner className="animate-spin" /> : <FaRocket />}
+                {savingBoost ? <FaSpinner aria-hidden="true" /> : <FaRocket aria-hidden="true" />}
                 Save Boost
               </button>
             </div>

@@ -1,1310 +1,656 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
-  FaChartLine,
   FaChevronLeft,
   FaChevronRight,
-  FaClock,
   FaCube,
+  FaDownload,
   FaExclamationCircle,
-  FaFilter,
   FaFire,
-  FaInfoCircle,
   FaSearch,
-  FaSpinner,
   FaSyncAlt,
-  FaTimes,
 } from "react-icons/fa";
+import CommonTable from "../Ui/CommonTable";
 import { buildUrl, getAuthToken } from "../../api";
-import {
-  EMPTY_TEXT,
-  formatCount,
-  formatDateTime,
-  formatScore,
-  normalizeDateValue,
-  sortRows,
-} from "./reportHelpers";
+import { EMPTY_TEXT, formatDateTime, formatScore } from "./reportHelpers";
+import "./SearchPopularityReport.css";
+
+const REPORT_TABS = [
+  { label: "Product Categories", to: "/reports/productcategories" },
+  { label: "Publish Status", to: "/reports/productpublishstatus" },
+  { label: "Launch Timing", to: "/reports/launch-timing" },
+  { label: "User Activity", to: "/reports/useractivity" },
+  { label: "Recent Activity", to: "/reports/recentactivity" },
+  { label: "Trending", to: "/reports/trending" },
+  { label: "Analytics", to: "/reports/search-popularity" },
+  { label: "Submissions", to: "/reports/contact-submissions" },
+];
 
 const PRODUCT_TYPES = [
-  { value: "all", label: "All Types" },
-  { value: "smartphone", label: "Smartphone" },
-  { value: "laptop", label: "Laptop" },
-  { value: "tv", label: "TV" },
+  { value: "all", label: "All product types" },
+  { value: "smartphone", label: "Smartphones" },
+  { value: "laptop", label: "Laptops" },
+  { value: "tv", label: "TVs" },
   { value: "networking", label: "Networking" },
 ];
 
-const SORT_OPTIONS = [
-  {
-    value: "search_popularity_score",
-    label: "Search Popularity Score",
-    type: "number",
-  },
-  { value: "search_count_30d", label: "Searches 30d", type: "number" },
-  { value: "views_30d", label: "Views 30d", type: "number" },
-  { value: "avg_dwell_seconds", label: "Dwell Time", type: "number" },
-  { value: "freshness_score", label: "Freshness", type: "number" },
-  { value: "search_weight", label: "Search Weight", type: "number" },
-  { value: "last_search_at", label: "Latest Search", type: "date" },
-  { value: "last_view_at", label: "Latest View", type: "date" },
-  { value: "last_engagement_at", label: "Latest Engagement", type: "date" },
-  { value: "name", label: "Product Name", type: "text" },
-];
-
-const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
-
-const PAGE_CLASS =
-  "mx-auto w-full max-w-[1720px] space-y-4 bg-[radial-gradient(circle_at_top,rgba(76,53,242,0.035),transparent_28%),linear-gradient(180deg,#ffffff_0%,#fcfdff_100%)] px-2 py-3 sm:px-3 md:px-4";
-const SURFACE_CLASS =
-  "overflow-hidden rounded-md border border-slate-200 bg-white shadow-none";
-const PANEL_CLASS =
-  "overflow-hidden rounded-md border border-slate-200 bg-white shadow-none";
-const FIELD_CLASS =
-  "h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#4C35F2] focus:ring-0";
-const GHOST_BUTTON_CLASS =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-none transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-300";
-const PRIMARY_BUTTON_CLASS =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-[#4C35F2] bg-[#4C35F2] px-4 text-sm font-semibold text-white shadow-none transition hover:bg-[#4028e6] disabled:cursor-not-allowed disabled:border-[#b7adff] disabled:bg-[#b7adff]";
-
-const DEFAULT_DEVICE_TREND = [12, 14, 13, 17, 15, 19, 16, 21, 18, 23];
-const DEFAULT_SEARCH_TREND = [11, 18, 14, 21, 19, 20, 18, 22, 19, 21];
-const DEFAULT_TOP_SCORE_TREND = [72, 83, 76, 88, 80, 92, 89, 81, 84, 77];
-const DEFAULT_AVERAGE_TREND = [56, 54, 60, 68, 55, 59, 60, 56, 69, 61];
-const DEFAULT_GENERATED_TREND = [10, 11, 10, 12, 11, 13, 12, 14, 13, 15];
+const PAGE_SIZE = 5;
+const numberFormatter = new Intl.NumberFormat("en-US");
+const compactFormatter = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 
 const toNumber = (value) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-const clampScore = (value) => {
-  const parsed = toNumber(value);
-  if (parsed === null) return null;
-  return Math.max(0, Math.min(100, parsed));
-};
+const formatCount = (value) =>
+  numberFormatter.format(Math.max(0, Number(value) || 0));
 
-const formatCompactCount = (value) => {
-  const parsed = toNumber(value);
-  if (parsed === null) return EMPTY_TEXT;
+const formatCompactCount = (value) =>
+  compactFormatter.format(Math.max(0, Number(value) || 0));
 
-  return new Intl.NumberFormat(undefined, {
-    notation: "compact",
-    maximumFractionDigits: parsed >= 1000000 ? 2 : 1,
-  }).format(parsed);
-};
-
-const formatDateOnly = (value) => {
-  const timestamp = normalizeDateValue(value);
-  if (timestamp === null) return EMPTY_TEXT;
-
-  return new Intl.DateTimeFormat(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(new Date(timestamp));
-};
-
-const formatTimeOnly = (value) => {
-  const timestamp = normalizeDateValue(value);
-  if (timestamp === null) return EMPTY_TEXT;
-
-  return new Intl.DateTimeFormat(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(timestamp));
-};
-
-const formatDuration = (value) => {
-  const parsed = toNumber(value);
-  if (parsed === null) return EMPTY_TEXT;
-
-  const totalSeconds = Math.max(0, Math.round(parsed));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  if (minutes <= 0) return `${seconds}s`;
-  return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
-};
-
-const formatProductType = (value) =>
-  String(value || "Unknown")
-    .split("_")
+const formatType = (value) =>
+  String(value || "Other")
+    .split(/[_\s-]+/)
     .filter(Boolean)
-    .map((token) => token.charAt(0).toUpperCase() + token.slice(1))
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
 
-const normalizeLabel = (value) =>
-  String(value || "")
-    .trim()
-    .toLowerCase();
-
-const parseImageList = (value) => {
-  if (Array.isArray(value)) return value.filter(Boolean);
-  if (!value) return [];
-
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) return [];
-
-    if (trimmed.startsWith("[")) {
-      try {
-        const parsed = JSON.parse(trimmed);
-        return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
-      } catch {
-        return [];
-      }
-    }
-
-    return [trimmed];
-  }
-
-  return [];
-};
-
-const getPrimaryImage = (row) =>
-  row?.image_url ||
-  row?.thumbnail ||
-  row?.hero_image ||
-  parseImageList(row?.images_json ?? row?.images ?? row?.image_urls)[0] ||
-  "";
-
-const getSparklineValues = (rows, getValue, fallback) => {
-  const values = rows
-    .slice(0, 10)
-    .map(getValue)
-    .map((value) => toNumber(value))
-    .filter(Number.isFinite);
-
-  return values.length >= 2 ? values : fallback;
-};
-
-const buildSparklinePath = (values) => {
-  if (!Array.isArray(values) || values.length === 0) return "";
-
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const spread = max - min || 1;
-  const width = 144;
-  const height = 34;
-
-  return values
-    .map((value, index) => {
-      const x =
-        values.length === 1 ? width / 2 : (index / (values.length - 1)) * width;
-      const y = height - ((value - min) / spread) * (height - 6) - 3;
-      return `${index === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
-    })
-    .join(" ");
-};
-
-const getBadgeClassName = (badge) => {
-  switch (normalizeLabel(badge)) {
-    case "hot":
-      return "bg-rose-50 text-rose-600 ring-1 ring-rose-100";
-    case "trending":
-      return "bg-blue-50 text-blue-600 ring-1 ring-blue-100";
-    case "rising":
-      return "bg-amber-50 text-amber-700 ring-1 ring-amber-100";
-    case "popular":
-      return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100";
-    case "live":
-      return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100";
-    default:
-      return "bg-slate-100 text-slate-600 ring-1 ring-slate-200";
-  }
-};
-
-const getProductTypeMeta = (productType) => {
-  switch (normalizeLabel(productType)) {
-    case "smartphone":
-      return {
-        badgeClassName: "bg-blue-50 text-blue-600 ring-1 ring-blue-100",
-        shortLabel: "Smartphone",
-      };
-    case "laptop":
-      return {
-        badgeClassName: "bg-violet-50 text-violet-600 ring-1 ring-violet-100",
-        shortLabel: "Laptop",
-      };
-    case "tv":
-      return {
-        badgeClassName: "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100",
-        shortLabel: "TV",
-      };
-    case "networking":
-      return {
-        badgeClassName: "bg-amber-50 text-amber-700 ring-1 ring-amber-100",
-        shortLabel: "Networking",
-      };
-    default:
-      return {
-        badgeClassName: "bg-slate-100 text-slate-600 ring-1 ring-slate-200",
-        shortLabel: formatProductType(productType),
-      };
-  }
+const quoteCsv = (value) => {
+  const text = String(value ?? "");
+  const safeText = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safeText.replace(/"/g, '""')}"`;
 };
 
 const getPageNumbers = (currentPage, totalPages) => {
   if (totalPages <= 5) {
     return Array.from({ length: totalPages }, (_, index) => index + 1);
   }
-
-  if (currentPage <= 3) {
-    return [1, 2, 3, "...", totalPages];
-  }
-
+  if (currentPage <= 3) return [1, 2, 3, "...", totalPages];
   if (currentPage >= totalPages - 2) {
     return [1, "...", totalPages - 2, totalPages - 1, totalPages];
   }
-
   return [1, "...", currentPage, currentPage + 1, "...", totalPages];
-};
-
-const StateBanner = ({
-  icon: Icon,
-  iconClassName,
-  title,
-  description,
-  actionLabel,
-  onAction,
-  onDismiss,
-  className,
-}) => (
-  <section className={`rounded-md border px-4 py-3 sm:px-4 ${className}`}>
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
-        <div
-          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${iconClassName}`}
-        >
-          <Icon />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-900">{title}</p>
-          <p className="text-sm text-slate-600">{description}</p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 self-end sm:self-auto">
-        {actionLabel && onAction ? (
-          <button
-            type="button"
-            onClick={onAction}
-            className="rounded-md border border-current px-4 py-2 text-sm font-semibold text-inherit transition hover:bg-white/60"
-          >
-            {actionLabel}
-          </button>
-        ) : null}
-        {onDismiss ? (
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="rounded-md p-2 text-slate-400 transition hover:bg-white/70 hover:text-slate-700"
-            aria-label="Dismiss banner"
-          >
-            <FaTimes />
-          </button>
-        ) : null}
-      </div>
-    </div>
-  </section>
-);
-
-const SummaryCard = ({
-  icon: Icon,
-  iconClassName,
-  label,
-  value,
-  supporting,
-  accentText,
-  badge,
-  sparkline,
-  sparklineColorClassName,
-  className = "",
-  valueClassName = "",
-}) => {
-  const sparklinePath = buildSparklinePath(sparkline || []);
-
-  return (
-    <article className={`${PANEL_CLASS} px-4 py-4 sm:px-5 ${className}`.trim()}>
-      <div className="flex items-start justify-between gap-3">
-        <div
-          className={`flex h-12 w-12 items-center justify-center rounded-md border border-current/10 text-lg ${iconClassName}`}
-        >
-          <Icon />
-        </div>
-        {badge ? <div>{badge}</div> : null}
-      </div>
-
-      <div className="mt-4 space-y-1">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        <div
-          className={`text-[1.65rem] font-bold tracking-tight text-slate-900 sm:text-[1.85rem] ${valueClassName}`}
-        >
-          {value}
-        </div>
-      </div>
-
-      <div className="mt-2 min-h-[40px] space-y-1">
-        {supporting ? (
-          <p className="text-xs font-medium text-slate-500">{supporting}</p>
-        ) : null}
-        {accentText ? (
-          <div className="text-xs font-semibold text-emerald-600">{accentText}</div>
-        ) : null}
-      </div>
-
-      {sparklinePath ? (
-        <div className="mt-3">
-          <svg viewBox="0 0 144 34" className="h-8 w-full">
-            <path
-              d={sparklinePath}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              className={sparklineColorClassName}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-      ) : null}
-    </article>
-  );
 };
 
 const SearchPopularityReport = () => {
   const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [productType, setProductType] = useState("all");
   const [days, setDays] = useState(30);
-  const [limit, setLimit] = useState(50);
-  const [sortField, setSortField] = useState("search_popularity_score");
-  const [sortDirection, setSortDirection] = useState("desc");
-  const [generatedAt, setGeneratedAt] = useState(null);
-  const [pageSize, setPageSize] = useState(50);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
   const fetchReport = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setRefreshing(true);
+    setError("");
 
     try {
+      const params = new URLSearchParams({
+        days: String(days),
+        limit: "250",
+      });
+      if (productType !== "all") params.set("productType", productType);
+
       const token = getAuthToken();
-      const params = new URLSearchParams();
-      params.set("limit", String(Number(limit) || 50));
-      params.set("days", String(Number(days) || 30));
-
-      if (productType && productType !== "all") {
-        params.set("productType", productType);
-      }
-
       const response = await fetch(
         buildUrl(`/api/admin/search-popularity?${params.toString()}`),
         {
           method: "GET",
           headers: {
-            Authorization: token ? `Bearer ${token}` : "",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
             "Content-Type": "application/json",
           },
         },
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+        throw new Error(
+          `Unable to load Search Popularity data (HTTP ${response.status})`,
+        );
       }
 
       const payload = await response.json();
-      const devices = Array.isArray(payload?.devices) ? payload.devices : [];
-
-      setRows(devices);
-      setGeneratedAt(payload?.generated_at || new Date().toISOString());
+      if (!Array.isArray(payload?.devices)) {
+        throw new Error("The Search Popularity response did not contain product data.");
+      }
+      setRows(payload.devices);
     } catch (requestError) {
-      console.error("Failed to fetch search popularity report:", requestError);
-      setError(
-        requestError?.message || "Failed to load search popularity report",
-      );
+      setError(requestError?.message || "Failed to load Search Popularity data.");
       setRows([]);
-      setGeneratedAt(null);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  }, [days, limit, productType]);
+  }, [days, productType]);
 
   useEffect(() => {
     fetchReport();
   }, [fetchReport]);
 
-  const filteredRows = useMemo(() => {
-    const search = String(query || "").trim().toLowerCase();
-    if (!search) return rows;
-
-    return rows.filter((row) => {
-      const values = [
-        row?.product_id,
+  const searchedRows = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return rows;
+    return rows.filter((row) =>
+      [
         row?.name,
         row?.brand_name,
         row?.product_type,
         row?.detail_path,
         row?.badge,
-      ];
-
-      return values.some((value) =>
-        String(value ?? "")
-          .toLowerCase()
-          .includes(search),
-      );
-    });
+      ].some((value) => String(value ?? "").toLowerCase().includes(term)),
+    );
   }, [query, rows]);
 
-  const sortMeta = useMemo(
-    () =>
-      SORT_OPTIONS.find((option) => option.value === sortField) ||
-      SORT_OPTIONS[0],
-    [sortField],
-  );
-
-  const sortedRows = useMemo(
-    () =>
-      sortRows(filteredRows, (row) => row?.[sortField], {
-        direction: sortDirection,
-        type: sortMeta.type,
-      }),
-    [filteredRows, sortDirection, sortField, sortMeta.type],
-  );
-
   const summary = useMemo(() => {
+    const scoredRows = rows.filter(
+      (row) => toNumber(row?.search_popularity_score) !== null,
+    );
     const totalSearches = rows.reduce(
-      (sum, row) => sum + Number(row?.search_count_30d || 0),
+      (total, row) => total + Math.max(0, Number(row?.search_count_30d) || 0),
       0,
     );
-    const topRow =
-      rows.length > 0
-        ? [...rows].sort(
-            (left, right) =>
-              Number(right?.search_popularity_score || 0) -
-              Number(left?.search_popularity_score || 0),
-          )[0]
-        : null;
-
-    const averageScore = rows.length
-      ? rows.reduce(
-          (sum, row) => sum + Number(row?.search_popularity_score || 0),
+    const averageScore = scoredRows.length
+      ? scoredRows.reduce(
+          (total, row) => total + Number(row.search_popularity_score),
           0,
-        ) / rows.length
+        ) / scoredRows.length
       : null;
 
-    return {
-      totalRows: rows.length,
-      totalSearches,
-      topRow,
-      averageScore,
-      devicesTrend: getSparklineValues(
-        rows,
-        (row) => row?.hero_rank,
-        DEFAULT_DEVICE_TREND,
-      ),
-      searchesTrend: getSparklineValues(
-        rows,
-        (row) => row?.search_count_30d,
-        DEFAULT_SEARCH_TREND,
-      ),
-      topScoreTrend: getSparklineValues(
-        rows,
-        (row) => row?.search_popularity_score,
-        DEFAULT_TOP_SCORE_TREND,
-      ),
-      averageTrend: getSparklineValues(
-        rows,
-        (row) => row?.search_weight,
-        DEFAULT_AVERAGE_TREND,
-      ),
-      generatedTrend: getSparklineValues(
-        rows,
-        (row) => normalizeDateValue(row?.last_search_at),
-        DEFAULT_GENERATED_TREND,
-      ),
-    };
+    return { totalSearches, averageScore, scoredCount: scoredRows.length };
   }, [rows]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [
-    query,
-    productType,
-    days,
-    limit,
-    sortField,
-    sortDirection,
-    pageSize,
-    rows.length,
-  ]);
+  const categoryStats = useMemo(() => {
+    const grouped = new Map();
+    rows.forEach((row) => {
+      const type = row?.product_type || "other";
+      const current = grouped.get(type) || { searches: 0, products: 0 };
+      current.searches += Math.max(0, Number(row?.search_count_30d) || 0);
+      current.products += 1;
+      grouped.set(type, current);
+    });
 
-  const totalPages = Math.max(1, Math.ceil(sortedRows.length / pageSize));
+    return [...grouped.entries()]
+      .map(([type, stats]) => ({ type, ...stats }))
+      .sort((left, right) => right.searches - left.searches);
+  }, [rows]);
 
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
-  const paginatedRows = useMemo(() => {
-    const startIndex = (currentPage - 1) * pageSize;
-    return sortedRows.slice(startIndex, startIndex + pageSize);
-  }, [currentPage, pageSize, sortedRows]);
-
-  const paginationItems = useMemo(
-    () => getPageNumbers(currentPage, totalPages),
-    [currentPage, totalPages],
-  );
-
-  const visibleRangeLabel = useMemo(() => {
-    if (sortedRows.length === 0) return `Showing 0 of ${rows.length} results`;
-
-    const startIndex = (currentPage - 1) * pageSize;
-    const endIndex = Math.min(startIndex + pageSize, sortedRows.length);
-    return `Showing ${startIndex + 1} to ${endIndex} of ${sortedRows.length} results`;
-  }, [currentPage, pageSize, rows.length, sortedRows.length]);
-
-  const selectedTypeLabel = useMemo(
+  const chartData = useMemo(
     () =>
-      PRODUCT_TYPES.find((option) => option.value === productType)?.label ||
-      "All Types",
-    [productType],
+      [...rows]
+        .sort(
+          (left, right) =>
+            (Number(right?.search_count_30d) || 0) -
+            (Number(left?.search_count_30d) || 0),
+        )
+        .slice(0, 12)
+        .map((row) => ({
+          name: row?.name || "Product",
+          searches: Math.max(0, Number(row?.search_count_30d) || 0),
+        })),
+    [rows],
   );
+
+  const chartGeometry = useMemo(() => {
+    const width = 720;
+    const height = 150;
+    if (!chartData.length) return { points: [], line: "", area: "", max: 0 };
+
+    const max = Math.max(1, ...chartData.map((item) => item.searches));
+    const points = chartData.map((item, index) => ({
+      ...item,
+      x: chartData.length === 1 ? width / 2 : (index / (chartData.length - 1)) * width,
+      y: height - (item.searches / max) * (height - 20) - 10,
+    }));
+    const line = points.map((point) => `${point.x},${point.y}`).join(" ");
+    return {
+      points,
+      line,
+      area: `0,${height} ${line} ${width},${height}`,
+      max,
+    };
+  }, [chartData]);
+
+  const totalPages = Math.max(1, Math.ceil(searchedRows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = searchedRows.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+  const pageNumbers = getPageNumbers(currentPage, totalPages);
+  const maxCategorySearches = Math.max(
+    1,
+    ...categoryStats.map((item) => item.searches),
+  );
+
+  const exportCsv = () => {
+    const data = [
+      [
+        "Product",
+        "Product type",
+        "Brand",
+        `Searches (${days} days)`,
+        "Popularity score",
+        "Search weight",
+        `Views (${days} days)`,
+        "Last search",
+      ],
+      ...searchedRows.map((row) => [
+        row?.name || "",
+        formatType(row?.product_type),
+        row?.brand_name || "",
+        row?.search_count_30d || 0,
+        row?.search_popularity_score ?? "",
+        row?.search_weight ?? "",
+        row?.views_30d || 0,
+        row?.last_search_at || "",
+      ]),
+    ];
+    const content = data.map((record) => record.map(quoteCsv).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([content], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "search-popularity-report.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
 
   return (
-    <div className={PAGE_CLASS}>
-      <div className="border-b border-slate-200 pb-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-                Search Popularity Report
-              </h1>
-              <div className="flex h-10 w-10 items-center justify-center rounded-md border border-violet-200 bg-violet-50 text-violet-600 shadow-none">
-                <FaSearch className="text-base" />
-              </div>
-            </div>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Track monthly search demand, engagement quality, and freshness
-              signals across devices and products.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <button
-              type="button"
-              onClick={fetchReport}
-              disabled={loading}
-              className={PRIMARY_BUTTON_CLASS}
-            >
-              {loading ? <FaSpinner className="animate-spin text-sm" /> : <FaSyncAlt className="text-sm" />}
-              <span>Refresh</span>
-            </button>
-          </div>
+    <main className="search-popularity">
+      <header className="search-popularity__header">
+        <div>
+          <h1>Search popularity</h1>
+          <p>
+            Understand high-volume products and search demand across the catalogue.
+          </p>
         </div>
-      </div>
-
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <SummaryCard
-            icon={FaCube}
-            iconClassName="bg-[#EEF3FF] text-[#2F63FF]"
-            label="Devices Returned"
-            value={formatCount(summary.totalRows)}
-            supporting={
-              productType === "all"
-                ? "Across all types"
-                : `Filtered to ${selectedTypeLabel.toLowerCase()}`
-            }
-            sparkline={summary.devicesTrend}
-            sparklineColorClassName="text-[#2F63FF]"
-          />
-          <SummaryCard
-            icon={FaSearch}
-            iconClassName="bg-emerald-50 text-emerald-600"
-            label={`Total Searches (${days}d)`}
-            value={formatCompactCount(summary.totalSearches)}
-            supporting={`Window: last ${days} days`}
-            accentText={
-              summary.totalRows > 0 ? `${formatCount(summary.totalRows)} ranked devices` : null
-            }
-            sparkline={summary.searchesTrend}
-            sparklineColorClassName="text-emerald-500"
-          />
-          <SummaryCard
-            icon={FaFire}
-            iconClassName="bg-violet-50 text-violet-600"
-            label="Top Popularity Score"
-            value={formatScore(summary.topRow?.search_popularity_score, 2)}
-            supporting={summary.topRow?.name || "No leading device yet"}
-            sparkline={summary.topScoreTrend}
-            sparklineColorClassName="text-violet-500"
-          />
-          <SummaryCard
-            icon={FaChartLine}
-            iconClassName="bg-amber-50 text-amber-500"
-            label="Average Score"
-            value={formatScore(summary.averageScore, 2)}
-            supporting={
-              summary.totalRows > 0
-                ? `Across ${formatCount(summary.totalRows)} results`
-                : "No scored devices yet"
-            }
-            sparkline={summary.averageTrend}
-            sparklineColorClassName="text-amber-500"
-          />
-          <SummaryCard
-            icon={FaClock}
-            iconClassName="bg-[#EEF3FF] text-[#2F63FF]"
-            label="Generated At"
-            value={formatDateOnly(generatedAt)}
-            supporting={formatTimeOnly(generatedAt)}
-            badge={
-              generatedAt ? (
-                <span className="rounded-md bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-100">
-                  Live
-                </span>
-              ) : null
-            }
-            sparkline={summary.generatedTrend}
-            sparklineColorClassName="text-[#2F63FF]"
-            className="sm:col-span-2 xl:col-span-1"
-            valueClassName="text-[1.35rem]"
-          />
-        </section>
-
-        <section className={`${PANEL_CLASS} hidden p-4 sm:p-5 lg:block`}>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.15fr_0.72fr_0.72fr_1.2fr_1.1fr]">
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Product Type
-              </label>
-              <select
-                value={productType}
-                onChange={(event) => setProductType(event.target.value)}
-                className={FIELD_CLASS}
-              >
-                {PRODUCT_TYPES.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Days
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={90}
-                value={days}
-                onChange={(event) => setDays(event.target.value)}
-                className={FIELD_CLASS}
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Limit
-              </label>
-              <select
-                value={limit}
-                onChange={(event) => setLimit(event.target.value)}
-                className={FIELD_CLASS}
-              >
-                {[25, 50, 100, 200].map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Sort By
-              </label>
-              <select
-                value={sortField}
-                onChange={(event) => setSortField(event.target.value)}
-                className={FIELD_CLASS}
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Direction
-              </label>
-              <select
-                value={sortDirection}
-                onChange={(event) => setSortDirection(event.target.value)}
-                className={FIELD_CLASS}
-              >
-                <option value="desc">Descending</option>
-                <option value="asc">Ascending</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.2fr_0.55fr] xl:items-center">
-            <div>
-              <div className="relative">
-                <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  className={`${FIELD_CLASS} pl-11`}
-                  placeholder="Search product, brand, type or path..."
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1 text-sm text-slate-500 xl:justify-self-end xl:text-right">
-              <p className="font-medium text-slate-600">{visibleRangeLabel}</p>
-              <p className="inline-flex items-center gap-1.5">
-                Missing values always stay at the bottom
-                <FaInfoCircle className="text-slate-400" />
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="space-y-3 lg:hidden">
+        <div className="search-popularity__header-actions">
           <button
             type="button"
-            onClick={() => setMobileFiltersOpen((previous) => !previous)}
-            className={`${PANEL_CLASS} flex w-full items-center justify-between px-4 py-3 text-left`}
+            className="search-popularity__button"
+            onClick={exportCsv}
+            disabled={!searchedRows.length}
           >
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <FaFilter className="text-[#2F63FF]" />
-              Filters
-            </span>
-            <span className="text-xs font-medium text-slate-500">
-              {mobileFiltersOpen ? "Hide" : "Show"}
-            </span>
+            <FaDownload aria-hidden="true" />
+            Export report
           </button>
+          <button
+            type="button"
+            className="search-popularity__button"
+            onClick={fetchReport}
+            disabled={refreshing}
+          >
+            <FaSyncAlt
+              className={refreshing ? "search-popularity__spin" : ""}
+              aria-hidden="true"
+            />
+            Refresh
+          </button>
+        </div>
+      </header>
 
-          {mobileFiltersOpen ? (
-            <section className={`${PANEL_CLASS} p-4`}>
-              <div className="grid grid-cols-1 gap-3">
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">
-                    Product Type
-                  </label>
-                  <select
-                    value={productType}
-                    onChange={(event) => setProductType(event.target.value)}
-                    className={FIELD_CLASS}
-                  >
-                    {PRODUCT_TYPES.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+      <nav className="search-popularity__tabs" aria-label="Reports">
+        {REPORT_TABS.map((tab) => (
+          <Link
+            key={tab.to}
+            to={tab.to}
+            className={`search-popularity__tab${
+              tab.to === "/reports/search-popularity" ? " is-active" : ""
+            }`}
+            aria-current={
+              tab.to === "/reports/search-popularity" ? "page" : undefined
+            }
+          >
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-slate-700">
-                      Days
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={90}
-                      value={days}
-                      onChange={(event) => setDays(event.target.value)}
-                      className={FIELD_CLASS}
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-slate-700">
-                      Limit
-                    </label>
-                    <select
-                      value={limit}
-                      onChange={(event) => setLimit(event.target.value)}
-                      className={FIELD_CLASS}
-                    >
-                      {[25, 50, 100, 200].map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">
-                    Sort By
-                  </label>
-                  <select
-                    value={sortField}
-                    onChange={(event) => setSortField(event.target.value)}
-                    className={FIELD_CLASS}
-                  >
-                    {SORT_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">
-                    Direction
-                  </label>
-                  <select
-                    value={sortDirection}
-                    onChange={(event) => setSortDirection(event.target.value)}
-                    className={FIELD_CLASS}
-                  >
-                    <option value="desc">Descending</option>
-                    <option value="asc">Ascending</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">
-                    Search
-                  </label>
-                  <div className="relative">
-                    <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      value={query}
-                      onChange={(event) => setQuery(event.target.value)}
-                      className={`${FIELD_CLASS} pl-11`}
-                      placeholder="Search product, brand, type or path..."
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
-          ) : null}
-
-          <div className="px-1 text-sm text-slate-500">
-            <p className="font-medium text-slate-600">{visibleRangeLabel}</p>
-            <p className="mt-1">Missing values always stay at the bottom</p>
+      <section className="search-popularity__metrics" aria-label="Search summary">
+        <article className="search-popularity__metric">
+          <span className="search-popularity__metric-icon is-blue">
+            <FaSearch aria-hidden="true" />
+          </span>
+          <div>
+            <strong>{formatCompactCount(summary.totalSearches)}</strong>
+            <span>Searches across returned products</span>
           </div>
-        </section>
+          <small>Last {days} days</small>
+        </article>
+        <article className="search-popularity__metric">
+          <span className="search-popularity__metric-icon is-green">
+            <FaCube aria-hidden="true" />
+          </span>
+          <div>
+            <strong>{formatCount(rows.length)}</strong>
+            <span>Products tracked</span>
+          </div>
+          <small>{formatCount(summary.scoredCount)} scored</small>
+        </article>
+        <article className="search-popularity__metric">
+          <span className="search-popularity__metric-icon is-amber">
+            <FaFire aria-hidden="true" />
+          </span>
+          <div>
+            <strong>
+              {summary.averageScore === null
+                ? EMPTY_TEXT
+                : formatScore(summary.averageScore, 1)}
+            </strong>
+            <span>Average popularity score</span>
+          </div>
+          <small>Out of 100</small>
+        </article>
+      </section>
 
-        {error ? (
-          <StateBanner
-            icon={FaExclamationCircle}
-            iconClassName="bg-rose-100 text-rose-600"
-            title="Error Loading Report"
-            description="We couldn't load the search popularity data. Please try again."
-            actionLabel="Try Again"
-            onAction={fetchReport}
-            onDismiss={() => setError(null)}
-            className="border-rose-200 bg-rose-50 text-rose-600"
-          />
-        ) : null}
+      {error ? (
+        <div className="search-popularity__error" role="alert">
+          <FaExclamationCircle aria-hidden="true" />
+          <span>{error}</span>
+          <button type="button" onClick={fetchReport} disabled={refreshing}>
+            Try again
+          </button>
+        </div>
+      ) : null}
 
-        {loading ? (
-          <StateBanner
-            icon={FaSpinner}
-            iconClassName="bg-[#EEF3FF] text-[#2F63FF]"
-            title="Loading Search Popularity Report"
-            description="Fetching the latest search demand and engagement insights..."
-            className="border-[#DCE5FF] bg-white text-[#2F63FF]"
-          />
-        ) : null}
+      <section className="search-popularity__charts">
+        <article className="search-popularity__panel search-popularity__trend-panel">
+          <div className="search-popularity__panel-heading">
+            <div>
+              <h2>Search volume across top results</h2>
+              <p>
+                Current search counts by product · last {days} days
+              </p>
+            </div>
+            <span className="search-popularity__panel-tag">
+              Top {chartData.length} products
+            </span>
+          </div>
 
-        <section className="space-y-4 lg:hidden">
-          {!loading && paginatedRows.length === 0 ? (
-            <section className={`${PANEL_CLASS} px-5 py-8 text-center text-sm text-slate-600`}>
-              No devices found for the selected filters.
-            </section>
+          {loading && !rows.length ? (
+            <div className="search-popularity__empty" role="status">
+              <FaSyncAlt className="search-popularity__spin" aria-hidden="true" />
+              Loading search popularity…
+            </div>
+          ) : !chartData.length || !summary.totalSearches ? (
+            <div className="search-popularity__empty">
+              No search events found in this period.
+            </div>
           ) : (
-            paginatedRows.map((row, index) => {
-              const absoluteRank = (currentPage - 1) * pageSize + index + 1;
-              const badgeLabel = row?.badge || "Popular";
-              const typeMeta = getProductTypeMeta(row?.product_type);
-              const productImage = getPrimaryImage(row);
-
-              return (
-                <article
-                  key={row?.product_id ?? `${row?.name}-${absoluteRank}`}
-                  className={`${PANEL_CLASS} px-4 py-4`}
+            <div className="search-popularity__chart">
+              <div className="search-popularity__chart-plot">
+                <svg
+                  viewBox="0 0 720 150"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label="Search volume by highest-volume products"
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-6 min-w-6 items-center justify-center rounded-md bg-[#EEF3FF] px-1.5 text-[11px] font-semibold text-[#2F63FF]">
-                      {row?.hero_rank ?? absoluteRank}
-                    </div>
-
-                    <div className="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-50">
-                      {productImage ? (
-                        <img
-                          src={productImage}
-                          alt={row?.name || "Product thumbnail"}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <FaSearch className="text-slate-300" />
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h2 className="truncate text-base font-semibold text-slate-950">
-                            {row?.name || "Untitled product"}
-                          </h2>
-                          <p className="mt-1 truncate text-sm text-slate-500">
-                            {[row?.brand_name, formatProductType(row?.product_type)]
-                              .filter(Boolean)
-                              .join(" / ") || "No product metadata"}
-                          </p>
-                        </div>
-                        <span
-                          className={`inline-flex shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold ${getBadgeClassName(
-                            badgeLabel,
-                          )}`}
-                        >
-                          {badgeLabel}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-                    <div>
-                      <p className="text-[11px] text-slate-400">Searches 30d</p>
-                      <p className="mt-1 font-semibold text-[#2F63FF]">
-                        {formatCount(row?.search_count_30d)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-slate-400">Score</p>
-                      <p className="mt-1 font-semibold text-[#2F63FF]">
-                        {formatScore(row?.search_popularity_score, 2)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-slate-400">Search Weight</p>
-                      <p className="mt-1 font-semibold text-slate-900">
-                        {formatScore(row?.search_weight, 2)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-slate-400">Views 30d</p>
-                      <p className="mt-1 font-semibold text-slate-900">
-                        {formatCount(row?.views_30d)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-slate-400">Dwell Time</p>
-                      <p className="mt-1 font-semibold text-slate-900">
-                        {formatDuration(row?.avg_dwell_seconds)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-slate-400">Freshness</p>
-                      <p className="mt-1 font-semibold text-slate-900">
-                        {formatScore(row?.freshness_score, 1)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-sm">
-                    <div>
-                      <p className="text-[11px] text-slate-400">Last Search</p>
-                      <p className="mt-1 font-medium text-slate-900">
-                        {formatDateTime(row?.last_search_at)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-slate-400">Last Engagement</p>
-                      <p className="mt-1 font-medium text-slate-900">
-                        {formatDateTime(row?.last_engagement_at)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center gap-2 text-xs">
-                    <span
-                      className={`inline-flex rounded-md px-2.5 py-1 font-semibold ${typeMeta.badgeClassName}`}
+                  <defs>
+                    <linearGradient
+                      id="search-popularity-fill"
+                      x1="0"
+                      x2="0"
+                      y1="0"
+                      y2="1"
                     >
-                      {typeMeta.shortLabel}
-                    </span>
-                    <span className="truncate text-slate-400">
-                      {row?.detail_path || EMPTY_TEXT}
-                    </span>
-                  </div>
-                </article>
-              );
-            })
-          )}
-
-          {sortedRows.length > 0 ? (
-            <section className={`${PANEL_CLASS} px-4 py-3`}>
-              <div className="flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((previous) => Math.max(1, previous - 1))}
-                  disabled={currentPage === 1}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
-                >
-                  <FaChevronLeft />
-                </button>
-
-                <div className="flex items-center gap-2">
-                  {paginationItems.map((item, index) =>
-                    item === "..." ? (
-                      <span
-                        key={`mobile-gap-${index}`}
-                        className="inline-flex h-10 w-10 items-center justify-center text-sm text-slate-400"
-                      >
-                        ...
-                      </span>
-                    ) : (
-                      <button
-                        key={`mobile-page-${item}`}
-                        type="button"
-                        onClick={() => setCurrentPage(Number(item))}
-                        className={`inline-flex h-10 w-10 items-center justify-center rounded-md border text-sm font-semibold transition ${
-                          currentPage === item
-                            ? "border-[#4C35F2] bg-[#4C35F2] text-white"
-                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                        }`}
-                      >
-                        {item}
-                      </button>
-                    ),
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((previous) => Math.min(totalPages, previous + 1))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
-                >
-                  <FaChevronRight />
-                </button>
-              </div>
-            </section>
-          ) : null}
-        </section>
-
-        <section className={`${SURFACE_CLASS} hidden overflow-hidden lg:block`}>
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="border-b border-slate-200 bg-white">
-                <tr>
-                  {[
-                    "Rank",
-                    "Product",
-                    "Type",
-                    "Brand",
-                    "Searches 30d",
-                    "Search Weight",
-                    "Views 30d",
-                    "Dwell Time",
-                    "Freshness",
-                    "Score",
-                    "Badge",
-                    "Last Search",
-                    "Last View",
-                    "Last Engagement",
-                  ].map((heading) => (
-                    <th
-                      key={heading}
-                      className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500"
-                    >
-                      {heading}
-                    </th>
+                      <stop offset="0%" stopColor="#3474ff" stopOpacity="0.18" />
+                      <stop offset="100%" stopColor="#3474ff" stopOpacity="0.015" />
+                    </linearGradient>
+                  </defs>
+                  {[10, 56, 103, 149].map((y) => (
+                    <line key={y} x1="0" y1={y} x2="720" y2={y} />
                   ))}
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-slate-100 bg-white">
-                {!loading && paginatedRows.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={14}
-                      className="px-4 py-10 text-center text-slate-500"
-                    >
-                      No devices found for the selected filters.
-                    </td>
-                  </tr>
-                ) : (
-                  paginatedRows.map((row, index) => {
-                    const absoluteRank = (currentPage - 1) * pageSize + index + 1;
-                    const badgeLabel = row?.badge || "Popular";
-                    const typeMeta = getProductTypeMeta(row?.product_type);
-                    const productImage = getPrimaryImage(row);
-
-                    return (
-                      <tr
-                        key={row?.product_id ?? `${row?.name}-${absoluteRank}`}
-                        className="transition hover:bg-slate-50"
-                      >
-                        <td className="whitespace-nowrap px-4 py-4 font-semibold text-slate-700">
-                          {row?.hero_rank ?? absoluteRank}
-                        </td>
-                        <td className="min-w-[260px] px-4 py-4">
-                          <div className="flex items-start gap-3">
-                            <div className="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-50">
-                              {productImage ? (
-                                <img
-                                  src={productImage}
-                                  alt={row?.name || "Product thumbnail"}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                <FaSearch className="text-slate-300" />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-semibold text-slate-950">
-                                {row?.name || EMPTY_TEXT}
-                              </p>
-                              <p className="mt-1 text-xs text-slate-500">
-                                {row?.detail_path || EMPTY_TEXT}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4">
-                          <span
-                            className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${typeMeta.badgeClassName}`}
-                          >
-                            {typeMeta.shortLabel}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {row?.brand_name || EMPTY_TEXT}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {formatCount(row?.search_count_30d)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {formatScore(row?.search_weight, 2)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {formatCount(row?.views_30d)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {formatDuration(row?.avg_dwell_seconds)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {formatScore(row?.freshness_score, 1)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-base font-semibold text-[#2F63FF]">
-                          {formatScore(row?.search_popularity_score, 2)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4">
-                          <span
-                            className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${getBadgeClassName(
-                              badgeLabel,
-                            )}`}
-                          >
-                            {badgeLabel}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {formatDateTime(row?.last_search_at)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {formatDateTime(row?.last_view_at)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {formatDateTime(row?.last_engagement_at)}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {sortedRows.length > 0 ? (
-            <div className="flex items-center justify-between gap-4 border-t border-slate-200 px-5 py-4">
-              <div className="flex items-center gap-3">
-                <label className="text-sm font-medium text-slate-600">
-                  Rows per page
-                </label>
-                <select
-                  value={pageSize}
-                  onChange={(event) => setPageSize(Number(event.target.value))}
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#4C35F2] focus:ring-0"
-                >
-                  {PAGE_SIZE_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
+                  <polygon points={chartGeometry.area} />
+                  <polyline points={chartGeometry.line} />
+                  {chartGeometry.points.map((point) => (
+                    <circle
+                      key={point.name}
+                      cx={point.x}
+                      cy={point.y}
+                      r="3"
+                    />
                   ))}
-                </select>
+                </svg>
+                <span className="search-popularity__chart-scale is-top">
+                  {formatCompactCount(chartGeometry.max)}
+                </span>
+                <span className="search-popularity__chart-scale is-bottom">0</span>
               </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((previous) => Math.max(1, previous - 1))}
-                  disabled={currentPage === 1}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
-                >
-                  <FaChevronLeft />
-                </button>
-
-                {paginationItems.map((item, index) =>
-                  item === "..." ? (
-                    <span
-                      key={`page-gap-${index}`}
-                      className="inline-flex h-10 w-10 items-center justify-center text-sm text-slate-400"
-                    >
-                      ...
-                    </span>
-                  ) : (
-                    <button
-                      key={`page-${item}`}
-                      type="button"
-                      onClick={() => setCurrentPage(Number(item))}
-                      className={`inline-flex h-10 w-10 items-center justify-center rounded-md border text-sm font-semibold transition ${
-                        currentPage === item
-                          ? "border-[#4C35F2] bg-[#4C35F2] text-white"
-                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  ),
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((previous) => Math.min(totalPages, previous + 1))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
-                >
-                  <FaChevronRight />
-                </button>
+              <div className="search-popularity__chart-labels">
+                <span>Highest search volume</span>
+                <span>Top {chartData.length} results</span>
               </div>
             </div>
-          ) : null}
-        </section>
-    </div>
+          )}
+          <div className="search-popularity__legend">
+            <i aria-hidden="true" />
+            Product search events in the selected period
+            <span>Not a historical time series</span>
+          </div>
+        </article>
+
+        <article className="search-popularity__panel search-popularity__category-panel">
+          <div className="search-popularity__panel-heading">
+            <div>
+              <h2>Popular product types</h2>
+              <p>Search events across returned products</p>
+            </div>
+            <span className="search-popularity__panel-tag">By type</span>
+          </div>
+          {categoryStats.length ? (
+            <div className="search-popularity__category-list">
+              {categoryStats.slice(0, 5).map((item) => (
+                <div className="search-popularity__category-row" key={item.type}>
+                  <span>{formatType(item.type)}</span>
+                  <div className="search-popularity__bar-track">
+                    <i
+                      style={{
+                        width: `${(item.searches / maxCategorySearches) * 100}%`,
+                      }}
+                    />
+                  </div>
+                  <strong>{formatCount(item.searches)}</strong>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="search-popularity__empty search-popularity__empty--small">
+              No product-type data for this period.
+            </div>
+          )}
+        </article>
+      </section>
+
+      <section className="search-popularity__results">
+        <div className="search-popularity__filters">
+          <label className="search-popularity__search">
+            <FaSearch aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search product data…"
+              aria-label="Search products"
+            />
+          </label>
+          <label>
+            <span className="sr-only">Date range</span>
+            <select
+              value={days}
+              onChange={(event) => {
+                setDays(Number(event.target.value));
+                setPage(1);
+              }}
+            >
+              <option value="7">Date range: Last 7 days</option>
+              <option value="30">Date range: Last 30 days</option>
+              <option value="90">Date range: Last 90 days</option>
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">Product type</span>
+            <select
+              value={productType}
+              onChange={(event) => {
+                setProductType(event.target.value);
+                setPage(1);
+              }}
+            >
+              {PRODUCT_TYPES.map((option) => (
+                <option key={option.value} value={option.value}>
+                  Category: {option.label.replace(" product types", "")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="search-popularity__button search-popularity__refresh"
+            onClick={fetchReport}
+            disabled={refreshing}
+          >
+            <FaSyncAlt
+              className={refreshing ? "search-popularity__spin" : ""}
+              aria-hidden="true"
+            />
+            Refresh
+          </button>
+        </div>
+
+        <div className="search-popularity__table-card">
+          <div className="search-popularity__table-heading">
+            <div>
+              <h2>Search popularity by product</h2>
+              <p>
+                Ranked catalogue products · search and engagement signals for the
+                selected period
+              </p>
+            </div>
+            <span>{formatCount(searchedRows.length)} products</span>
+          </div>
+          <div className="search-popularity__table-scroll">
+            <CommonTable className="hooks-table-compact">
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col">Product type</th>
+                  <th scope="col">Searches ({days}d)</th>
+                  <th scope="col">Popularity score</th>
+                  <th scope="col">Search weight</th>
+                  <th scope="col">Views ({days}d)</th>
+                  <th scope="col">Last search</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((row) => (
+                  <tr key={row?.product_id ?? row?.id ?? row?.name}>
+                    <td>
+                      <div className="hooks-table-search-product">
+                        {row?.image_url ? (
+                          <img
+                            src={row.image_url}
+                            alt=""
+                            className="hooks-table-search-image"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="hooks-table-search-placeholder">
+                            <FaCube aria-hidden="true" />
+                          </span>
+                        )}
+                        <span className="hooks-table-search-product-copy">
+                          <strong>{row?.name || "Untitled product"}</strong>
+                          <small>{row?.brand_name || "Brand not set"}</small>
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="hooks-table-search-type">
+                        {formatType(row?.product_type)}
+                      </span>
+                    </td>
+                    <td>{formatCount(row?.search_count_30d)}</td>
+                    <td>
+                      <strong className="hooks-table-search-score">
+                        {formatScore(row?.search_popularity_score, 1)}
+                      </strong>
+                    </td>
+                    <td>{formatScore(row?.search_weight, 1)}</td>
+                    <td>{formatCount(row?.views_30d)}</td>
+                    <td>{formatDateTime(row?.last_search_at)}</td>
+                  </tr>
+                ))}
+                {!loading && pageRows.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="hooks-table-empty">
+                      {error
+                        ? "Search Popularity data could not be loaded."
+                        : "No products match the selected filters."}
+                    </td>
+                  </tr>
+                ) : null}
+                {loading && rows.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="hooks-table-empty">
+                      Loading Search Popularity data…
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </CommonTable>
+          </div>
+          <footer className="search-popularity__table-footer">
+            <span>
+              Showing {searchedRows.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}–
+              {Math.min(currentPage * PAGE_SIZE, searchedRows.length)} of{" "}
+              {searchedRows.length} products
+            </span>
+            <div className="search-popularity__pagination">
+              <button
+                type="button"
+                aria-label="Previous page"
+                disabled={currentPage === 1}
+                onClick={() => setPage((value) => Math.max(1, value - 1))}
+              >
+                <FaChevronLeft aria-hidden="true" />
+              </button>
+              {pageNumbers.map((item, index) =>
+                item === "..." ? (
+                  <span key={`gap-${index}`} aria-hidden="true">…</span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    className={currentPage === item ? "is-current" : ""}
+                    aria-current={currentPage === item ? "page" : undefined}
+                    onClick={() => setPage(item)}
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
+              <button
+                type="button"
+                aria-label="Next page"
+                disabled={currentPage === totalPages}
+                onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+              >
+                <FaChevronRight aria-hidden="true" />
+              </button>
+            </div>
+          </footer>
+        </div>
+      </section>
+    </main>
   );
 };
 

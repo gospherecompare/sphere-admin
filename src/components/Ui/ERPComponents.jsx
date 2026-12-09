@@ -49,15 +49,13 @@ export const Button = ({
 
   return (
     <button
-      className={`${baseClass} ${variants[variant]} ${sizes[size]} ${
-        fullWidth ? "w-full" : ""
-      } ${className}`.trim()}
+
       disabled={disabled || loading}
       onClick={onClick}
       {...props}
     >
       {loading && (
-        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
+        <span  />
       )}
       {children}
     </button>
@@ -77,24 +75,20 @@ export const Input = ({
   ...props
 }) => {
   return (
-    <div className="w-full space-y-2">
+    <div >
       {label && (
-        <label className="text-sm font-semibold text-slate-800">
+        <label >
           {label}
-          {required && <span className="ml-1 text-rose-500">*</span>}
+          {required && <span >*</span>}
         </label>
       )}
       <input
-        className={`${inputClass} ${
-          error
-            ? "border-rose-300 focus:border-rose-500 focus:ring-rose-500/10"
-            : ""
-        } ${className}`.trim()}
+
         disabled={disabled}
         {...props}
       />
-      {error && <p className="text-sm text-rose-600">{error}</p>}
-      {hint && !error && <p className="text-sm text-slate-500">{hint}</p>}
+      {error && <p >{error}</p>}
+      {hint && !error && <p >{hint}</p>}
     </div>
   );
 };
@@ -113,19 +107,15 @@ export const Select = ({
   ...props
 }) => {
   return (
-    <div className="w-full space-y-2">
+    <div >
       {label && (
-        <label className="text-sm font-semibold text-slate-800">
+        <label >
           {label}
-          {required && <span className="ml-1 text-rose-500">*</span>}
+          {required && <span >*</span>}
         </label>
       )}
       <select
-        className={`${inputClass} appearance-none ${
-          error
-            ? "border-rose-300 focus:border-rose-500 focus:ring-rose-500/10"
-            : ""
-        } ${className}`.trim()}
+
         disabled={disabled}
         {...props}
       >
@@ -136,8 +126,8 @@ export const Select = ({
           </option>
         ))}
       </select>
-      {error && <p className="text-sm text-rose-600">{error}</p>}
-      {hint && !error && <p className="text-sm text-slate-500">{hint}</p>}
+      {error && <p >{error}</p>}
+      {hint && !error && <p >{hint}</p>}
     </div>
   );
 };
@@ -189,18 +179,18 @@ export const Alert = ({
 
   return (
     <div
-      className={`${config.bg} ${config.border} ${config.text} flex items-start gap-3 rounded-2xl border px-4 py-3 ${className}`.trim()}
+
       role="alert"
     >
-      <Icon className={`${config.iconColor} mt-0.5 shrink-0`} size={18} />
-      <div className="flex-1">
-        {title && <p className="font-semibold">{title}</p>}
-        {message && <p className="mt-1 text-sm">{message}</p>}
+      <Icon  size={18} />
+      <div >
+        {title && <p >{title}</p>}
+        {message && <p >{message}</p>}
       </div>
       {closeable && (
         <button
           onClick={onClose}
-          className="shrink-0 text-slate-400 transition-colors hover:text-slate-700"
+
           aria-label="Close alert"
         >
           <FaTimes size={14} />
@@ -236,7 +226,7 @@ export const Badge = ({
 
   return (
     <span
-      className={`inline-flex items-center rounded-full font-semibold ${variants[variant]} ${sizes[size]} ${className}`.trim()}
+
     >
       {children}
     </span>
@@ -264,25 +254,23 @@ export const StatCard = ({
   }[color];
 
   return (
-    <div className={`${shellClass} p-5`}>
-      <div className="mb-4 flex items-start justify-between gap-4">
+    <div >
+      <div >
         <div>
-          <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-slate-950">
+          <p >{title}</p>
+          <p >
             {value}
           </p>
         </div>
         {Icon && (
-          <div className={`rounded-2xl p-3 ring-1 ${colorClass}`}>
+          <div >
             <Icon size={20} />
           </div>
         )}
       </div>
       {change && (
         <p
-          className={`text-sm font-semibold ${
-            change.positive ? "text-emerald-600" : "text-rose-600"
-          }`}
+
         >
           {change.positive ? "+ " : "- "}
           {change.value} {change.label}
@@ -321,23 +309,23 @@ export const ProgressBar = ({
   }[size];
 
   return (
-    <div className="w-full">
+    <div >
       {label && (
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm font-medium text-slate-700">{label}</p>
+        <div >
+          <p >{label}</p>
           {showValue && (
-            <p className="text-sm font-medium text-slate-500">
+            <p >
               {percentage.toFixed(0)}%
             </p>
           )}
         </div>
       )}
       <div
-        className={`w-full overflow-hidden rounded-full bg-slate-100 ${sizeClass}`}
+
       >
         <div
-          className={`${colorClass} h-full rounded-full transition-all duration-300`}
-          style={{ width: `${percentage}%` }}
+
+
         />
       </div>
     </div>
@@ -363,16 +351,16 @@ export const Spinner = ({ size = "md", color = "primary", label }) => {
   }[color];
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div className={`${sizes[size]} ${colorClass} animate-spin`}>
+    <div >
+      <div >
         <svg
-          className="h-full w-full"
+
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
         >
           <circle
-            className="opacity-25"
+
             cx="12"
             cy="12"
             r="10"
@@ -380,13 +368,13 @@ export const Spinner = ({ size = "md", color = "primary", label }) => {
             strokeWidth="4"
           />
           <path
-            className="opacity-75"
+
             fill="currentColor"
             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
           />
         </svg>
       </div>
-      {label && <p className="text-sm text-slate-500">{label}</p>}
+      {label && <p >{label}</p>}
     </div>
   );
 };

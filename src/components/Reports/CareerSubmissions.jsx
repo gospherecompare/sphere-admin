@@ -1,12 +1,51 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { FaSearch, FaSpinner, FaSyncAlt } from "react-icons/fa";
+import { NavLink } from "react-router-dom";
+import {
+  FaChevronLeft,
+  FaChevronRight,
+  FaDownload,
+  FaExternalLinkAlt,
+  FaPlus,
+  FaSearch,
+  FaSpinner,
+} from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../../api";
+import CommonTable from "../Ui/CommonTable";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
+import "./CareerSubmissions.css";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 5;
+const EXPORT_PAGE_SIZE = 100;
 const INDIA_TIME_ZONE = "Asia/Kolkata";
-const ROLE_LABELS = { SDE: "MERN Stack Developer" };
+const ROLE_LABELS = { SDE: "MERN Developer" };
+const STATUS_OPTIONS = [
+  { value: "new", label: "New" },
+  { value: "reviewing", label: "Reviewing" },
+  { value: "shortlisted", label: "Shortlisted" },
+  { value: "closed", label: "Closed" },
+];
+const FILTER_TABS = [
+  { value: "all", label: "All applications", countKey: "all" },
+  { value: "new", label: "New", countKey: "new" },
+  { value: "reviewing", label: "Reviewing", countKey: "reviewing" },
+  { value: "shortlisted", label: "Shortlisted", countKey: "shortlisted" },
+  { value: "closed", label: "Closed", countKey: "closed" },
+];
+const EMPTY_COUNTS = {
+  all: 0,
+  new: 0,
+  reviewing: 0,
+  shortlisted: 0,
+  closed: 0,
+};
+const DATE_OPTIONS = [
+  { value: "all", label: "All dates" },
+  { value: "7", label: "Last 7 days" },
+  { value: "30", label: "Last 30 days" },
+  { value: "90", label: "Last 90 days" },
+];
 
-const formatDateTime = (value) => {
+const formatDate = (value) => {
   if (!value) return "-";
   const date = new Date(value);
   return Number.isNaN(date.getTime())
@@ -15,26 +54,46 @@ const formatDateTime = (value) => {
         day: "2-digit",
         month: "short",
         year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: true,
         timeZone: INDIA_TIME_ZONE,
-        timeZoneName: "short",
       }).format(date);
+};
+
+const csvCell = (value) => {
+  let text = String(value ?? "");
+  if (/^\s*[=+\-@]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
 };
 
 const CareerSubmissions = () => {
   const [rows, setRows] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [counts, setCounts] = useState(EMPTY_COUNTS);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const [role, setRole] = useState("all");
+  const [days, setDays] = useState("all");
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
   const [error, setError] = useState("");
+  const [errorType, setErrorType] = useState("");
+
+  const getRequestFilters = useCallback(
+    () => ({
+      q: query.trim(),
+      status,
+      role,
+      days,
+    }),
+    [days, query, role, status],
+  );
 
   const fetchSubmissions = useCallback(async () => {
     setLoading(true);
     setError("");
+    setErrorType("");
 
     try {
       const token = getAuthToken();
@@ -43,8 +102,9 @@ const CareerSubmissions = () => {
       const params = new URLSearchParams({
         page: String(page),
         limit: String(PAGE_SIZE),
+        ...getRequestFilters(),
       });
-      if (query.trim()) params.set("q", query.trim());
+      if (params.get("q") === "") params.delete("q");
 
       const response = await fetch(
         buildUrl(`/api/admin/career-submissions?${params.toString()}`),
@@ -57,64 +117,217 @@ const CareerSubmissions = () => {
       );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data?.message || `Unable to load submissions (HTTP ${response.status})`);
+        throw new Error(
+          data?.message ||
+            `Unable to load submissions (HTTP ${response.status})`,
+        );
       }
 
       setRows(Array.isArray(data?.rows) ? data.rows : []);
       setTotal(Number(data?.total) || 0);
+      setCounts({ ...EMPTY_COUNTS, ...(data?.counts || {}) });
+      setRoles(Array.isArray(data?.roles) ? data.roles : []);
     } catch (fetchError) {
       console.error("Failed to fetch career submissions:", fetchError);
       setRows([]);
       setTotal(0);
+      setCounts(EMPTY_COUNTS);
+      setRoles([]);
       setError(fetchError?.message || "Failed to load career submissions.");
+      setErrorType("load");
     } finally {
       setLoading(false);
     }
-  }, [page, query]);
+  }, [getRequestFilters, page]);
 
   useEffect(() => {
     fetchSubmissions();
   }, [fetchSubmissions]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const firstVisiblePage =
+    totalPages <= 4 || page <= 4 ? 1 : Math.min(page - 1, totalPages - 3);
+  const visiblePages = Array.from(
+    { length: Math.min(4, totalPages) },
+    (_, index) => firstVisiblePage + index,
+  );
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const updateStatus = async (submissionId, nextStatus) => {
+    setUpdatingId(submissionId);
+    setError("");
+    setErrorType("");
+
+    try {
+      const token = getAuthToken();
+      if (!token) throw new Error("Missing admin token. Please login again.");
+
+      const response = await fetch(
+        buildUrl(`/api/admin/career-submissions/${submissionId}/status`),
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status: nextStatus }),
+        },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          data?.message ||
+            `Unable to update application status (HTTP ${response.status})`,
+        );
+      }
+
+      await fetchSubmissions();
+    } catch (updateError) {
+      console.error("Failed to update career submission status:", updateError);
+      setError(updateError?.message || "Failed to update application status.");
+      setErrorType("update");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const exportApplications = async () => {
+    setExporting(true);
+    setError("");
+    setErrorType("");
+
+    try {
+      const token = getAuthToken();
+      if (!token) throw new Error("Missing admin token. Please login again.");
+
+      const filters = getRequestFilters();
+      const exportedRows = [];
+      let exportTotal = 0;
+      for (let exportPage = 1; ; exportPage += 1) {
+        const params = new URLSearchParams({
+          page: String(exportPage),
+          limit: String(EXPORT_PAGE_SIZE),
+          ...filters,
+        });
+        if (params.get("q") === "") params.delete("q");
+
+        const response = await fetch(
+          buildUrl(`/api/admin/career-submissions?${params.toString()}`),
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+          },
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            data?.message ||
+              `Unable to export applications (HTTP ${response.status})`,
+          );
+        }
+
+        const batch = Array.isArray(data?.rows) ? data.rows : [];
+        exportedRows.push(...batch);
+        if (exportPage === 1) exportTotal = Number(data?.total) || 0;
+        if (!batch.length || exportedRows.length >= exportTotal) break;
+      }
+
+      const columns = [
+        ["Candidate", (row) => row.full_name],
+        ["Email", (row) => row.email],
+        ["Position", (row) => ROLE_LABELS[row.role] || row.role],
+        ["Phone", (row) => row.phone_no],
+        ["Submitted", (row) => formatDate(row.created_at)],
+        [
+          "Status",
+          (row) =>
+            STATUS_OPTIONS.find((option) => option.value === row.status)?.label ||
+            row.status,
+        ],
+      ];
+      const csv = [
+        columns.map(([label]) => csvCell(label)).join(","),
+        ...exportedRows.map((row) =>
+          columns.map(([, getValue]) => csvCell(getValue(row))).join(","),
+        ),
+      ].join("\r\n");
+      const blob = new Blob(["\uFEFF", csv], {
+        type: "text/csv;charset=utf-8",
+      });
+      const downloadUrl = URL.createObjectURL(blob);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = downloadUrl;
+      downloadLink.download = "career-submissions.csv";
+      downloadLink.click();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 0);
+    } catch (exportError) {
+      console.error("Failed to export career submissions:", exportError);
+      setError(exportError?.message || "Failed to export career submissions.");
+      setErrorType("export");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="admin-reference-screen admin-reference-submissions career-submissions">
+      <AdminWorkspaceTabs group="reports" />
+
+      <header className="admin-reference-heading">
         <div>
-          <p className="text-sm font-semibold text-blue-700">Reports</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
-            Career Submissions
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Candidate roles and contact details submitted through the MobilesX careers form.
+          <h1>Career submissions</h1>
+          <p>
+            Review job applications, candidate details and recruitment status.
           </p>
         </div>
         <button
+          className="admin-action-button is-primary"
           type="button"
-          onClick={fetchSubmissions}
-          disabled={loading}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          onClick={exportApplications}
+          disabled={loading || exporting || total === 0}
         >
-          {loading ? (
-            <FaSpinner className="animate-spin" />
+          {exporting ? (
+            <FaSpinner className="career-submissions__spinner" aria-hidden="true" />
           ) : (
-            <FaSyncAlt />
+            <FaPlus aria-hidden="true" />
           )}
-          Refresh
+          {exporting ? "Exporting..." : "Export applications"}
         </button>
       </header>
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-600">
-            {total.toLocaleString()} submission{total === 1 ? "" : "s"}
-          </p>
-          <label className="relative block w-full sm:max-w-sm">
-            <FaSearch
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
+      <nav className="career-submissions__status-tabs" aria-label="Application status">
+        {FILTER_TABS.map((tab) => (
+          <button
+            key={tab.value}
+            className={status === tab.value ? "is-active" : ""}
+            type="button"
+            aria-pressed={status === tab.value}
+            onClick={() => {
+              setPage(1);
+              setStatus(tab.value);
+            }}
+          >
+            {tab.label}
+            <span>{Number(counts[tab.countKey] || 0).toLocaleString()}</span>
+          </button>
+        ))}
+        <NavLink
+          className="career-submissions__messages-link"
+          to="/reports/contact-submissions"
+        >
+          Contact messages
+        </NavLink>
+      </nav>
+
+      <section className="admin-reference-table-card career-submissions__card">
+        <div className="admin-reference-toolbar career-submissions__toolbar">
+          <label className="admin-reference-search">
+            <FaSearch aria-hidden="true" />
             <input
               type="search"
               value={query}
@@ -122,122 +335,229 @@ const CareerSubmissions = () => {
                 setPage(1);
                 setQuery(event.target.value);
               }}
-              placeholder="Search role, name, phone, email or ID"
+              placeholder="Search by name, email or role..."
               aria-label="Search career submissions"
-              className="min-h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             />
           </label>
+
+          <label className="career-submissions__filter">
+            <span>Role</span>
+            <select
+              value={role}
+              onChange={(event) => {
+                setPage(1);
+                setRole(event.target.value);
+              }}
+              aria-label="Filter by role"
+            >
+              <option value="all">All roles</option>
+              {roles.map((value) => (
+                <option key={value} value={value}>
+                  {ROLE_LABELS[value] || value}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="career-submissions__filter">
+            <span>Status</span>
+            <select
+              value={status}
+              onChange={(event) => {
+                setPage(1);
+                setStatus(event.target.value);
+              }}
+              aria-label="Filter by status"
+            >
+              <option value="all">All statuses</option>
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="career-submissions__filter">
+            <span>Date</span>
+            <select
+              value={days}
+              onChange={(event) => {
+                setPage(1);
+                setDays(event.target.value);
+              }}
+              aria-label="Filter by submission date"
+            >
+              {DATE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button
+            className="career-submissions__toolbar-export"
+            type="button"
+            onClick={exportApplications}
+            disabled={loading || exporting || total === 0}
+          >
+            <FaDownload aria-hidden="true" />
+            Export
+          </button>
         </div>
 
         {error ? (
-          <div className="m-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <div className="admin-reference-error" role="alert">
             <p>{error}</p>
-            <button
-              type="button"
-              onClick={fetchSubmissions}
-              className="mt-2 font-semibold underline"
-            >
-              Try again
-            </button>
+            {errorType === "load" ? (
+              <button type="button" onClick={fetchSubmissions}>
+                Try again
+              </button>
+            ) : null}
           </div>
         ) : null}
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-left">
-            <thead className="bg-slate-50">
-              <tr className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                <th scope="col" className="px-4 py-3">ID</th>
-                <th scope="col" className="px-4 py-3">Role applied for</th>
-                <th scope="col" className="px-4 py-3">Full name</th>
-                <th scope="col" className="px-4 py-3">Phone number</th>
-                <th scope="col" className="px-4 py-3">Email</th>
-                <th scope="col" className="px-4 py-3">Submitted</th>
+        <div className="admin-reference-table-scroll">
+          <CommonTable className="hooks-table-compact career-submissions__table">
+            <thead>
+              <tr>
+                <th scope="col">Candidate</th>
+                <th scope="col">Email</th>
+                <th scope="col">Position</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Submitted</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
-                    <span className="inline-flex items-center gap-2">
-                      <FaSpinner className="animate-spin" />
-                      Loading submissions...
+                  <td colSpan={7}>
+                    <span className="career-submissions__loading" role="status">
+                      <FaSpinner
+                        className="career-submissions__spinner"
+                        aria-hidden="true"
+                      />
+                      Loading applications...
                     </span>
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
-                    {error ? "Submissions could not be loaded." : "No career submissions found."}
+                  <td colSpan={7}>
+                    {error
+                      ? "Applications could not be loaded."
+                      : "No career applications found."}
                   </td>
                 </tr>
               ) : (
                 rows.map((row) => (
-                  <tr key={row.id} className="text-sm text-slate-700 hover:bg-slate-50">
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-500">
-                      {row.id}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {ROLE_LABELS[row.role] || row.role || "-"}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
+                  <tr key={row.id}>
+                    <td className="career-submissions__candidate">
                       {row.full_name || "-"}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {row.phone_no || "-"}
+                    <td>
+                      {row.email ? (
+                        <a href={`mailto:${row.email}`}>{row.email}</a>
+                      ) : (
+                        "-"
+                      )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">
+                    <td>{ROLE_LABELS[row.role] || row.role || "-"}</td>
+                    <td>{row.phone_no || "-"}</td>
+                    <td>{formatDate(row.created_at)}</td>
+                    <td>
+                      <label
+                        className={`career-submissions__status career-submissions__status--${row.status || "new"}`}
+                      >
+                        <span className="career-submissions__status-dot" />
+                        <select
+                          value={row.status || "new"}
+                          onChange={(event) =>
+                            updateStatus(row.id, event.target.value)
+                          }
+                          disabled={updatingId === row.id}
+                          aria-label={`Change status for ${row.full_name || "candidate"}`}
+                        >
+                          {STATUS_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </td>
+                    <td>
                       {row.email ? (
                         <a
-                          className="text-blue-700 hover:underline"
+                          className="career-submissions__action"
                           href={`mailto:${row.email}`}
+                          aria-label={`Email ${row.full_name || "candidate"}`}
+                          title="Email candidate"
                         >
-                          {row.email}
+                          <FaExternalLinkAlt aria-hidden="true" />
                         </a>
-                      ) : "-"}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-500">
-                      {formatDateTime(row.created_at)}
+                      ) : (
+                        "-"
+                      )}
                     </td>
                   </tr>
                 ))
               )}
             </tbody>
-          </table>
+          </CommonTable>
         </div>
 
-        <footer className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="admin-reference-pagination">
           <span>
             {total === 0
-              ? "No submissions"
+              ? "No applications"
               : `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(
                   page * PAGE_SIZE,
                   total,
-                )} of ${total}`}
+                )} of ${total.toLocaleString()}`}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="admin-reference-pagination-controls">
             <button
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={loading || page <= 1}
-              className="rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label="Previous page"
             >
-              Previous
+              <FaChevronLeft aria-hidden="true" />
             </button>
-            <span>
-              Page {page} of {totalPages}
-            </span>
+            {visiblePages.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                className={pageNumber === page ? "is-active" : ""}
+                type="button"
+                onClick={() => setPage(pageNumber)}
+                disabled={loading}
+                aria-label={`Page ${pageNumber}`}
+                aria-current={pageNumber === page ? "page" : undefined}
+              >
+                {pageNumber}
+              </button>
+            ))}
+            {visiblePages[visiblePages.length - 1] < totalPages ? (
+              <span aria-hidden="true">…</span>
+            ) : null}
             <button
               type="button"
-              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+              onClick={() =>
+                setPage((current) => Math.min(totalPages, current + 1))
+              }
               disabled={loading || page >= totalPages}
-              className="rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label="Next page"
             >
-              Next
+              <FaChevronRight aria-hidden="true" />
             </button>
           </div>
         </footer>
       </section>
-    </main>
+    </div>
   );
 };
 

@@ -1,3 +1,5 @@
+import CommonTable from "../Ui/CommonTable";
+import "./BlogEditor.css";
 import React, {
   useDeferredValue,
   useEffect,
@@ -5,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 import Cookies from "js-cookie";
 import {
   FaBold,
@@ -40,6 +42,7 @@ import {
   FaImage,
   FaStar,
   FaCheckCircle,
+  FaCalendarAlt,
   FaUserEdit,
 } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../../api";
@@ -95,6 +98,7 @@ const STORY_CATEGORY_OPTIONS = [
   { value: "mobiles", label: "Mobiles (Legacy)" },
   { value: "news", label: "News" },
 ];
+const NEWS_ARTICLES_PAGE_SIZE = 5;
 
 const HERO_IMAGE_SOURCE = {
   ASSET: "asset",
@@ -315,37 +319,6 @@ const getAiSummaryStatusMeta = (value = "not_created") => {
   };
 };
 
-const getAuthorInitials = (value) => {
-  const parts = String(value || "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-
-  if (!parts.length) return "NA";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
-};
-
-const getCategoryBadgeClassName = (value) => {
-  const normalized = String(value || "")
-    .trim()
-    .toLowerCase();
-
-  if (["guides", "guide"].includes(normalized)) {
-    return "border-violet-200 bg-violet-50 text-violet-700";
-  }
-  if (["launches", "launch"].includes(normalized)) {
-    return "border-orange-200 bg-orange-50 text-orange-700";
-  }
-  if (["mobiles", "smartphones"].includes(normalized)) {
-    return "border-blue-200 bg-blue-50 text-blue-700";
-  }
-  if (["gadgets"].includes(normalized)) {
-    return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  }
-  return "border-slate-200 bg-slate-50 text-slate-700";
-};
-
 const getDefaultAuthorName = () => {
   try {
     return String(Cookies.get("username") || "").trim();
@@ -532,6 +505,34 @@ const decodeHtmlEntitiesOnce = (value) => {
   });
 
   return text;
+};
+
+const getArticleSummary = (row) => {
+  const source = [
+    row?.excerpt,
+    row?.summary,
+    row?.content_plain,
+    row?.content,
+    row?.content_rendered,
+    row?.content_template,
+    row?.body,
+  ].find((value) => typeof value === "string" && value.trim());
+
+  if (!source) {
+    return row?.slug
+      ? `/blog/${row.slug}`
+      : "Add a short article summary";
+  }
+
+  const plainText = decodeHtmlEntitiesOnce(
+    sanitizeArticleMarkup(source).replace(/<[^>]*>/g, " "),
+  )
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return plainText.length > 150
+    ? `${plainText.slice(0, 147).trimEnd()}...`
+    : plainText;
 };
 
 const containsArticleMarkup = (value) =>
@@ -748,9 +749,33 @@ const resolveStoredArticleContent = (record, fallback = "") => {
   return normalizeArticleContent(match || fallback);
 };
 
+const NewsWorkspaceTabs = () => (
+  <nav
+    className="admin-workspace-tabs admin-news-tabs"
+    aria-label="Content sections"
+  >
+    <button
+      type="button"
+      className="admin-workspace-tab is-active"
+      aria-current="page"
+    >
+      News Articles
+    </button>
+    <button
+      type="button"
+      className="admin-workspace-tab"
+      disabled
+      title="Email updates are not available in this workspace yet."
+    >
+      Email Updates
+    </button>
+  </nav>
+);
+
 const BlogEditor = () => {
   const toast = useToast();
   const { id: routeArticleId } = useParams();
+  const setPageBreadcrumbTail = useOutletContext();
   // Auto-load article if route param is present and not already loaded
   useEffect(() => {
     if (routeArticleId && String(blogId) !== String(routeArticleId)) {
@@ -816,7 +841,6 @@ const BlogEditor = () => {
   const [libraryAuthorFilter, setLibraryAuthorFilter] = useState("all");
   const [libraryQuery, setLibraryQuery] = useState("");
   const [libraryPage, setLibraryPage] = useState(1);
-  const [libraryPageSize, setLibraryPageSize] = useState(10);
   const [selectedLibraryIds, setSelectedLibraryIds] = useState([]);
   const [bulkAuthorUserId, setBulkAuthorUserId] = useState("");
   const [bulkUpdating, setBulkUpdating] = useState(false);
@@ -849,6 +873,15 @@ const BlogEditor = () => {
     isUnderline: false,
   });
   const storyEditorRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof setPageBreadcrumbTail !== "function") return undefined;
+
+    setPageBreadcrumbTail(
+      workspaceView === "composer" ? (blogId ? "Edit" : "Create") : null,
+    );
+    return () => setPageBreadcrumbTail(null);
+  }, [blogId, setPageBreadcrumbTail, workspaceView]);
   const heroImageInputRef = useRef(null);
   const inlineImageInputRef = useRef(null);
   const linkUrlInputRef = useRef(null);
@@ -1071,14 +1104,20 @@ const BlogEditor = () => {
   ]);
 
   const totalLibraryPages = useMemo(
-    () => Math.max(1, Math.ceil(filteredLibrary.length / libraryPageSize)),
-    [filteredLibrary.length, libraryPageSize],
+    () =>
+      Math.max(
+        1,
+        Math.ceil(filteredLibrary.length / NEWS_ARTICLES_PAGE_SIZE),
+      ),
+    [filteredLibrary.length],
   );
-
   const paginatedLibrary = useMemo(() => {
-    const start = (libraryPage - 1) * libraryPageSize;
-    return filteredLibrary.slice(start, start + libraryPageSize);
-  }, [filteredLibrary, libraryPage, libraryPageSize]);
+    const start = (libraryPage - 1) * NEWS_ARTICLES_PAGE_SIZE;
+    return filteredLibrary.slice(
+      start,
+      start + NEWS_ARTICLES_PAGE_SIZE,
+    );
+  }, [filteredLibrary, libraryPage]);
 
   const selectedLibraryIdSet = useMemo(
     () => new Set(selectedLibraryIds),
@@ -1836,7 +1875,6 @@ const BlogEditor = () => {
   }, [
     libraryAuthorFilter,
     libraryCategoryFilter,
-    libraryPageSize,
     libraryQuery,
     libraryStatus,
     libraryTab,
@@ -2072,29 +2110,6 @@ const BlogEditor = () => {
     : editorUiState.isFocused
       ? "Cursor active"
       : "Click editor to start";
-
-  const getComposerIconButtonClassName = (active, disabled = false) =>
-    `inline-flex h-9 w-9 items-center justify-center border text-sm transition ${
-      disabled
-        ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-300"
-        : active
-          ? "border-[#7C3AED]/20 bg-[#F3EEFF] text-[#5B34E6]"
-          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-    }`;
-  const composerFieldClassName =
-    "h-11 w-full border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-0";
-  const composerTextareaClassName =
-    "w-full border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-0";
-  const composerButtonClassName =
-    "inline-flex items-center justify-center border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50";
-  const composerDangerButtonClassName =
-    "inline-flex items-center justify-center border border-red-200 bg-red-50 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-100";
-  const listingFieldClassName =
-    "h-11 w-full border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-0 md:px-4";
-  const listingButtonClassName =
-    "inline-flex h-11 items-center justify-center gap-2 border border-slate-200 bg-white px-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 md:px-4";
-  const listingIconButtonClassName =
-    "inline-flex h-9 w-9 items-center justify-center border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900";
 
   const applyEditorBlockMode = (nextMode) => {
     storyEditorRef.current?.saveSelection?.();
@@ -2446,15 +2461,6 @@ const BlogEditor = () => {
     void loadBlogArticle(Number(row.id));
   };
 
-  const clearLibraryFilters = () => {
-    setLibraryTab("all");
-    setLibraryStatus("all");
-    setLibraryCategoryFilter("all");
-    setLibraryAuthorFilter("all");
-    setLibraryQuery("");
-    setSelectedLibraryIds([]);
-  };
-
   const toggleLibrarySelection = (rowId) => {
     setSelectedLibraryIds((prev) =>
       prev.includes(rowId)
@@ -2738,9 +2744,11 @@ const BlogEditor = () => {
     selectedPageIds.every((id) => selectedLibraryIdSet.has(id));
 
   const currentPageRangeStart =
-    filteredLibrary.length === 0 ? 0 : (libraryPage - 1) * libraryPageSize + 1;
+    filteredLibrary.length === 0
+      ? 0
+      : (libraryPage - 1) * NEWS_ARTICLES_PAGE_SIZE + 1;
   const currentPageRangeEnd = Math.min(
-    libraryPage * libraryPageSize,
+    libraryPage * NEWS_ARTICLES_PAGE_SIZE,
     filteredLibrary.length,
   );
 
@@ -2790,8 +2798,6 @@ const BlogEditor = () => {
 
     return libraryRows.find((row) => Number(row?.id) === activeId) || null;
   }, [blogId, libraryRows, selectedLibraryId]);
-  const composerEntryLabel = blogId ? "Edit Blog Post" : "Add New Post";
-  const composerCrumbLabel = blogId ? "Edit Post" : "Add New Post";
   const composerStatusKey = getListingStatusKey({
     status,
     is_published: status === "published",
@@ -2892,13 +2898,6 @@ const BlogEditor = () => {
     toast.error(error, "Something went wrong");
   }, [error, toast]);
 
-  const focusSlugField = () => {
-    setComposerSidebarTab("block");
-    setTimeout(() => {
-      slugInputRef.current?.focus();
-      slugInputRef.current?.select?.();
-    }, 40);
-  };
   const focusTagsField = () => {
     setComposerSidebarTab("post");
     setTimeout(() => {
@@ -2907,187 +2906,174 @@ const BlogEditor = () => {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1720px] flex-col gap-8 px-1 py-2">
+    <div
+      className={`admin-reference-screen admin-news-workspace${workspaceView === "composer" ? " admin-news-workspace--editor" : ""}`}
+    >
       {workspaceView === "listing" ? (
-        <div className="px-1 py-1 sm:px-2">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-            <div className="min-w-0">
-              <h1 className="text-[2.15rem] font-semibold tracking-[-0.04em] text-slate-950">
-                All Posts
-              </h1>
-              <p className="mt-2 max-w-3xl text-[15px] leading-7 text-slate-600">
-                Manage and organize all your blog posts in one place.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <header className="admin-reference-heading admin-news-page-header">
+          <div className="admin-news-title-copy">
+            <h1>News articles</h1>
+            <p>Create, edit and publish technology news and editorial content.</p>
+          </div>
+          <div className="admin-news-header-actions">
+            <div className="admin-news-create-menu">
               <button
                 type="button"
-                onClick={exportLibraryCsv}
-                disabled={filteredLibrary.length === 0}
-                className="inline-flex h-11 items-center justify-center gap-2 border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60 md:px-5"
+                onClick={() => {
+                  setNewPostMenuOpen(false);
+                  startNewGeneralArticle();
+                }}
+                className="admin-action-button is-primary admin-news-button admin-news-button--primary"
               >
-                <FaDownload className="text-xs" />
-                Export
+                <FaPlus aria-hidden="true" />
+                Create article
+              </button>
+              <button
+                type="button"
+                onClick={() => setNewPostMenuOpen((prev) => !prev)}
+                className="admin-action-button is-primary admin-news-button admin-news-button--primary admin-news-create-menu__toggle"
+                aria-label="Choose article type"
+                aria-expanded={newPostMenuOpen}
+              >
+                <FaChevronDown aria-hidden="true" />
               </button>
 
-              <div className="relative inline-flex border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewPostMenuOpen(false);
-                    startNewGeneralArticle();
-                  }}
-                  className="inline-flex h-11 items-center gap-2 bg-[#5B2EFF] px-3 text-sm font-semibold text-white transition hover:bg-[#4D23E0] md:px-5"
-                >
-                  <FaPlus className="text-xs" />
-                  New Post
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNewPostMenuOpen((prev) => !prev)}
-                  className="inline-flex h-11 items-center border-l border-white/20 bg-[#5B2EFF] px-3 text-white transition hover:bg-[#4D23E0]"
-                >
-                  <FaChevronDown className="text-xs" />
-                </button>
-
-                {newPostMenuOpen ? (
-                  <div className="absolute right-0 top-[calc(100%+0.75rem)] z-20 w-56 overflow-hidden border border-slate-200 bg-white">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewPostMenuOpen(false);
-                        startNewGeneralArticle();
-                      }}
-                      className="flex w-full items-start border-b border-slate-200 px-3 py-3 text-left transition hover:bg-slate-50"
-                    >
-                      <div>
-                        <div className="text-sm font-semibold text-slate-900">
-                          General article
-                        </div>
-                        <div className="mt-1 text-xs leading-5 text-slate-500">
-                          Start a normal post not linked to a product.
-                        </div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewPostMenuOpen(false);
-                        startNewProductStory();
-                      }}
-                      className="flex w-full items-start px-3 py-3 text-left transition hover:bg-slate-50"
-                    >
-                      <div>
-                        <div className="text-sm font-semibold text-slate-900">
-                          Product-linked story
-                        </div>
-                        <div className="mt-1 text-xs leading-5 text-slate-500">
-                          Build a post from a connected device profile.
-                        </div>
-                      </div>
-                    </button>
-                  </div>
-                ) : null}
-              </div>
+              {newPostMenuOpen ? (
+                <div className="admin-news-create-menu__items">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewPostMenuOpen(false);
+                      startNewGeneralArticle();
+                    }}
+                  >
+                    <strong>General article</strong>
+                    <span>Start a normal post not linked to a product.</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewPostMenuOpen(false);
+                      startNewProductStory();
+                    }}
+                  >
+                    <strong>Product-linked story</strong>
+                    <span>Build a post from a connected device profile.</span>
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
-        </div>
+        </header>
       ) : (
-        <div className="px-1 py-1 sm:px-2">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-                <span>Dashboard</span>
-                <FaChevronRight className="text-[10px] text-slate-300" />
-                <span>Blog</span>
-                <FaChevronRight className="text-[10px] text-slate-300" />
-                <button
-                  type="button"
-                  onClick={() => setWorkspaceView("listing")}
-                  className="transition hover:text-slate-900"
-                >
-                  All Posts
-                </button>
-                <FaChevronRight className="text-[10px] text-slate-300" />
-                <span className="text-slate-700">{composerCrumbLabel}</span>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <h1 className="text-[2.1rem] font-semibold tracking-[-0.04em] text-slate-950">
-                  {composerEntryLabel}
-                </h1>
-                <span
-                  className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${LISTING_STATUS_BADGES[composerStatusKey] || LISTING_STATUS_BADGES.draft}`}
-                >
-                  {composerStatusLabel}
-                </span>
-              </div>
-
-              <p className="mt-2 text-[15px] text-slate-600">
-                Last updated: {composerUpdatedLabel}
-                {authorName ? ` by ${authorName}` : ""}
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <button
-                type="button"
-                onClick={() => saveBlog("draft")}
-                disabled={saving}
-                className={`${composerButtonClassName} h-11 px-5 disabled:opacity-60`}
-              >
-                {saving && !isComposerPublished
-                  ? "Saving..."
-                  : isComposerPublished
-                    ? "Unpublish"
-                    : "Save as Draft"}
+        <header className="admin-reference-heading admin-news-page-header admin-news-page-header--editor">
+          <div className="admin-news-editor-heading">
+            <div className="admin-news-breadcrumbs">
+              <span>Admin</span>
+              <FaChevronRight aria-hidden="true" />
+              <span>Content</span>
+              <FaChevronRight aria-hidden="true" />
+              <button type="button" onClick={() => setWorkspaceView("listing")}>
+                News articles
               </button>
-
-              <button
-                type="button"
-                onClick={() => setComposerPreviewOpen(true)}
-                className={`${composerButtonClassName} h-11 gap-2 px-5`}
-              >
-                <FaRegEye className="text-sm" />
-                Preview
-              </button>
-
-              <div className="inline-flex overflow-hidden border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => saveBlog("published")}
-                  disabled={saving}
-                  className="inline-flex h-11 items-center justify-center gap-2 bg-[#5B2EFF] px-5 text-sm font-semibold text-white transition hover:bg-[#4D23E0] disabled:opacity-60"
-                >
-                  <FaUpload className="text-[11px]" />
-                  {saving && isComposerPublished ? "Publishing..." : "Publish"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setComposerSidebarTab("post")}
-                  className="inline-flex h-11 items-center justify-center border-l border-white/20 bg-[#5B2EFF] px-3 text-white transition hover:bg-[#4D23E0]"
-                >
-                  <FaChevronDown className="text-xs" />
-                </button>
-              </div>
+              <FaChevronRight aria-hidden="true" />
+              <span>{blogId ? "Edit" : "Create"}</span>
             </div>
+            <div className="admin-news-editor-title-row">
+              <h1>Article editor</h1>
+              <span className={`admin-news-status admin-news-status--${composerStatusKey}`}>
+                {composerStatusLabel}
+              </span>
+            </div>
+            <p>Write and optimize a news article with editorial and SEO controls.</p>
+            <span className="admin-news-last-updated">
+              Last updated: {composerUpdatedLabel}
+              {authorName ? ` by ${authorName}` : ""}
+            </span>
           </div>
-        </div>
+          <div className="admin-news-header-actions">
+            <button
+              type="button"
+              onClick={() => saveBlog("draft")}
+              disabled={saving}
+              className="admin-action-button admin-news-button"
+            >
+              {saving && !isComposerPublished
+                ? "Saving..."
+                : isComposerPublished
+                  ? "Unpublish"
+                  : "Save draft"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setComposerPreviewOpen(true)}
+              className="admin-action-button admin-news-button admin-news-preview-button"
+            >
+              <FaRegEye aria-hidden="true" />
+              Preview
+            </button>
+            <button
+              type="button"
+              onClick={() => saveBlog("published")}
+              disabled={saving}
+              className="admin-action-button is-primary admin-news-button admin-news-button--primary"
+            >
+              <FaUpload aria-hidden="true" />
+              {saving && isComposerPublished ? "Publishing..." : "Publish"}
+            </button>
+          </div>
+        </header>
       )}
 
-      <div className="mb-5">
+      {workspaceView === "listing" ? (
+        <section className="admin-news-metrics" aria-label="Article statistics">
+          {libraryStatusTabs
+            .filter((tab) => tab.key !== "trash")
+            .map((tab) => {
+              const label = tab.key === "all" ? "Total articles" : tab.label;
+              const icon =
+                tab.key === "published" ? (
+                  <FaCheckCircle aria-hidden="true" />
+                ) : tab.key === "draft" ? (
+                  <FaPen aria-hidden="true" />
+                ) : tab.key === "scheduled" ? (
+                  <FaCalendarAlt aria-hidden="true" />
+                ) : (
+                  <FaNewspaper aria-hidden="true" />
+                );
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setLibraryTab(tab.key)}
+                  aria-pressed={libraryTab === tab.key}
+                  className={`admin-news-metric admin-news-metric--${tab.key}`}
+                >
+                  <span className="admin-news-metric__icon">{icon}</span>
+                  <span className="admin-news-metric__copy">
+                    <strong>{tab.count.toLocaleString()}</strong>
+                    <span>{label}</span>
+                  </span>
+                </button>
+              );
+            })}
+        </section>
+      ) : null}
+
+      <NewsWorkspaceTabs />
+
+      <div className="admin-news-content">
         {workspaceView === "listing" ? (
-          <div className="overflow-hidden border border-slate-200 bg-white">
-            <div className="border-b border-slate-200 px-2 py-4 md:px-6 md:py-6">
-              <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.8fr)_repeat(3,minmax(0,0.95fr))_auto_auto]">
-                <div className="relative min-w-0">
-                  <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 md:left-4" />
+          <div className="admin-news-list">
+            <div className="admin-news-toolbar">
+              <div className="admin-news-filter-grid">
+                <div className="admin-news-search">
+                  <FaSearch aria-hidden="true" />
                   <input
                     value={libraryQuery}
                     onChange={(event) => setLibraryQuery(event.target.value)}
-                    placeholder="Search posts by title, keyword..."
-                    className="h-11 w-full border border-slate-200 bg-white pl-10 pr-2 text-sm text-slate-800 outline-none transition focus:border-slate-400 focus:ring-0 md:pl-11 md:pr-4"
+                    placeholder="Search by title or content..."
+                    aria-label="Search news articles"
                   />
                 </div>
 
@@ -3096,9 +3082,9 @@ const BlogEditor = () => {
                   onChange={(event) =>
                     setLibraryCategoryFilter(event.target.value)
                   }
-                  className={listingFieldClassName}
+                  aria-label="Filter by category"
                 >
-                  <option value="all">All Categories</option>
+                  <option value="all">Category: All</option>
                   {libraryCategoryOptions.map((option) => (
                     <option key={option} value={option}>
                       {getCategoryLabel(option)}
@@ -3107,13 +3093,24 @@ const BlogEditor = () => {
                 </select>
 
                 <select
+                  value={libraryStatus}
+                  onChange={(event) => setLibraryStatus(event.target.value)}
+                  aria-label="Filter by status"
+                >
+                  <option value="all">Status: All</option>
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                  <option value="scheduled">Scheduled</option>
+                </select>
+
+                <select
                   value={libraryAuthorFilter}
                   onChange={(event) =>
                     setLibraryAuthorFilter(event.target.value)
                   }
-                  className={listingFieldClassName}
+                  aria-label="Filter by author"
                 >
-                  <option value="all">All Authors</option>
+                  <option value="all">Author: All</option>
                   {libraryAuthorOptions.map((option) => (
                     <option key={option} value={option}>
                       {option}
@@ -3121,96 +3118,45 @@ const BlogEditor = () => {
                   ))}
                 </select>
 
-                <select
-                  value={libraryStatus}
-                  onChange={(event) => setLibraryStatus(event.target.value)}
-                  className={listingFieldClassName}
-                >
-                  <option value="all">All Status</option>
-                  <option value="published">Published</option>
-                  <option value="draft">Draft</option>
-                  <option value="scheduled">Scheduled</option>
-                </select>
-
                 <button
                   type="button"
-                  onClick={() => loadLibrary()}
-                  disabled={libraryLoading}
-                  className={`${listingButtonClassName} disabled:opacity-60`}
+                  onClick={exportLibraryCsv}
+                  disabled={filteredLibrary.length === 0}
+                  className="admin-news-button admin-news-export"
                 >
-                  {libraryLoading ? (
-                    <FaSyncAlt className="animate-spin text-xs" />
-                  ) : (
-                    <FaFilter className="text-xs" />
-                  )}
-                  Filter
+                  <FaDownload aria-hidden="true" />
+                  Export
                 </button>
-
-                <button
-                  type="button"
-                  onClick={clearLibraryFilters}
-                  className={listingButtonClassName}
-                >
-                  Clear
-                </button>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto border-b border-slate-200">
-              <div className="flex min-w-max">
-                {libraryStatusTabs.map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setLibraryTab(tab.key)}
-                    className={`inline-flex items-center gap-3 border-r border-slate-200 px-3 py-3 text-sm font-semibold transition md:px-4 ${
-                      libraryTab === tab.key
-                        ? "bg-slate-50 text-[#5138EE]"
-                        : "bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    <span
-                      className={`border px-2 py-1 text-[11px] font-bold ${
-                        libraryTab === tab.key
-                          ? tab.pillClassName
-                          : "border-slate-200 bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  </button>
-                ))}
               </div>
             </div>
 
             {libraryError ? (
-              <div className="border-b border-slate-200 bg-red-50 px-2 py-3 text-sm text-red-700 md:px-4">
+              <div className="admin-news-error">
                 {libraryError}
               </div>
             ) : null}
 
             {selectedLibraryIds.length ? (
-              <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-2 py-3 md:px-4 xl:flex-row xl:items-center xl:justify-between">
+              <div className="admin-news-bulk-toolbar">
                 <div>
-                  <div className="text-sm font-semibold text-slate-900">
+                  <div >
                     {selectedLibraryIds.length} selected
                   </div>
-                  <div className="mt-0.5 text-xs text-slate-500">
+                  <div >
                     {selectedPublishedCount} published, {selectedDraftCount}{" "}
                     draft
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center xl:justify-end">
-                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+                <div >
+                  <div >
                     <select
                       value={bulkAuthorUserId}
                       onChange={(event) =>
                         setBulkAuthorUserId(event.target.value)
                       }
                       disabled={bulkUpdating || authorOptions.length === 0}
-                      className="h-9 min-w-[220px] border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none transition focus:border-slate-400 disabled:opacity-60"
+
                     >
                       <option value="">Choose author</option>
                       {authorOptions.map((option) => (
@@ -3223,9 +3169,9 @@ const BlogEditor = () => {
                       type="button"
                       onClick={() => void bulkAssignAuthor()}
                       disabled={bulkUpdating || !bulkAuthorUserId}
-                      className="inline-flex h-9 items-center justify-center gap-2 border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-700 transition hover:bg-violet-50 disabled:opacity-60"
+
                     >
-                      <FaUserEdit className="text-xs" />
+                      <FaUserEdit  />
                       Assign Author
                     </button>
                   </div>
@@ -3239,12 +3185,12 @@ const BlogEditor = () => {
                       )
                     }
                     disabled={bulkUpdating}
-                    className="inline-flex h-9 items-center justify-center gap-2 border border-emerald-200 bg-white px-3 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-60"
+
                   >
                     {bulkUpdating ? (
-                      <FaSyncAlt className="animate-spin text-xs" />
+                      <FaSyncAlt  />
                     ) : (
-                      <FaCheckCircle className="text-xs" />
+                      <FaCheckCircle  />
                     )}
                     Publish
                   </button>
@@ -3257,18 +3203,18 @@ const BlogEditor = () => {
                       )
                     }
                     disabled={bulkUpdating}
-                    className="inline-flex h-9 items-center justify-center gap-2 border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-white disabled:opacity-60"
+
                   >
-                    <FaEraser className="text-xs" />
+                    <FaEraser  />
                     Draft
                   </button>
                   <button
                     type="button"
                     onClick={() => void bulkDeleteNewsArticles()}
                     disabled={bulkUpdating}
-                    className="inline-flex h-9 items-center justify-center gap-2 border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+
                   >
-                    <FaTrashAlt className="text-xs" />
+                    <FaTrashAlt  />
                     Delete
                   </button>
                   <button
@@ -3278,7 +3224,7 @@ const BlogEditor = () => {
                       setBulkAuthorUserId("");
                     }}
                     disabled={bulkUpdating}
-                    className="inline-flex h-9 items-center justify-center gap-2 border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-500 transition hover:bg-white disabled:opacity-60"
+
                   >
                     Clear
                   </button>
@@ -3286,38 +3232,36 @@ const BlogEditor = () => {
               </div>
             ) : null}
 
-            <div className="hidden lg:block overflow-x-auto">
-              <table className="min-w-[1160px] w-full divide-y divide-slate-200">
-                <thead className="bg-white">
-                  <tr className="text-left text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
-                    <th className="w-12 px-4 py-4">
-                      <input
-                        type="checkbox"
-                        checked={areAllPageRowsSelected}
-                        onChange={toggleLibrarySelectionForPage}
-                        disabled={bulkUpdating || paginatedLibrary.length === 0}
-                        aria-label="Select visible news articles"
-                        className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
-                      />
+            <div className="admin-news-table-wrap">
+              <CommonTable className="hooks-table-compact">
+                <thead>
+                  <tr>
+                    <th>
+                      <div className="hooks-table-news-heading">
+                        <input
+                          type="checkbox"
+                          checked={areAllPageRowsSelected}
+                          onChange={toggleLibrarySelectionForPage}
+                          disabled={bulkUpdating || paginatedLibrary.length === 0}
+                          aria-label="Select visible news articles"
+                        />
+                        <span>Article</span>
+                      </div>
                     </th>
-                    <th className="min-w-[560px] px-4 py-4">Title</th>
-                    <th className="w-[180px] px-4 py-4">Author</th>
-                    <th className="w-[200px] px-4 py-4">Category</th>
-                    <th className="w-[140px] px-4 py-4">AI Summary</th>
-                    <th className="w-[130px] px-4 py-4">Status</th>
-                    <th className="w-[220px] min-w-[220px] whitespace-nowrap px-4 py-4">
-                      Published On
-                    </th>
-                    <th className="w-[140px] px-4 py-4 text-right">Actions</th>
+                    <th>Category</th>
+                    <th>Author</th>
+                    <th>Published</th>
+                    <th>Updated</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-200">
+                <tbody>
                   {libraryLoading && libraryRows.length === 0 ? (
                     <tr>
                       <td
                         colSpan={7}
-                        className="px-4 py-12 text-center text-sm text-slate-500"
                       >
                         Loading content library...
                       </td>
@@ -3326,7 +3270,6 @@ const BlogEditor = () => {
                     <tr>
                       <td
                         colSpan={7}
-                        className="px-4 py-12 text-center text-sm text-slate-500"
                       >
                         {libraryTab === "trash"
                           ? "Trash view is ready for future deleted-record support."
@@ -3347,140 +3290,69 @@ const BlogEditor = () => {
                         true,
                       );
                       const updatedDate = formatDateParts(row.updated_at);
-                      const aiSummaryStatus = getAiSummaryStatusMeta(
-                        row.ai_summary_status,
-                      );
 
                       return (
-                        <tr
-                          key={row.id}
-                          className={`align-top transition ${
-                            selectedLibraryId === row.id
-                              ? "bg-violet-50/70"
-                              : "bg-white hover:bg-slate-50/70"
-                          }`}
-                        >
-                          <td className="px-4 py-4">
-                            <input
-                              type="checkbox"
-                              checked={selectedLibraryIds.includes(rowId)}
-                              onChange={() => toggleLibrarySelection(rowId)}
-                              disabled={bulkUpdating}
-                              aria-label={`Select ${row.title || "news article"}`}
-                              className="mt-1 h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
-                            />
-                          </td>
-
-                          <td className="px-4 py-4">
-                            <div className="flex items-start gap-4">
-                              <div className="h-14 w-20 shrink-0 overflow-hidden border border-slate-200 bg-slate-100">
-                                {row.hero_image ? (
-                                  <img
-                                    src={row.hero_image}
-                                    alt={
-                                      row.hero_image_alt ||
-                                      row.title ||
-                                      "Story cover"
-                                    }
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="flex h-full items-center justify-center bg-slate-100 text-slate-500">
-                                    <FaNewspaper className="text-lg" />
-                                  </div>
-                                )}
-                              </div>
-
-                              <div className="min-w-0 flex-1">
-                                <div className="line-clamp-2 w-full text-[15px] font-semibold leading-6 text-slate-950">
+                        <tr key={row.id}>
+                          <td>
+                            <div className="hooks-table-news-article">
+                              <input
+                                type="checkbox"
+                                checked={selectedLibraryIds.includes(rowId)}
+                                onChange={() => toggleLibrarySelection(rowId)}
+                                disabled={bulkUpdating}
+                                aria-label={`Select ${row.title || "news article"}`}
+                              />
+                              <div className="hooks-table-product-copy">
+                                <div className="hooks-table-product-name">
                                   {row.title || "Untitled content"}
                                 </div>
-                                <div className="mt-1 truncate text-xs text-slate-500">
-                                  {row.slug
-                                    ? `/blog/${row.slug}`
-                                    : "Slug will be generated on save"}
-                                </div>
-                                {row.product_names ? (
-                                  <div className="mt-1 line-clamp-2 text-xs text-slate-500">
-                                    Products: {row.product_names}
-                                  </div>
-                                ) : null}
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="px-4 py-4">
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-700">
-                                {getAuthorInitials(row.author_name)}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="text-sm font-semibold text-slate-900">
-                                  {row.author_name || "No byline"}
+                                <div className="hooks-table-product-meta">
+                                  {getArticleSummary(row)}
                                 </div>
                               </div>
                             </div>
                           </td>
 
-                          <td className="px-4 py-4">
-                            <div className="flex items-center gap-2.5">
-                              <span
-                                className={`inline-flex h-6 w-6 items-center justify-center border text-[10px] ${getCategoryBadgeClassName(
-                                  rowCategory,
-                                )}`}
-                              >
-                                <FaTag className="text-[10px]" />
-                              </span>
-                              <span className="text-sm font-medium text-slate-700">
-                                {getCategoryLabel(rowCategory)}
-                              </span>
-                            </div>
-                          </td>
-
-                          <td className="px-4 py-4">
-                            <span
-                              className={`inline-flex border px-2.5 py-1 text-[11px] font-semibold ${aiSummaryStatus.className}`}
-                            >
-                              {aiSummaryStatus.label}
+                          <td>
+                            <span className="hooks-table-product-name">
+                              {getCategoryLabel(rowCategory)}
                             </span>
-                            {row.ai_summary_status === "failed" && row.ai_summary_error ? (
-                              <div className="mt-1 max-w-[180px] break-words text-[10px] leading-4 text-rose-600">
-                                {row.ai_summary_error}
-                              </div>
-                            ) : null}
                           </td>
 
-                          <td className="px-4 py-4">
+                          <td>
+                            <span className="hooks-table-product-name">
+                              {row.author_name || "No byline"}
+                            </span>
+                          </td>
+
+                          <td>
+                            <span className="hooks-table-product-name">
+                              {publishedDate.dateLabel}
+                            </span>
+                          </td>
+
+                          <td>
+                            <span className="hooks-table-product-name">
+                              {row.updated_at ? updatedDate.dateLabel : "—"}
+                            </span>
+                          </td>
+
+                          <td>
                             <span
-                              className={`inline-flex border px-2.5 py-1 text-[11px] font-semibold ${
-                                LISTING_STATUS_BADGES[rowStatus]
+                              className={`hooks-table-badge ${
+                                rowStatus === "published"
+                                  ? "hooks-table-badge-green"
+                                  : rowStatus === "scheduled"
+                                    ? "hooks-table-badge-blue"
+                                    : "hooks-table-badge-amber"
                               }`}
                             >
                               {getListingStatusLabel(row)}
                             </span>
                           </td>
 
-                          <td className="w-[220px] min-w-[220px] whitespace-nowrap px-4 py-4 text-sm text-slate-700">
-                            <div className="font-semibold text-slate-900">
-                              {publishedDate.dateLabel}
-                            </div>
-                            {publishedDate.timeLabel ? (
-                              <div className="mt-1 text-sm font-medium text-slate-900">
-                                {publishedDate.timeLabel}
-                              </div>
-                            ) : null}
-                            {row.updated_at ? (
-                              <div className="mt-2 text-xs font-medium text-slate-500">
-                                Updated {updatedDate.dateLabel}
-                                {updatedDate.timeLabel
-                                  ? `, ${updatedDate.timeLabel}`
-                                  : ""}
-                              </div>
-                            ) : null}
-                          </td>
-
-                          <td className="px-4 py-4">
-                            <div className="relative flex justify-end gap-1">
+                          <td>
+                            <div className="hooks-table-actions">
                               <button
                                 type="button"
                                 onClick={() => handleLibrarySelect(row)}
@@ -3488,19 +3360,21 @@ const BlogEditor = () => {
                                   loadingEntryId === row.id ||
                                   deletingId === row.id
                                 }
-                                className={`${listingIconButtonClassName} disabled:opacity-60`}
+
                                 title="Open in composer"
+                                aria-label={`Edit ${row.title || "article"}`}
                               >
-                                <FaPen className="text-xs" />
+                                <FaPen aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => copyBlogPermalink(row)}
-                                disabled={!row.slug}
-                                className={`${listingIconButtonClassName} disabled:cursor-not-allowed disabled:opacity-40`}
-                                title="Copy public link"
+                                onClick={() => void deleteBlog(row)}
+                                disabled={deletingId === row.id}
+                                className="hooks-table-action-danger"
+                                title="Delete article"
+                                aria-label={`Delete ${row.title || "article"}`}
                               >
-                                <FaCopy className="text-xs" />
+                                <FaTrashAlt aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
@@ -3509,31 +3383,22 @@ const BlogEditor = () => {
                                     prev === row.id ? null : row.id,
                                   )
                                 }
-                                className={`${listingIconButtonClassName} disabled:opacity-60`}
+
                                 title="More actions"
+                                aria-label={`More actions for ${row.title || "article"}`}
                               >
-                                <FaEllipsisV className="text-xs" />
+                                <FaEllipsisV aria-hidden="true" />
                               </button>
 
                               {libraryActionMenuId === row.id ? (
-                                <div className="absolute right-0 top-[calc(100%+0.4rem)] z-20 w-40 overflow-hidden border border-slate-200 bg-white">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setLibraryActionMenuId(null);
-                                      handleLibrarySelect(row);
-                                    }}
-                                    className="flex w-full items-center border-b border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                                  >
-                                    Edit post
-                                  </button>
+                                <div className="hooks-table-actions-menu">
                                   <button
                                     type="button"
                                     onClick={() => {
                                       setLibraryActionMenuId(null);
                                       void copyBlogPermalink(row);
                                     }}
-                                    className="flex w-full items-center border-b border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+
                                   >
                                     Copy link
                                   </button>
@@ -3544,21 +3409,11 @@ const BlogEditor = () => {
                                       void toggleBlogPublishState(row);
                                     }}
                                     disabled={publishingId === row.id}
-                                    className="flex w-full items-center border-b border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+
                                   >
                                     {isBlogRowPublished(row)
                                       ? "Unpublish post"
                                       : "Publish post"}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setLibraryActionMenuId(null);
-                                      void deleteBlog(row);
-                                    }}
-                                    className="flex w-full items-center px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
-                                  >
-                                    Delete post
                                   </button>
                                 </div>
                               ) : null}
@@ -3569,22 +3424,22 @@ const BlogEditor = () => {
                     })
                   )}
                 </tbody>
-              </table>
+              </CommonTable>
             </div>
 
-            <div className="lg:hidden">
+            <div className="admin-news-mobile-cards">
               {libraryLoading && libraryRows.length === 0 ? (
-                <div className="px-2 py-12 text-center text-sm text-slate-500 md:px-4">
+                <div className="admin-news-empty">
                   Loading content library...
                 </div>
               ) : paginatedLibrary.length === 0 ? (
-                <div className="px-2 py-12 text-center text-sm text-slate-500 md:px-4">
+                <div className="admin-news-empty">
                   {libraryTab === "trash"
                     ? "Trash view is ready for future deleted-record support."
                     : "No posts match the current filters."}
                 </div>
               ) : (
-                <div className="divide-y divide-slate-200">
+                <div className="admin-news-mobile-card-list">
                   {paginatedLibrary.map((row) => {
                     const rowId = Number(row.id);
                     const rowCategory =
@@ -3592,7 +3447,6 @@ const BlogEditor = () => {
                       (row.product_id
                         ? getDefaultStoryCategory("product")
                         : getDefaultStoryCategory("general"));
-                    const rowStatus = getListingStatusKey(row);
                     const publishedDate = formatDateParts(
                       row.published_at,
                       true,
@@ -3602,23 +3456,19 @@ const BlogEditor = () => {
                     return (
                       <article
                         key={`mobile-${row.id}`}
-                        className={`px-2 py-4 md:px-4 ${
-                          selectedLibraryId === row.id
-                            ? "bg-violet-50/70"
-                            : "bg-white"
-                        }`}
+                        className="admin-news-mobile-card"
                       >
-                        <div className="flex items-start gap-3">
+                        <div >
                           <input
                             type="checkbox"
                             checked={selectedLibraryIds.includes(rowId)}
                             onChange={() => toggleLibrarySelection(rowId)}
                             disabled={bulkUpdating}
                             aria-label={`Select ${row.title || "news article"}`}
-                            className="mt-1 h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+
                           />
 
-                          <div className="h-14 w-16 shrink-0 overflow-hidden border border-slate-200 bg-slate-100">
+                          <div >
                             {row.hero_image ? (
                               <img
                                 src={row.hero_image}
@@ -3627,88 +3477,84 @@ const BlogEditor = () => {
                                   row.title ||
                                   "Story cover"
                                 }
-                                className="h-full w-full object-cover"
+
                               />
                             ) : (
-                              <div className="flex h-full items-center justify-center bg-slate-100 text-slate-500">
-                                <FaNewspaper className="text-base" />
+                              <div >
+                                <FaNewspaper  />
                               </div>
                             )}
                           </div>
 
-                          <div className="min-w-0 flex-1">
-                            <div className="line-clamp-2 text-[15px] font-semibold leading-6 text-slate-950">
+                          <div >
+                            <div >
                               {row.title || "Untitled content"}
                             </div>
-                            <div className="mt-1 truncate text-xs text-slate-500">
-                              {row.slug
-                                ? `/blog/${row.slug}`
-                                : "Slug will be generated on save"}
+                            <div >
+                              {getArticleSummary(row)}
                             </div>
                             {row.product_names ? (
-                              <div className="mt-1 line-clamp-2 text-xs text-slate-500">
+                              <div >
                                 Products: {row.product_names}
                               </div>
                             ) : null}
                           </div>
                         </div>
 
-                        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-slate-200 pt-3 text-xs">
+                        <div >
                           <div>
-                            <div className="uppercase tracking-[0.08em] text-slate-400">
+                            <div >
                               Author
                             </div>
-                            <div className="mt-1 text-sm font-semibold text-slate-900">
+                            <div >
                               {row.author_name || "No byline"}
                             </div>
                           </div>
                           <div>
-                            <div className="uppercase tracking-[0.08em] text-slate-400">
+                            <div >
                               Category
                             </div>
-                            <div className="mt-1 text-sm font-medium text-slate-700">
+                            <div >
                               {getCategoryLabel(rowCategory)}
                             </div>
                           </div>
                           <div>
-                            <div className="uppercase tracking-[0.08em] text-slate-400">
+                            <div >
                               AI Summary
                             </div>
                             <span
-                              className={`mt-1 inline-flex border px-2 py-1 text-[11px] font-semibold ${getAiSummaryStatusMeta(row.ai_summary_status).className}`}
+
                             >
                               {getAiSummaryStatusMeta(row.ai_summary_status).label}
                             </span>
                             {row.ai_summary_status === "failed" && row.ai_summary_error ? (
-                              <div className="mt-1 break-words text-[10px] leading-4 text-rose-600">
+                              <div >
                                 {row.ai_summary_error}
                               </div>
                             ) : null}
                           </div>
                           <div>
-                            <div className="uppercase tracking-[0.08em] text-slate-400">
+                            <div >
                               Status
                             </div>
                             <span
-                              className={`mt-1 inline-flex border px-2 py-1 text-[11px] font-semibold ${
-                                LISTING_STATUS_BADGES[rowStatus]
-                              }`}
+
                             >
                               {getListingStatusLabel(row)}
                             </span>
                           </div>
                           <div>
-                            <div className="uppercase tracking-[0.08em] text-slate-400">
+                            <div >
                               Published
                             </div>
-                            <div className="mt-1 text-sm font-medium text-slate-700">
+                            <div >
                               {publishedDate.dateLabel}
                               {publishedDate.timeLabel
                                 ? `, ${publishedDate.timeLabel}`
                                 : ""}
                             </div>
                             {row.updated_at ? (
-                              <div className="mt-1 text-xs font-medium text-slate-500">
+                              <div >
                                 Updated {updatedDate.dateLabel}
                                 {updatedDate.timeLabel
                                   ? `, ${updatedDate.timeLabel}`
@@ -3718,46 +3564,46 @@ const BlogEditor = () => {
                           </div>
                         </div>
 
-                        <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
+                        <div >
                           <button
                             type="button"
                             onClick={() => handleLibrarySelect(row)}
                             disabled={
                               loadingEntryId === row.id || deletingId === row.id
                             }
-                            className="inline-flex h-9 items-center gap-2 border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60"
+
                           >
-                            <FaPen className="text-[11px]" />
+                            <FaPen  />
                             Edit
                           </button>
                           <button
                             type="button"
                             onClick={() => copyBlogPermalink(row)}
                             disabled={!row.slug}
-                            className="inline-flex h-9 items-center gap-2 border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+
                           >
-                            <FaCopy className="text-[11px]" />
+                            <FaCopy  />
                             Copy Link
                           </button>
                           <button
                             type="button"
                             onClick={() => void toggleBlogPublishState(row)}
                             disabled={publishingId === row.id}
-                            className="inline-flex h-9 items-center gap-2 border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
+
                           >
                             {publishingId === row.id ? (
-                              <FaSyncAlt className="animate-spin text-[11px]" />
+                              <FaSyncAlt  />
                             ) : (
-                              <FaCheckCircle className="text-[11px]" />
+                              <FaCheckCircle  />
                             )}
                             {isBlogRowPublished(row) ? "Unpublish" : "Publish"}
                           </button>
                           <button
                             type="button"
                             onClick={() => void deleteBlog(row)}
-                            className="inline-flex h-9 items-center gap-2 border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-100"
+
                           >
-                            <FaTrashAlt className="text-[11px]" />
+                            <FaTrashAlt  />
                             Delete
                           </button>
                         </div>
@@ -3768,48 +3614,33 @@ const BlogEditor = () => {
               )}
             </div>
 
-            <div className="flex flex-col gap-4 border-t border-slate-200 px-2 py-4 md:px-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-col gap-3 text-sm text-slate-600 sm:flex-row sm:items-center">
+            <div className="admin-news-pagination">
+              <div className="admin-news-pagination__meta">
                 <span>
-                  Showing {currentPageRangeStart} to {currentPageRangeEnd} of{" "}
-                  {filteredLibrary.length} results
+                  Showing {currentPageRangeStart}-{currentPageRangeEnd} of{" "}
+                  {filteredLibrary.length.toLocaleString()} records
                 </span>
-                <div className="flex items-center gap-2">
-                  <span>Rows per page</span>
-                  <select
-                    value={libraryPageSize}
-                    onChange={(event) =>
-                      setLibraryPageSize(Number(event.target.value) || 10)
-                    }
-                    className="h-10 border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-0 md:px-3"
-                  >
-                    {[10, 20, 50].map((size) => (
-                      <option key={size} value={size}>
-                        {size} per page
-                      </option>
-                    ))}
-                  </select>
-                </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 sm:justify-end">
+              <div className="admin-news-pagination__controls">
                 <button
                   type="button"
                   onClick={() =>
                     setLibraryPage((prev) => Math.max(1, prev - 1))
                   }
                   disabled={libraryPage <= 1}
-                  className="inline-flex h-10 w-10 items-center justify-center border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40"
+                  className="admin-news-pagination__button"
+                  aria-label="Previous page"
                 >
-                  <FaChevronLeft className="text-xs" />
+                  <FaChevronLeft aria-hidden="true" />
                 </button>
 
-                <div className="flex items-center gap-2 overflow-x-auto">
+                <div className="admin-news-pagination__pages">
                   {paginationItems.map((item, index) =>
                     item === "..." ? (
                       <span
                         key={`ellipsis-${index}`}
-                        className="px-2 text-sm text-slate-400"
+                        className="admin-news-pagination__ellipsis"
                       >
                         ...
                       </span>
@@ -3818,11 +3649,12 @@ const BlogEditor = () => {
                         key={item}
                         type="button"
                         onClick={() => setLibraryPage(Number(item))}
-                        className={`inline-flex h-10 min-w-[2.5rem] items-center justify-center border px-3 text-sm font-semibold transition ${
-                          libraryPage === item
-                            ? "border-violet-600 bg-violet-600 text-white"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                        className={`admin-news-pagination__page ${
+                          libraryPage === Number(item) ? "is-active" : ""
                         }`}
+                        aria-current={
+                          libraryPage === Number(item) ? "page" : undefined
+                        }
                       >
                         {item}
                       </button>
@@ -3838,9 +3670,10 @@ const BlogEditor = () => {
                     )
                   }
                   disabled={libraryPage >= totalLibraryPages}
-                  className="inline-flex h-10 w-10 items-center justify-center border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40"
+                  className="admin-news-pagination__button"
+                  aria-label="Next page"
                 >
-                  <FaChevronRight className="text-xs" />
+                  <FaChevronRight aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -3848,65 +3681,63 @@ const BlogEditor = () => {
         ) : null}
 
         {workspaceView === "composer" ? (
-          <div className="px-1 pb-8 sm:px-2">
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_352px] xl:gap-0">
-              <div className="space-y-5">
+          <div className="admin-news-editor">
+            <div className="admin-news-editor__grid">
+              <div className="admin-news-editor__main">
                 <div
                   id="story-editor-panel"
-                  className="overflow-hidden border border-slate-200 bg-white"
+                  className="admin-surface-card admin-news-editor__canvas"
                 >
-                  <div className="px-2 py-5 md:px-6 md:py-6">
-                    <div className="space-y-5">
-                      <div>
-                        <label className="mb-2 block text-sm font-semibold text-slate-900">
-                          Title <span className="text-red-500">*</span>
+                  <div className="admin-news-editor__fields">
+                    <div className="admin-news-editor__article-fields">
+                      <div className="admin-news-editor__title-field">
+                        <label >
+                          Article title <span >*</span>
                         </label>
                         <input
                           value={title}
                           onChange={(event) => setTitle(event.target.value)}
                           placeholder="Enter the post title"
-                          className="h-12 w-full border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none transition focus:border-slate-400 focus:ring-0 md:px-4"
+
                         />
-                        <div className="mt-2 text-right text-xs font-medium text-slate-400">
+                        <div className="admin-news-editor__title-count">
                           {titleWordCountLabel}
                         </div>
                       </div>
 
-                      <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center">
-                        <div className="min-w-0 flex-1 truncate text-slate-600">
-                          <span className="font-medium text-slate-500">
-                            Permalink:
-                          </span>{" "}
+                      <div className="admin-news-editor__permalink">
+                        <label htmlFor="news-article-slug">URL slug</label>
+                        <input
+                          id="news-article-slug"
+                          ref={slugInputRef}
+                          value={slug}
+                          onChange={(event) => setSlug(event.target.value)}
+                          placeholder="/news/your-article-slug"
+                        />
+                        <span className="admin-news-editor__permalink-preview">
                           {editorPermalinkDisplay}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={focusSlugField}
-                          className="inline-flex h-8 items-center justify-center border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-white"
-                        >
-                          Edit
-                        </button>
+                        </span>
                       </div>
 
-                      <div>
-                        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                          <label className="text-sm font-semibold text-slate-900">
-                            Content
+                      <div className="admin-news-editor__content-field">
+                        <div className="admin-news-editor__selection-hint">
+                          <label >
+                            Article content
                           </label>
-                          <div className="text-xs font-medium text-slate-400">
+                          <div >
                             {editorSelectionLabel}
                           </div>
                         </div>
 
-                        <div className="overflow-hidden border border-slate-200 bg-white">
-                          <div className="border-b border-slate-200 bg-white px-3 py-2.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="admin-news-editor__rich-editor">
+                          <div className="admin-news-editor__toolbar">
+                            <div className="admin-news-editor__toolbar-controls">
                               <select
                                 value={editorBlockModeValue}
                                 onChange={(event) =>
                                   applyEditorBlockMode(event.target.value)
                                 }
-                                className="h-9 min-w-[138px] border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-0"
+
                               >
                                 <option value="paragraph">Paragraph</option>
                                 <option value="h2">Heading 2</option>
@@ -3926,14 +3757,14 @@ const BlogEditor = () => {
                                       applyEditorBlockMode("paragraph"),
                                     )
                                   }
-                                  className="inline-flex h-9 items-center justify-center border border-[#7C3AED]/20 bg-[#F3EEFF] px-3 text-xs font-semibold text-[#5B34E6] transition hover:border-[#7C3AED]/35 hover:bg-[#EDE7FF]"
+
                                   title="Exit the current list and continue with a paragraph"
                                 >
                                   End list
                                 </button>
                               ) : null}
 
-                              <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
+                              <div  />
 
                               <button
                                 type="button"
@@ -3942,9 +3773,7 @@ const BlogEditor = () => {
                                     storyEditorRef.current?.toggleBold?.(),
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  editorUiState.isBold,
-                                )}
+
                                 title="Bold"
                               >
                                 <FaBold />
@@ -3956,9 +3785,7 @@ const BlogEditor = () => {
                                     storyEditorRef.current?.toggleItalic?.(),
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  editorUiState.isItalic,
-                                )}
+
                                 title="Italic"
                               >
                                 <FaItalic />
@@ -3970,9 +3797,7 @@ const BlogEditor = () => {
                                     storyEditorRef.current?.toggleUnderline?.(),
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  editorUiState.isUnderline,
-                                )}
+
                                 title="Underline"
                               >
                                 <FaUnderline />
@@ -3984,9 +3809,7 @@ const BlogEditor = () => {
                                     storyEditorRef.current?.toggleStrike?.(),
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  editorUiState.isStrike,
-                                )}
+
                                 title="Strikethrough"
                               >
                                 <FaStrikethrough />
@@ -3998,9 +3821,7 @@ const BlogEditor = () => {
                                     storyEditorRef.current?.clearFormatting?.(),
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  false,
-                                )}
+
                                 title="Clear formatting and continue with normal text"
                               >
                                 <FaEraser />
@@ -4010,9 +3831,7 @@ const BlogEditor = () => {
                                 onPointerDown={(event) =>
                                   handleToolbarAction(event, applyLink)
                                 }
-                                className={getComposerIconButtonClassName(
-                                  editorUiState.isLink,
-                                )}
+
                                 title="Add link"
                               >
                                 <FaLink />
@@ -4026,13 +3845,10 @@ const BlogEditor = () => {
                                     !editorUiState.isLink,
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  false,
-                                  !editorUiState.isLink,
-                                )}
+
                                 title="Remove link"
                               >
-                                <FaLink className="opacity-55" />
+                                <FaLink  />
                               </button>
                               <button
                                 type="button"
@@ -4043,10 +3859,7 @@ const BlogEditor = () => {
                                     uploadingInlineImage,
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  false,
-                                  uploadingInlineImage,
-                                )}
+
                                 title="Upload image"
                               >
                                 <FaImage />
@@ -4059,9 +3872,7 @@ const BlogEditor = () => {
                                     insertEmbedPlaceholder,
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  false,
-                                )}
+
                                 title="Insert embed block"
                               >
                                 <FaNewspaper />
@@ -4073,9 +3884,7 @@ const BlogEditor = () => {
                                     storyEditorRef.current?.toggleBlockquote?.(),
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  editorUiState.isBlockquote,
-                                )}
+
                                 title="Quote"
                               >
                                 <FaQuoteRight />
@@ -4087,9 +3896,7 @@ const BlogEditor = () => {
                                     storyEditorRef.current?.toggleBulletList?.(),
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  editorUiState.isBulletList,
-                                )}
+
                                 title="Bullet list"
                               >
                                 <FaListUl />
@@ -4101,9 +3908,7 @@ const BlogEditor = () => {
                                     storyEditorRef.current?.toggleOrderedList?.(),
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  editorUiState.isOrderedList,
-                                )}
+
                                 title="Numbered list"
                               >
                                 <FaListOl />
@@ -4113,9 +3918,7 @@ const BlogEditor = () => {
                                 onPointerDown={(event) =>
                                   handleToolbarAction(event, insertTableLayout)
                                 }
-                                className={getComposerIconButtonClassName(
-                                  false,
-                                )}
+
                                 title="Insert table"
                               >
                                 <FaTable />
@@ -4127,15 +3930,13 @@ const BlogEditor = () => {
                                     storyEditorRef.current?.toggleCodeBlock?.(),
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  editorUiState.isCodeBlock,
-                                )}
+
                                 title="Code block"
                               >
                                 <FaCode />
                               </button>
 
-                              <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
+                              <div  />
 
                               <button
                                 type="button"
@@ -4146,10 +3947,7 @@ const BlogEditor = () => {
                                     !editorUiState.canUndo,
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  false,
-                                  !editorUiState.canUndo,
-                                )}
+
                                 title="Undo"
                               >
                                 <FaUndo />
@@ -4163,10 +3961,7 @@ const BlogEditor = () => {
                                     !editorUiState.canRedo,
                                   )
                                 }
-                                className={getComposerIconButtonClassName(
-                                  false,
-                                  !editorUiState.canRedo,
-                                )}
+
                                 title="Redo"
                               >
                                 <FaRedo />
@@ -4174,7 +3969,7 @@ const BlogEditor = () => {
                               <button
                                 type="button"
                                 onClick={() => setComposerSidebarTab("block")}
-                                className="ml-auto inline-flex h-9 w-9 items-center justify-center border border-slate-200 bg-white text-slate-400 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-700"
+
                                 title="More options"
                               >
                                 <FaEllipsisV />
@@ -4186,7 +3981,8 @@ const BlogEditor = () => {
                             ref={heroImageInputRef}
                             type="file"
                             accept="image/*"
-                            className="hidden"
+                            className="admin-news-file-input"
+
                             onChange={async (event) => {
                               const file = event.target.files?.[0] || null;
                               await handleHeroImageUpload(file);
@@ -4198,7 +3994,8 @@ const BlogEditor = () => {
                             ref={inlineImageInputRef}
                             type="file"
                             accept="image/*"
-                            className="hidden"
+                            className="admin-news-file-input"
+
                             onChange={async (event) => {
                               const file = event.target.files?.[0] || null;
                               await handleInlineImageUpload(file);
@@ -4206,29 +4003,29 @@ const BlogEditor = () => {
                             }}
                           />
 
-                          <div className="min-h-[580px] bg-white">
+                          <div className="admin-news-editor__surface">
                             <TiptapStoryEditor
                               ref={storyEditorRef}
                               value={contentTemplate}
                               onChange={setContentTemplate}
                               onEditorStateChange={setEditorUiState}
                               normalizeContent={buildEditorSurfaceHtml}
-                              className="min-h-[580px]"
+
                             />
                           </div>
 
-                          <div className="flex flex-col gap-2 border-t border-slate-200 px-2 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between md:px-4">
-                            <div className="flex flex-wrap items-center gap-4">
+                          <div >
+                            <div >
                               <span>Words: {articleWordCount}</span>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-3">
+                            <div >
                               <span>
                                 {message
                                   ? "Saved a few seconds ago"
                                   : "Editing in progress"}
                               </span>
-                              <span className="font-medium text-slate-700">
+                              <span >
                                 {saving
                                   ? "Saving..."
                                   : composerStatusLabel === "Published"
@@ -4236,13 +4033,9 @@ const BlogEditor = () => {
                                     : "Draft saved"}
                               </span>
                               <span
-                                className={`inline-flex h-5 w-5 items-center justify-center rounded-full ${
-                                  message
-                                    ? "bg-emerald-100 text-emerald-600"
-                                    : "bg-slate-100 text-slate-400"
-                                }`}
+
                               >
-                                <FaCheckCircle className="text-[10px]" />
+                                <FaCheckCircle  />
                               </span>
                             </div>
                           </div>
@@ -4253,9 +4046,127 @@ const BlogEditor = () => {
                 </div>
               </div>
 
-              <div className="space-y-0 xl:sticky xl:top-6 xl:self-start xl:border-l xl:border-slate-200">
-                <div className="border-b border-slate-200 px-2 md:px-4">
-                  <div className="grid grid-cols-2">
+              <div className="admin-news-editor__sidebar">
+                <section className="admin-surface-card admin-news-editor__panel">
+                  <header className="admin-news-editor__panel-heading">
+                    <h2>Publishing details</h2>
+                  </header>
+                  <div className="admin-news-editor__panel-body">
+                    <div className="admin-news-editor__field">
+                      <label htmlFor="news-article-category">Category</label>
+                      <select
+                        id="news-article-category"
+                        value={category || ""}
+                        onChange={(event) => setCategory(event.target.value)}
+                      >
+                        <option value="">Select category</option>
+                        {STORY_CATEGORY_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="admin-news-editor__field">
+                      <label htmlFor="news-article-author">Author</label>
+                      <select
+                        id="news-article-author"
+                        value={authorUserId}
+                        onChange={(event) => {
+                          const nextAuthorId = event.target.value;
+                          setAuthorUserId(nextAuthorId);
+                          const selectedAuthor = authorOptions.find(
+                            (option) =>
+                              String(option.value) === String(nextAuthorId),
+                          );
+                          if (selectedAuthor?.label) {
+                            setAuthorName(selectedAuthor.label);
+                          }
+                        }}
+                      >
+                        <option value="">Custom byline</option>
+                        {authorOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label} - {option.secondary}
+                          </option>
+                        ))}
+                      </select>
+                      {!authorUserId ? (
+                        <input
+                          aria-label="Custom author byline"
+                          value={authorName}
+                          onChange={(event) => setAuthorName(event.target.value)}
+                          placeholder="Custom byline"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="admin-news-editor__field">
+                      <label>Featured image</label>
+                      {heroImage ? (
+                        <div className="admin-news-editor__image-preview">
+                          <img
+                            src={heroImage}
+                            alt={heroImageAlt || defaultHeroAltText}
+                          />
+                          <button
+                            type="button"
+                            onClick={handleRemoveHeroImage}
+                          >
+                            Remove image
+                          </button>
+                        </div>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="admin-news-editor__image-upload"
+                        onClick={openHeroImagePicker}
+                        disabled={uploadingHeroImage}
+                      >
+                        <FaUpload aria-hidden="true" />
+                        {uploadingHeroImage
+                          ? "Uploading image..."
+                          : "Upload cover image"}
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="admin-surface-card admin-news-editor__panel">
+                  <header className="admin-news-editor__panel-heading">
+                    <h2>SEO settings</h2>
+                  </header>
+                  <div className="admin-news-editor__panel-body">
+                    <div className="admin-news-editor__field">
+                      <label htmlFor="news-article-seo-title">SEO title</label>
+                      <input
+                        id="news-article-seo-title"
+                        value={metaTitle}
+                        onChange={(event) => setMetaTitle(event.target.value)}
+                        placeholder="Write an SEO title"
+                      />
+                    </div>
+                    <div className="admin-news-editor__field">
+                      <label htmlFor="news-article-meta-description">
+                        Meta description
+                      </label>
+                      <textarea
+                        id="news-article-meta-description"
+                        value={metaDescription}
+                        onChange={(event) =>
+                          setMetaDescription(event.target.value)
+                        }
+                        rows={4}
+                        placeholder="Write a concise description..."
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                <details className="admin-news-editor__advanced">
+                  <summary>More article settings</summary>
+                  <div className="admin-news-editor__advanced-content">
+                <div >
+                  <div >
                     {[
                       { key: "post", label: "Post" },
                       { key: "block", label: "Block" },
@@ -4264,15 +4175,12 @@ const BlogEditor = () => {
                         key={tab.key}
                         type="button"
                         onClick={() => setComposerSidebarTab(tab.key)}
-                        className={`relative px-2 py-3 text-sm font-semibold transition md:px-4 ${
-                          composerSidebarTab === tab.key
-                            ? "text-[#5B34E6]"
-                            : "text-slate-500 hover:text-slate-900"
-                        }`}
+                        aria-pressed={composerSidebarTab === tab.key}
+
                       >
                         {tab.label}
                         {composerSidebarTab === tab.key ? (
-                          <span className="absolute inset-x-4 bottom-0 h-px bg-[#5B34E6]" />
+                          <span  />
                         ) : null}
                       </button>
                     ))}
@@ -4281,23 +4189,19 @@ const BlogEditor = () => {
 
                 {composerSidebarTab === "post" ? (
                   <>
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Status & Visibility
                         </h3>
                       </div>
-                      <div className="space-y-4 px-2 py-4 md:px-4">
+                      <div >
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Publish
                           </label>
                           <label
-                            className={`flex cursor-pointer items-center gap-3 border px-3 py-3 transition ${
-                              isComposerPublished
-                                ? "border-emerald-200 bg-emerald-50"
-                                : "border-slate-200 bg-white hover:bg-slate-50"
-                            }`}
+
                           >
                             <input
                               type="checkbox"
@@ -4307,15 +4211,15 @@ const BlogEditor = () => {
                                   event.target.checked ? "published" : "draft",
                                 )
                               }
-                              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+
                             />
-                            <span className="min-w-0">
-                              <span className="block text-sm font-semibold text-slate-900">
+                            <span >
+                              <span >
                                 {isComposerPublished
                                   ? "Published"
                                   : "Unpublished"}
                               </span>
-                              <span className="mt-0.5 block text-xs text-slate-500">
+                              <span >
                                 is_published:{" "}
                                 {isComposerPublished ? "true" : "false"}
                               </span>
@@ -4324,24 +4228,24 @@ const BlogEditor = () => {
                         </div>
 
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Visibility
                           </label>
                           <select
                             value="public"
                             readOnly
-                            className={composerFieldClassName}
+
                           >
                             <option value="public">Public</option>
                           </select>
                         </div>
 
                         <div>
-                          <div className="mb-1.5 flex items-center justify-between gap-2">
-                            <label className="block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <div >
+                            <label >
                               Published on
                             </label>
-                            <div className="flex items-center gap-2">
+                            <div >
                               <button
                                 type="button"
                                 onClick={() =>
@@ -4349,7 +4253,7 @@ const BlogEditor = () => {
                                     toDateTimeLocalValue(new Date()),
                                   )
                                 }
-                                className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+
                               >
                                 Use now
                               </button>
@@ -4357,7 +4261,7 @@ const BlogEditor = () => {
                                 <button
                                   type="button"
                                   onClick={() => setPublishedAt("")}
-                                  className="text-xs font-semibold text-slate-500 hover:text-slate-700"
+
                                 >
                                   Clear
                                 </button>
@@ -4370,9 +4274,9 @@ const BlogEditor = () => {
                             onChange={(event) =>
                               setPublishedAt(event.target.value)
                             }
-                            className={composerFieldClassName}
+
                           />
-                          <p className="mt-1.5 text-xs leading-5 text-slate-500">
+                          <p >
                             Publishing records the current date and time,
                             replacing any previously saved value.
                           </p>
@@ -4402,7 +4306,7 @@ const BlogEditor = () => {
                               })
                             }
                             disabled={deletingId === blogId}
-                            className={`${composerDangerButtonClassName} h-11 px-2 disabled:opacity-60 md:px-4`}
+
                           >
                             {deletingId === blogId
                               ? "Moving..."
@@ -4412,20 +4316,20 @@ const BlogEditor = () => {
                       </div>
                     </div>
 
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Categories
                         </h3>
                         <button
                           type="button"
                           onClick={() => setComposerSidebarTab("block")}
-                          className="text-xs font-semibold text-[#5B34E6] transition hover:text-[#4524c7]"
+
                         >
                           Add New Category
                         </button>
                       </div>
-                      <div className="space-y-3 px-2 py-4 md:px-4">
+                      <div >
                         {STORY_CATEGORY_OPTIONS.map((option) => {
                           const checked =
                             String(category || "")
@@ -4435,13 +4339,13 @@ const BlogEditor = () => {
                           return (
                             <label
                               key={option.value}
-                              className="flex cursor-pointer items-center gap-3 text-sm text-slate-700"
+
                             >
                               <input
                                 type="checkbox"
                                 checked={checked}
                                 onChange={() => setCategory(option.value)}
-                                className="h-4 w-4 rounded border-slate-300 text-[#5B34E6] focus:ring-[#5B34E6]"
+
                               />
                               <span>{option.label}</span>
                             </label>
@@ -4450,28 +4354,28 @@ const BlogEditor = () => {
                         <button
                           type="button"
                           onClick={() => setComposerSidebarTab("block")}
-                          className="pt-1 text-sm font-medium text-[#5B34E6] transition hover:text-[#4524c7]"
+
                         >
                           View All Categories
                         </button>
                       </div>
                     </div>
 
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Tags
                         </h3>
                         <button
                           type="button"
                           onClick={focusTagsField}
-                          className="text-xs font-semibold text-[#5B34E6] transition hover:text-[#4524c7]"
+
                         >
                           Add New Tag
                         </button>
                       </div>
-                      <div className="px-2 py-4 md:px-4">
-                        <div className="flex flex-wrap gap-2">
+                      <div >
+                        <div >
                           {activeTagList.length ? (
                             activeTagList.map((tag) => (
                               <button
@@ -4484,14 +4388,14 @@ const BlogEditor = () => {
                                       .join(", "),
                                   )
                                 }
-                                className="inline-flex items-center gap-2 rounded-full bg-[#F3EEFF] px-3 py-1 text-xs font-medium text-[#5B34E6]"
+
                               >
                                 <span>{tag}</span>
-                                <span className="text-[10px]">x</span>
+                                <span >x</span>
                               </button>
                             ))
                           ) : (
-                            <span className="text-sm text-slate-400">
+                            <span >
                               No tags added yet
                             </span>
                           )}
@@ -4501,43 +4405,43 @@ const BlogEditor = () => {
                           value={tagsInput}
                           onChange={(event) => setTagsInput(event.target.value)}
                           placeholder="Press comma to separate tags"
-                          className={`mt-3 ${composerFieldClassName}`}
+
                         />
-                        <div className="mt-2 text-xs text-slate-400">
+                        <div >
                           Press Enter or comma to add more tags
                         </div>
                       </div>
                     </div>
 
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Excerpt
                         </h3>
                       </div>
-                      <div className="px-2 py-4 md:px-4">
+                      <div >
                         <textarea
                           value={excerpt}
                           onChange={(event) => setExcerpt(event.target.value)}
                           rows={4}
                           placeholder="Write a short summary for cards and search results"
-                          className={composerTextareaClassName}
+
                         />
-                        <div className="mt-2 text-right text-xs font-medium text-slate-400">
+                        <div >
                           {excerptWordCountLabel}
                         </div>
                       </div>
                     </div>
 
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Brand
                         </h3>
                       </div>
-                      <div className="space-y-3 px-2 py-4 md:px-4">
+                      <div >
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Brand / Source
                           </label>
                           <input
@@ -4552,7 +4456,7 @@ const BlogEditor = () => {
                                 : "Example: Google, OnePlus, NASA, ISRO"
                             }
                             list="blog-brand-options"
-                            className={composerFieldClassName}
+
                           />
                           <datalist id="blog-brand-options">
                             {brandOptions.map((option) => (
@@ -4560,39 +4464,39 @@ const BlogEditor = () => {
                             ))}
                           </datalist>
                         </div>
-                        <div className="text-xs leading-5 text-slate-500">
+                        <div >
                           {blogMode === "product"
                             ? `Shown on public cards. If empty, it uses ${selectedProductBrandName || "the primary product brand"}.`
                             : "Shown on public cards for general technology, science, and internet stories."}
                         </div>
                         {effectiveBrandName ? (
-                          <div className="inline-flex border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
+                          <div >
                             Public label: {effectiveBrandName}
                           </div>
                         ) : null}
                       </div>
                     </div>
 
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Thumbnail Image
                         </h3>
                       </div>
-                      <div className="space-y-4 px-2 py-4 md:px-4">
-                        <div className="overflow-hidden border border-slate-200 bg-slate-50">
-                          <div className="aspect-[16/9]">
+                      <div >
+                        <div >
+                          <div >
                             {heroImage ? (
                               <img
                                 src={heroImage}
                                 alt={heroImageAlt || defaultHeroAltText}
-                                className="h-full w-full object-cover"
+
                               />
                             ) : (
-                              <div className="flex h-full items-center justify-center px-4 text-center text-sm text-slate-400">
+                              <div >
                                 <div>
-                                  <FaImage className="mx-auto text-2xl" />
-                                  <div className="mt-3">
+                                  <FaImage  />
+                                  <div >
                                     No thumbnail selected for this story
                                   </div>
                                 </div>
@@ -4601,14 +4505,14 @@ const BlogEditor = () => {
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap gap-2">
+                        <div >
                           <button
                             type="button"
                             onClick={openHeroImagePicker}
                             disabled={uploadingHeroImage}
-                            className={`${composerButtonClassName} h-11 px-4 disabled:opacity-60`}
+
                           >
-                            <FaUpload className="text-xs" />
+                            <FaUpload  />
                             {uploadingHeroImage
                               ? "Uploading..."
                               : "Upload Image"}
@@ -4619,7 +4523,7 @@ const BlogEditor = () => {
                             <button
                               type="button"
                               onClick={handleUsePrimaryProductImage}
-                              className={`${composerButtonClassName} h-11 px-4`}
+
                             >
                               Use Product Image
                             </button>
@@ -4632,15 +4536,15 @@ const BlogEditor = () => {
                               !heroImage &&
                               currentHeroImageSource === HERO_IMAGE_SOURCE.NONE
                             }
-                            className={`${composerDangerButtonClassName} h-11 px-4 disabled:opacity-60`}
+
                           >
-                            <FaTrashAlt className="text-xs" />
+                            <FaTrashAlt  />
                             Remove
                           </button>
                         </div>
 
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Image URL
                           </label>
                           <input
@@ -4661,9 +4565,9 @@ const BlogEditor = () => {
                               );
                             }}
                             placeholder="https://example.com/story-thumbnail.jpg"
-                            className={composerFieldClassName}
+
                           />
-                          <div className="mt-2 text-xs leading-5 text-slate-500">
+                          <div >
                             {blogMode === "product"
                               ? "Upload a custom thumbnail, paste an image URL, or switch back to the primary product image."
                               : "Upload a custom thumbnail or paste an external image URL."}
@@ -4671,7 +4575,7 @@ const BlogEditor = () => {
                         </div>
 
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Alt Text
                           </label>
                           <input
@@ -4680,15 +4584,15 @@ const BlogEditor = () => {
                               setHeroImageAlt(event.target.value)
                             }
                             placeholder={defaultHeroAltText}
-                            className={composerFieldClassName}
+
                           />
-                          <div className="mt-1 text-right text-xs font-medium text-slate-400">
+                          <div >
                             {heroImageAltWordCountLabel}
                           </div>
                         </div>
 
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Caption
                           </label>
                           <textarea
@@ -4698,27 +4602,27 @@ const BlogEditor = () => {
                             }
                             rows={3}
                             placeholder="Optional photo caption or credit"
-                            className={composerTextareaClassName}
+
                           />
-                          <div className="mt-1 text-right text-xs font-medium text-slate-400">
+                          <div >
                             {heroImageCaptionWordCountLabel}
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           SEO
                         </h3>
-                        <span className="text-xs font-semibold text-[#5B34E6]">
+                        <span >
                           Edit Snippet
                         </span>
                       </div>
-                      <div className="space-y-4 px-2 py-4 md:px-4">
+                      <div >
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             SEO Title
                           </label>
                           <input
@@ -4726,15 +4630,15 @@ const BlogEditor = () => {
                             onChange={(event) =>
                               setMetaTitle(event.target.value)
                             }
-                            className={composerFieldClassName}
+
                           />
-                          <div className="mt-1 text-right text-xs font-medium text-slate-400">
+                          <div >
                             {metaTitleWordCountLabel}
                           </div>
                         </div>
 
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Meta Description
                           </label>
                           <textarea
@@ -4743,15 +4647,15 @@ const BlogEditor = () => {
                               setMetaDescription(event.target.value)
                             }
                             rows={3}
-                            className={composerTextareaClassName}
+
                           />
-                          <div className="mt-1 text-right text-xs font-medium text-slate-400">
+                          <div >
                             {metaDescriptionWordCountLabel}
                           </div>
                         </div>
 
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Focus Keyword
                           </label>
                           <input
@@ -4778,29 +4682,29 @@ const BlogEditor = () => {
                                 ).join(", "),
                               );
                             }}
-                            className={composerFieldClassName}
+
                           />
-                          <div className="mt-1 text-right text-xs font-medium text-slate-400">
+                          <div >
                             {focusKeywordWordCountLabel}
                           </div>
                         </div>
 
-                        <div className="border border-emerald-100 bg-emerald-50 px-2 py-3 md:px-4">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="text-sm font-semibold text-emerald-700">
+                        <div className="admin-news-seo-score">
+                          <div className="admin-news-seo-score__header">
+                            <div >
                               SEO Score: {seoScore} / 100
                             </div>
-                            <div className="text-xs font-semibold text-emerald-700">
+                            <div >
                               {seoScoreLabel}
                             </div>
                           </div>
-                          <div className="mt-3 h-2 rounded-full bg-white/80">
+                          <div className="admin-news-seo-score__track">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-lime-500 transition-all"
+                              className="admin-news-seo-score__progress"
                               style={{ width: `${seoScorePercent}%` }}
                             />
                           </div>
-                          <div className="mt-2 text-xs text-emerald-700/80">
+                          <div >
                             Improve the title, summary, and focus keyword
                             coverage to strengthen organic reach.
                           </div>
@@ -4810,37 +4714,29 @@ const BlogEditor = () => {
                   </>
                 ) : (
                   <>
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Story Setup
                         </h3>
                       </div>
-                      <div className="space-y-4 px-2 py-4 md:px-4">
+                      <div >
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Post Type
                           </label>
-                          <div className="grid grid-cols-2 gap-2">
+                          <div >
                             <button
                               type="button"
                               onClick={() => startNewGeneralArticle()}
-                              className={`border px-3 py-2.5 text-sm font-semibold transition ${
-                                blogMode === "general"
-                                  ? "border-[#CFC3FF] bg-[#F3EEFF] text-[#5B34E6]"
-                                  : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-                              }`}
+
                             >
                               General
                             </button>
                             <button
                               type="button"
                               onClick={() => startNewProductStory(productType)}
-                              className={`border px-3 py-2.5 text-sm font-semibold transition ${
-                                blogMode === "product"
-                                  ? "border-[#CFC3FF] bg-[#F3EEFF] text-[#5B34E6]"
-                                  : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-                              }`}
+
                             >
                               Product Linked
                             </button>
@@ -4850,7 +4746,7 @@ const BlogEditor = () => {
                         {blogMode === "product" ? (
                           <>
                             <div>
-                              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                              <label >
                                 Product Type
                               </label>
                               <select
@@ -4858,7 +4754,7 @@ const BlogEditor = () => {
                                 onChange={(event) =>
                                   setProductType(event.target.value)
                                 }
-                                className={composerFieldClassName}
+
                               >
                                 <option value="smartphone">Smartphones</option>
                                 <option value="laptop">Laptops</option>
@@ -4867,10 +4763,10 @@ const BlogEditor = () => {
                             </div>
 
                             <div>
-                              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                              <label >
                                 Candidate Product
                               </label>
-                              <div className="flex gap-2">
+                              <div >
                                 <select
                                   value={candidateProductId || ""}
                                   onChange={(event) =>
@@ -4881,7 +4777,7 @@ const BlogEditor = () => {
                                   disabled={
                                     candidatesLoading || candidates.length === 0
                                   }
-                                  className={`${composerFieldClassName} disabled:bg-slate-50`}
+
                                 >
                                   {candidates.length === 0 ? (
                                     <option value="">
@@ -4914,18 +4810,18 @@ const BlogEditor = () => {
                                       Number(candidateProductId),
                                     )
                                   }
-                                  className={`${composerButtonClassName} h-11 shrink-0 px-4 disabled:opacity-50`}
+
                                 >
                                   Add
                                 </button>
                               </div>
-                              <div className="mt-2 text-xs leading-5 text-slate-500">
+                              <div >
                                 Change the type filter anytime to add
                                 smartphones, laptops, and TVs into one story.
                               </div>
                               {selectedCandidateProduct ? (
-                                <div className="mt-3 flex items-center gap-3 border border-slate-200 bg-white px-3 py-3">
-                                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden border border-slate-200 bg-slate-100">
+                                <div >
+                                  <div >
                                     {selectedCandidateProductImage ? (
                                       <img
                                         src={selectedCandidateProductImage}
@@ -4933,20 +4829,20 @@ const BlogEditor = () => {
                                           selectedCandidateProduct?.name ||
                                           "Product"
                                         }
-                                        className="h-full w-full object-cover"
+
                                       />
                                     ) : (
-                                      <div className="flex h-full w-full items-center justify-center text-slate-400">
-                                        <FaImage className="text-lg" />
+                                      <div >
+                                        <FaImage  />
                                       </div>
                                     )}
                                   </div>
-                                  <div className="min-w-0 flex-1">
-                                    <div className="truncate font-semibold text-slate-900">
+                                  <div >
+                                    <div >
                                       {selectedCandidateProduct?.name ||
                                         "Unnamed product"}
                                     </div>
-                                    <div className="mt-1 text-xs text-slate-500">
+                                    <div >
                                       {[
                                         selectedCandidateProduct?.brand_name,
                                         selectedCandidateProduct?.product_type,
@@ -4954,7 +4850,7 @@ const BlogEditor = () => {
                                         .filter(Boolean)
                                         .join(" / ") || "Product details"}
                                     </div>
-                                    <div className="mt-1 text-sm text-slate-700">
+                                    <div >
                                       {selectedCandidateProduct?.price ||
                                         "No price"}
                                     </div>
@@ -4963,19 +4859,19 @@ const BlogEditor = () => {
                               ) : null}
                             </div>
 
-                            <div className="border border-slate-200 bg-slate-50 px-2 py-4 text-sm text-slate-700 md:px-4">
-                              <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                            <div >
+                              <div >
                                 Linked Products
                               </div>
                               {selectedProducts.length === 0 ? (
-                                <div className="mt-2 text-sm leading-6 text-slate-500">
+                                <div >
                                   Add products from the candidate list to build
                                   a multi-product story. The first linked item
                                   becomes the primary product for hero defaults
                                   and summary tokens.
                                 </div>
                               ) : (
-                                <div className="mt-3 space-y-3">
+                                <div >
                                   {selectedProducts.map((product, index) => {
                                     const productThumbnail =
                                       getProductThumbnail(product);
@@ -4983,38 +4879,38 @@ const BlogEditor = () => {
                                     return (
                                       <div
                                         key={product.product_id}
-                                        className="border border-slate-200 bg-white px-3 py-3"
+
                                       >
-                                        <div className="flex items-start justify-between gap-3">
-                                          <div className="flex min-w-0 flex-1 items-start gap-3">
-                                            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden border border-slate-200 bg-slate-100">
+                                        <div >
+                                          <div >
+                                            <div >
                                               {productThumbnail ? (
                                                 <img
                                                   src={productThumbnail}
                                                   alt={
                                                     product?.name || "Product"
                                                   }
-                                                  className="h-full w-full object-cover"
+
                                                 />
                                               ) : (
-                                                <div className="flex h-full w-full items-center justify-center text-slate-400">
-                                                  <FaImage className="text-lg" />
+                                                <div >
+                                                  <FaImage  />
                                                 </div>
                                               )}
                                             </div>
-                                            <div className="min-w-0">
-                                              <div className="flex flex-wrap items-center gap-2">
-                                                <div className="font-semibold text-slate-900">
+                                            <div >
+                                              <div >
+                                                <div >
                                                   {product?.name ||
                                                     "Unnamed product"}
                                                 </div>
                                                 {index === 0 ? (
-                                                  <span className="inline-flex border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+                                                  <span >
                                                     Primary
                                                   </span>
                                                 ) : null}
                                               </div>
-                                              <div className="mt-1 text-xs text-slate-500">
+                                              <div >
                                                 {[
                                                   product?.brand_name,
                                                   product?.product_type,
@@ -5023,13 +4919,13 @@ const BlogEditor = () => {
                                                   .join(" / ") ||
                                                   "Product details"}
                                               </div>
-                                              <div className="mt-1 text-sm text-slate-700">
+                                              <div >
                                                 {product?.price || "-"}
                                               </div>
                                             </div>
                                           </div>
 
-                                          <div className="flex shrink-0 gap-2">
+                                          <div >
                                             {index > 0 ? (
                                               <button
                                                 type="button"
@@ -5038,7 +4934,7 @@ const BlogEditor = () => {
                                                     Number(product.product_id),
                                                   )
                                                 }
-                                                className="inline-flex h-8 items-center justify-center border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+
                                               >
                                                 Make Primary
                                               </button>
@@ -5050,7 +4946,7 @@ const BlogEditor = () => {
                                                   Number(product.product_id),
                                                 )
                                               }
-                                              className="inline-flex h-8 items-center justify-center border border-red-200 bg-red-50 px-3 text-[11px] font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-100"
+
                                             >
                                               Remove
                                             </button>
@@ -5063,12 +4959,12 @@ const BlogEditor = () => {
                               )}
                             </div>
 
-                            <div className="border border-slate-200 bg-slate-50 px-2 py-4 text-sm text-slate-700 md:px-4">
-                              <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                            <div >
+                              <div >
                                 Primary Product Snapshot
                               </div>
-                              <div className="mt-3 flex items-start gap-3">
-                                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden border border-slate-200 bg-white">
+                              <div >
+                                <div >
                                   {selectedPrimaryProductImage ? (
                                     <img
                                       src={selectedPrimaryProductImage}
@@ -5076,22 +4972,22 @@ const BlogEditor = () => {
                                         selectedProduct?.name ||
                                         "Primary product"
                                       }
-                                      className="h-full w-full object-cover"
+
                                     />
                                   ) : (
-                                    <div className="flex h-full w-full items-center justify-center text-slate-400">
-                                      <FaImage className="text-xl" />
+                                    <div >
+                                      <FaImage  />
                                     </div>
                                   )}
                                 </div>
-                                <div className="min-w-0">
-                                  <div className="font-semibold text-slate-900">
+                                <div >
+                                  <div >
                                     {selectedProduct?.name || "-"}
                                   </div>
-                                  <div className="mt-1">
+                                  <div >
                                     {selectedProduct?.brand_name || "-"}
                                   </div>
-                                  <div className="mt-1">
+                                  <div >
                                     {selectedProduct?.price || "-"}
                                   </div>
                                 </div>
@@ -5099,7 +4995,7 @@ const BlogEditor = () => {
                             </div>
                           </>
                         ) : (
-                          <div className="border border-indigo-100 bg-indigo-50 px-2 py-4 text-sm leading-6 text-indigo-700 md:px-4">
+                          <div >
                             General article mode is best for explainers,
                             roundups, and editorial posts that are not tied to
                             one product.
@@ -5108,15 +5004,15 @@ const BlogEditor = () => {
                       </div>
                     </div>
 
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Author & Permalink
                         </h3>
                       </div>
-                      <div className="space-y-4 px-2 py-4 md:px-4">
+                      <div >
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Author
                           </label>
                           <select
@@ -5132,7 +5028,7 @@ const BlogEditor = () => {
                                 setAuthorName(selectedAuthor.label);
                               }
                             }}
-                            className={composerFieldClassName}
+
                           >
                             <option value="">Custom byline</option>
                             {authorOptions.map((option) => (
@@ -5144,7 +5040,7 @@ const BlogEditor = () => {
                         </div>
 
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Custom Byline
                           </label>
                           <input
@@ -5152,39 +5048,38 @@ const BlogEditor = () => {
                             onChange={(event) =>
                               setAuthorName(event.target.value)
                             }
-                            className={composerFieldClassName}
+
                           />
-                          <div className="mt-1 text-right text-xs font-medium text-slate-400">
+                          <div >
                             {authorNameWordCountLabel}
                           </div>
                         </div>
 
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <label >
                             Slug
                           </label>
                           <input
-                            ref={slugInputRef}
                             value={slug}
                             onChange={(event) => setSlug(event.target.value)}
                             placeholder="optional-custom-slug"
-                            className={composerFieldClassName}
+
                           />
                         </div>
 
-                        <div className="border border-slate-200 bg-slate-50 px-2 py-3 text-sm text-slate-600 md:px-4">
+                        <div >
                           {editorPermalinkDisplay}
                         </div>
                       </div>
                     </div>
 
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Post Flags
                         </h3>
                       </div>
-                      <div className="flex flex-wrap gap-2 px-2 py-4 md:px-4">
+                      <div >
                         {[
                           {
                             key: "featured",
@@ -5209,11 +5104,7 @@ const BlogEditor = () => {
                             key={item.key}
                             type="button"
                             onClick={item.onClick}
-                            className={`inline-flex items-center border px-3 py-2 text-xs font-semibold transition ${
-                              item.active
-                                ? "border-[#CFC3FF] bg-[#F3EEFF] text-[#5B34E6]"
-                                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-                            }`}
+
                           >
                             {item.label}
                           </button>
@@ -5221,49 +5112,49 @@ const BlogEditor = () => {
                       </div>
                     </div>
 
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Starter Layouts
                         </h3>
                       </div>
-                      <div className="space-y-2 px-2 py-4 md:px-4">
+                      <div >
                         {editorTemplateActions.map((item) => (
                           <button
                             key={item.key}
                             type="button"
                             onClick={item.onClick}
-                            className="flex w-full items-start justify-between border border-slate-200 bg-white px-2 py-3 text-left transition hover:border-slate-300 hover:bg-slate-50 md:px-4"
+
                           >
                             <div>
-                              <div className="text-sm font-semibold text-slate-900">
+                              <div >
                                 {item.label}
                               </div>
-                              <div className="mt-1 text-xs leading-5 text-slate-500">
+                              <div >
                                 {item.description}
                               </div>
                             </div>
-                            <FaPlus className="mt-1 text-xs text-slate-400" />
+                            <FaPlus  />
                           </button>
                         ))}
                       </div>
                     </div>
 
-                    <div className="border-b border-slate-200 bg-white">
-                      <div className="border-b border-slate-200 px-2 py-4 md:px-4">
-                        <h3 className="text-base font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <h3 >
                           Product Facts
                         </h3>
                       </div>
-                      <div className="px-2 py-4 md:px-4">
-                        <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto">
+                      <div >
+                        <div >
                           {blogMode !== "product" ? (
-                            <span className="text-sm text-slate-400">
+                            <span >
                               Switch to a product-linked story to use dynamic
                               facts.
                             </span>
                           ) : tokenKeys.length === 0 ? (
-                            <span className="text-sm text-slate-400">
+                            <span >
                               No product facts available
                             </span>
                           ) : (
@@ -5276,7 +5167,7 @@ const BlogEditor = () => {
                                     insertToken(tokenKey),
                                   )
                                 }
-                                className="border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
+
                               >
                                 {`{{${tokenKey}}}`}
                               </button>
@@ -5287,32 +5178,34 @@ const BlogEditor = () => {
                     </div>
                   </>
                 )}
+                  </div>
+                </details>
               </div>
             </div>
           </div>
         ) : null}
       </div>
       {linkDialogOpen ? (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 p-4 backdrop-blur-sm sm:p-6">
-          <div className="mx-auto w-full max-w-lg overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-2xl">
+        <div >
+          <div >
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 submitLinkDialog();
               }}
             >
-              <div className="border-b border-slate-200 px-5 py-4">
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+              <div >
+                <div >
                   Content Link
                 </div>
-                <div className="mt-1 text-base font-semibold text-slate-900">
+                <div >
                   Add or edit a link
                 </div>
               </div>
 
-              <div className="space-y-4 px-5 py-5">
+              <div >
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                  <label >
                     Link URL
                   </label>
                   <input
@@ -5323,44 +5216,44 @@ const BlogEditor = () => {
                       if (linkDialogError) setLinkDialogError("");
                     }}
                     placeholder="https://example.com"
-                    className={composerFieldClassName}
+
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                  <label >
                     Link Text
                   </label>
                   <input
                     value={linkDialogText}
                     onChange={(event) => setLinkDialogText(event.target.value)}
                     placeholder="Optional. Leave blank to use selected text or the URL."
-                    className={composerFieldClassName}
+
                   />
-                  <div className="mt-2 text-xs leading-5 text-slate-500">
+                  <div >
                     This opens inline in the editor now, so mobile users do not
                     get a browser alert prompt.
                   </div>
                 </div>
 
                 {linkDialogError ? (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                  <div >
                     {linkDialogError}
                   </div>
                 ) : null}
               </div>
 
-              <div className="flex flex-col-reverse gap-2 border-t border-slate-200 px-5 py-4 sm:flex-row sm:justify-end">
+              <div >
                 <button
                   type="button"
                   onClick={closeLinkDialog}
-                  className={`${composerButtonClassName} h-11 px-4`}
+
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className={`${composerButtonClassName} h-11 px-4`}
+
                 >
                   Apply Link
                 </button>
@@ -5370,40 +5263,40 @@ const BlogEditor = () => {
         </div>
       ) : null}
       {composerPreviewOpen ? (
-        <div className="fixed inset-0 z-40 bg-slate-950/40 p-4 backdrop-blur-sm sm:p-6">
-          <div className="mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <div >
+          <div >
+            <div >
               <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <div >
                   Preview
                 </div>
-                <div className="mt-1 text-base font-semibold text-slate-900">
+                <div >
                   Article preview
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setComposerPreviewOpen(false)}
-                className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+
               >
                 Close
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-5 md:px-8 md:py-8">
-              <div className="mx-auto max-w-4xl">
-                <h2 className="text-[2.35rem] font-semibold leading-tight tracking-[-0.04em] text-slate-950">
+            <div >
+              <div >
+                <h2 >
                   {title || "Your post title will appear here"}
                 </h2>
 
                 {excerpt ? (
-                  <p className="mt-4 text-lg leading-8 text-slate-600">
+                  <p >
                     {excerpt}
                   </p>
                 ) : null}
 
                 <div
-                  className="mt-8 space-y-4 text-[17px] leading-8 text-slate-800 [&_a]:font-semibold [&_a]:text-[#4F46E5] [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-[#6B2EFF] [&_blockquote]:pl-4 [&_h2]:mt-8 [&_h2]:text-[30px] [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:tracking-[-0.03em] [&_h3]:mt-6 [&_h3]:text-[24px] [&_h3]:font-semibold [&_img]:my-6 [&_img]:rounded-3xl [&_img]:shadow-sm [&_ol]:pl-6 [&_ol]:list-decimal [&_p]:my-4 [&_ul]:pl-6 [&_ul]:list-disc"
+
                   dangerouslySetInnerHTML={{
                     __html:
                       articlePreviewHtml ||

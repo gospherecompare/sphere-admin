@@ -294,41 +294,41 @@ export default function GeminiSettings() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-7xl">
-      <div className="space-y-6 bg-transparent">
-        <header className="border-b border-slate-200 pb-6">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-slate-900 text-lg text-white">
+    <section >
+      <div >
+        <header >
+          <div >
+            <div >
+              <div >
                 <FaKey />
               </div>
               <div>
-                <div className="inline-flex items-center border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">
+                <div >
                   AI content desk
                 </div>
-                <h1 className="mt-3 text-3xl font-black tracking-[-0.05em] text-slate-900 sm:text-4xl">
+                <h1 >
                   Gemini AI Studio
                 </h1>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-[15px]">
+                <p >
                   Manage AI summaries, review generation history, and keep provider settings separate from editorial content workflows.
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3">
-              <div className="border border-slate-200 bg-white px-3 py-2 text-left">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <div >
+              <div >
+                <div >
                   Provider
                 </div>
-                <div className="mt-1 text-sm font-bold text-slate-900">
+                <div >
                   {configured ? "Connected" : "Not ready"}
                 </div>
               </div>
-              <div className="border border-slate-200 bg-white px-3 py-2 text-left">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              <div >
+                <div >
                   Active model
                 </div>
-                <div className="mt-1 text-sm font-bold text-slate-900">
+                <div >
                   {selectedModel}
                 </div>
               </div>
@@ -336,7 +336,7 @@ export default function GeminiSettings() {
           </div>
         </header>
 
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-4">
+        <div >
           {[
             { id: "library", label: "Generations" },
             { id: "create", label: "Create" },
@@ -346,11 +346,7 @@ export default function GeminiSettings() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2.5 text-sm font-semibold transition ${
-                activeTab === tab.id
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`}
+
             >
               {tab.label}
             </button>
@@ -358,40 +354,40 @@ export default function GeminiSettings() {
         </div>
 
         {loading ? (
-          <div className="flex items-center gap-2 border border-slate-200 bg-white p-4 text-sm font-medium text-slate-600">
-            <FaSpinner className="animate-spin text-indigo-600" /> Loading AI settings...
+          <div >
+            <FaSpinner  /> Loading AI settings...
           </div>
         ) : activeTab === "library" ? (
-          <div className="space-y-6">
-            <div className="bg-transparent">
-              <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div >
+            <div >
+              <div >
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                  <p >
                     Generation library
                   </p>
-                  <h2 className="mt-1 text-2xl font-bold text-slate-900">AI-generated content</h2>
+                  <h2 >AI-generated content</h2>
                 </div>
-                <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
-                  <span className="border border-slate-200 bg-slate-50 px-2.5 py-1">{historyItems.length} total</span>
-                  <span className="border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700">{historyItems.filter((item) => item.status === "generated").length} completed</span>
-                  <span className="border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-700">{historyItems.filter((item) => item.status === "failed").length} failed</span>
+                <div >
+                  <span >{historyItems.length} total</span>
+                  <span >{historyItems.filter((item) => item.status === "generated").length} completed</span>
+                  <span >{historyItems.filter((item) => item.status === "failed").length} failed</span>
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center">
-                <div className="relative flex-1">
+              <div >
+                <div >
                   <input
                     value={searchTerm}
                     onChange={(event) => setSearchTerm(event.target.value)}
                     placeholder="Search generations, entities, or models..."
-                    className="h-11 w-full border border-slate-200 bg-white px-3 pl-10 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                   />
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">⌕</span>
+                  <span >⌕</span>
                 </div>
                 <select
                   value={statusFilter}
                   onChange={(event) => setStatusFilter(event.target.value)}
-                  className="h-11 border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                 >
                   <option value="all">All statuses</option>
                   <option value="generated">Completed</option>
@@ -402,7 +398,7 @@ export default function GeminiSettings() {
                 <select
                   value={entityFilter}
                   onChange={(event) => setEntityFilter(event.target.value)}
-                  className="h-11 border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                 >
                   <option value="all">All entities</option>
                   <option value="smartphone">Smartphone</option>
@@ -412,25 +408,25 @@ export default function GeminiSettings() {
               </div>
             </div>
 
-            <div className="grid gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
-              <aside className="bg-transparent">
-                <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                  <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-slate-500">Entries</h3>
-                  <span className="border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+            <div >
+              <aside >
+                <div >
+                  <h3 >Entries</h3>
+                  <span >
                     {filteredHistoryItems.length}
                   </span>
                 </div>
 
                 {historyLoading ? (
-                  <div className="flex items-center gap-2 border border-slate-200 bg-white p-4 text-sm font-medium text-slate-600">
-                    <FaSpinner className="animate-spin text-indigo-600" /> Loading...
+                  <div >
+                    <FaSpinner  /> Loading...
                   </div>
                 ) : pageItems.length === 0 ? (
-                  <div className="border border-dashed border-slate-200 bg-white p-5 text-sm leading-6 text-slate-500">
+                  <div >
                     No generation matches the current filters.
                   </div>
                 ) : (
-                  <div className="space-y-1">
+                  <div >
                     {pageItems.map((item) => {
                       const isSelected = visibleSelectedIds.has(Number(item.id));
 
@@ -439,35 +435,31 @@ export default function GeminiSettings() {
                           key={item.id}
                           type="button"
                           onClick={() => selectHistoryItem(item)}
-                          className={`w-full border-l-4 bg-white p-3 text-left transition ${
-                            isSelected
-                              ? "border-l-blue-600 bg-blue-50"
-                              : "border-l-transparent hover:bg-slate-50"
-                          }`}
+
                         >
-                          <div className="flex items-start gap-2.5">
+                          <div >
                             <input
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleHistorySelection(Number(item.id))}
                               onClick={(event) => event.stopPropagation()}
-                              className="mt-1 h-4 w-4 border-slate-300 text-indigo-600"
+
                             />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-start justify-between gap-2">
-                                <span className="truncate text-sm font-bold text-slate-800">
+                            <div >
+                              <div >
+                                <span >
                                   {item.entity_name || `${item.entity_type || "entry"} #${item.entity_id}`}
                                 </span>
-                                <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                                <span >
                                   {item.status}
                                 </span>
                               </div>
-                              <div className="mt-2 text-[11px] text-slate-500">
-                                <span className="font-medium text-slate-600">{item.entity_type || "entry"}</span>
+                              <div >
+                                <span >{item.entity_type || "entry"}</span>
                                 {item.model ? ` • ${item.model}` : ""}
                                 {item.temperature !== null && item.temperature !== undefined ? ` • temp ${item.temperature}` : ""}
                               </div>
-                              <div className="mt-1 text-[11px] text-slate-500">
+                              <div >
                                 {item.generated_at ? new Date(item.generated_at).toLocaleString() : "No generation time"}
                               </div>
                             </div>
@@ -478,12 +470,12 @@ export default function GeminiSettings() {
                   </div>
                 )}
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs text-slate-500">
+                <div >
                   <button
                     type="button"
                     onClick={() => setPage((current) => Math.max(1, current - 1))}
                     disabled={page <= 1}
-                    className="border border-slate-200 bg-white px-2.5 py-1.5 disabled:cursor-not-allowed disabled:opacity-40"
+
                   >
                     Prev
                   </button>
@@ -494,93 +486,93 @@ export default function GeminiSettings() {
                     type="button"
                     onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                     disabled={page >= totalPages}
-                    className="border border-slate-200 bg-white px-2.5 py-1.5 disabled:cursor-not-allowed disabled:opacity-40"
+
                   >
                     Next
                   </button>
                 </div>
               </aside>
 
-              <div className="bg-transparent">
+              <div >
                 {activeHistoryItem ? (
                   <>
-                    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                    <div >
                       <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                        <p >
                           Edit generation
                         </p>
-                        <h3 className="mt-1 text-xl font-bold text-slate-900">
+                        <h3 >
                           {activeHistoryItem.entity_name || `${activeHistoryItem.entity_type || "entry"} #${activeHistoryItem.entity_id}`}
                         </h3>
                       </div>
-                      <span className="border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                      <span >
                         {selectedHistoryIds.length || 1} selected
                       </span>
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <label className="block">
-                        <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                    <div >
+                      <label >
+                        <span >
                           AI model
                         </span>
                         <input
                           value={editorModel}
                           onChange={(event) => setEditorModel(event.target.value)}
-                          className="h-11 w-full border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                         />
                       </label>
 
-                      <label className="block">
-                        <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                      <label >
+                        <span >
                           Temperature
                         </span>
                         <input
                           value={editorTemperature}
                           onChange={(event) => setEditorTemperature(event.target.value)}
-                          className="h-11 w-full border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                         />
                       </label>
                     </div>
 
-                    <div className="mt-5 space-y-4">
-                      <label className="block">
-                        <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                    <div >
+                      <label >
+                        <span >
                           Source content
                         </span>
                         <textarea
                           value={editorInputText}
                           onChange={(event) => setEditorInputText(event.target.value)}
                           rows={7}
-                          className="w-full border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                         />
                       </label>
 
-                      <label className="block">
-                        <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                      <label >
+                        <span >
                           Prompt setup
                         </span>
                         <textarea
                           value={editorPromptText}
                           onChange={(event) => setEditorPromptText(event.target.value)}
                           rows={7}
-                          className="w-full border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                         />
                       </label>
 
-                      <label className="block">
-                        <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                      <label >
+                        <span >
                           Draft content
                         </span>
                         <textarea
                           value={editorOutputText}
                           onChange={(event) => setEditorOutputText(event.target.value)}
                           rows={9}
-                          className="w-full border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                         />
                       </label>
 
-                      <label className="block">
-                        <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                      <label >
+                        <span >
                           Revision notes
                         </span>
                         <textarea
@@ -588,38 +580,38 @@ export default function GeminiSettings() {
                           onChange={(event) => setEditorRevisionNotes(event.target.value)}
                           rows={3}
                           placeholder="Add notes for final review"
-                          className="w-full border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                         />
                       </label>
                     </div>
 
-                    <div className="mt-5 grid gap-3 md:grid-cols-2">
-                      <div className="border border-slate-200 bg-white p-3">
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                    <div >
+                      <div >
+                        <div >
                           Input tokens
                         </div>
-                        <div className="mt-1 text-lg font-bold text-slate-900">
+                        <div >
                           {activeHistoryItem.input_tokens ?? "n/a"}
                         </div>
                       </div>
-                      <div className="border border-slate-200 bg-white p-3">
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                      <div >
+                        <div >
                           Output tokens
                         </div>
-                        <div className="mt-1 text-lg font-bold text-slate-900">
+                        <div >
                           {activeHistoryItem.output_tokens ?? "n/a"}
                         </div>
                       </div>
                     </div>
 
-                    <div className="mt-5 flex flex-wrap gap-3">
+                    <div >
                       <button
                         type="button"
                         onClick={updateSelectedHistory}
                         disabled={updatingHistory}
-                        className="inline-flex items-center justify-center gap-2 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+
                       >
-                        {updatingHistory ? <FaSpinner className="animate-spin" /> : <FaEdit />}
+                        {updatingHistory ? <FaSpinner  /> : <FaEdit />}
                         {updatingHistory
                           ? "Updating..."
                           : selectedHistoryIds.length > 1
@@ -633,68 +625,68 @@ export default function GeminiSettings() {
             </div>
           </div>
         ) : activeTab === "create" ? (
-          <div className="bg-transparent">
-            <div className="mb-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <div >
+            <div >
+              <p >
                 Create generation
               </p>
-              <h2 className="mt-1 text-2xl font-bold text-slate-900">Generate new AI summary</h2>
+              <h2 >Generate new AI summary</h2>
             </div>
 
-            <div className="grid gap-5 lg:grid-cols-2">
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">Generation type</span>
+            <div >
+              <label >
+                <span >Generation type</span>
                 <select
                   value={draftType}
                   onChange={(event) => setDraftType(event.target.value)}
-                  className="h-11 w-full border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                 >
                   <option value="product">Product summary</option>
                   <option value="news">News summary</option>
                 </select>
               </label>
 
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">{draftType === "product" ? "Product" : "Article"}</span>
+              <label >
+                <span >{draftType === "product" ? "Product" : "Article"}</span>
                 <input
                   value={draftTitle}
                   onChange={(event) => setDraftTitle(event.target.value)}
                   placeholder={draftType === "product" ? "Search product name..." : "Search article title..."}
-                  className="h-11 w-full border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                 />
               </label>
             </div>
 
-            <div className="mt-5 space-y-4">
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">Source content</span>
+            <div >
+              <label >
+                <span >Source content</span>
                 <textarea
                   value={draftSourceText}
                   onChange={(event) => setDraftSourceText(event.target.value)}
                   rows={7}
                   placeholder="Paste the source article, product notes, or raw data to summarize..."
-                  className="w-full border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                 />
               </label>
 
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">Prompt</span>
+              <label >
+                <span >Prompt</span>
                 <textarea
                   value={draftPromptText}
                   onChange={(event) => setDraftPromptText(event.target.value)}
                   rows={5}
                   placeholder="Write the content instruction for Gemini..."
-                  className="w-full border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                 />
               </label>
 
-              <div className="grid gap-5 md:grid-cols-2">
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">Model</span>
+              <div >
+                <label >
+                  <span >Model</span>
                   <select
                     value={model}
                     onChange={(event) => setModel(event.target.value)}
-                    className="h-11 w-full border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                   >
                     {GEMINI_MODEL_OPTIONS.map((option) => (
                       <option key={option} value={option}>{option}</option>
@@ -702,66 +694,66 @@ export default function GeminiSettings() {
                   </select>
                 </label>
 
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">Temperature</span>
+                <label >
+                  <span >Temperature</span>
                   <input
                     value={editorTemperature}
                     onChange={(event) => setEditorTemperature(event.target.value)}
-                    className="h-11 w-full border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                   />
                 </label>
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div >
               <button
                 type="button"
-                className="inline-flex items-center justify-center gap-2 border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className="inline-flex items-center justify-center gap-2 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+
               >
                 Generate summary
               </button>
             </div>
           </div>
         ) : (
-          <div className="bg-transparent">
-            <div className="mb-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <div >
+            <div >
+              <p >
                 Provider configuration
               </p>
-              <h2 className="mt-1 text-2xl font-bold text-slate-900">Gemini provider</h2>
+              <h2 >Gemini provider</h2>
             </div>
 
-            <form className="space-y-5" onSubmit={saveSettings}>
-              <div className="border border-slate-200 bg-slate-50 p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                  {configured ? <FaCheckCircle className="text-emerald-600" /> : <FaExclamationCircle className="text-amber-600" />}
+            <form  onSubmit={saveSettings}>
+              <div >
+                <div >
+                  {configured ? <FaCheckCircle  /> : <FaExclamationCircle  />}
                   {configured ? `Connection active: ${apiKeyPreview}` : "API key not configured"}
                 </div>
-                <p className="mt-2 text-xs leading-5 text-slate-500">
+                <p >
                   Secret settings stay isolated from the generation library and are only managed in the provider section.
                 </p>
               </div>
 
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">API key</span>
+              <label >
+                <span >API key</span>
                 <input
                   type="password"
                   value={apiKey}
                   onChange={(event) => setApiKey(event.target.value)}
                   autoComplete="new-password"
                   placeholder={configured ? "Enter a replacement key" : "Paste Gemini API key"}
-                  className="h-12 w-full border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                 />
               </label>
 
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">Model</span>
+              <label >
+                <span >Model</span>
                 <select
                   value={model}
                   onChange={(event) => {
@@ -770,7 +762,7 @@ export default function GeminiSettings() {
                     if (nextModel !== CUSTOM_MODEL_VALUE) setCustomModel("");
                   }}
                   required
-                  className="h-12 w-full border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                 >
                   {GEMINI_MODEL_OPTIONS.map((modelOption) => (
                     <option key={modelOption} value={modelOption}>{modelOption}</option>
@@ -780,41 +772,41 @@ export default function GeminiSettings() {
               </label>
 
               {model === CUSTOM_MODEL_VALUE ? (
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">Custom model</span>
+                <label >
+                  <span >Custom model</span>
                   <input
                     type="text"
                     value={customModel}
                     onChange={(event) => setCustomModel(event.target.value)}
                     placeholder="Enter custom model name"
-                    className="h-12 w-full border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+
                   />
                 </label>
               ) : null}
 
               {updatedAt ? (
-                <p className="text-xs leading-5 text-slate-500">Last updated: {new Date(updatedAt).toLocaleString()}</p>
+                <p >Last updated: {new Date(updatedAt).toLocaleString()}</p>
               ) : null}
 
-              {error ? <p className="text-sm font-medium text-red-600">{error}</p> : null}
-              {message ? <p className="text-sm font-medium text-emerald-600">{message}</p> : null}
+              {error ? <p >{error}</p> : null}
+              {message ? <p >{message}</p> : null}
 
-              <div className="flex flex-wrap gap-3 pt-2">
+              <div >
                 <button
                   type="submit"
                   disabled={saving || !(model === CUSTOM_MODEL_VALUE ? customModel : model).trim()}
-                  className="inline-flex items-center justify-center gap-2 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+
                 >
-                  {saving ? <FaSpinner className="animate-spin" /> : <FaSave />}
+                  {saving ? <FaSpinner  /> : <FaSave />}
                   {saving ? "Saving..." : "Save configuration"}
                 </button>
                 <button
                   type="button"
                   onClick={deleteApiKey}
                   disabled={deleting || saving || !configured}
-                  className="inline-flex items-center justify-center gap-2 border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+
                 >
-                  {deleting ? <FaSpinner className="animate-spin" /> : <FaTrash />}
+                  {deleting ? <FaSpinner  /> : <FaTrash />}
                   {deleting ? "Deleting..." : "Remove key"}
                 </button>
               </div>

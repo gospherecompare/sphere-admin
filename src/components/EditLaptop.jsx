@@ -1308,28 +1308,26 @@ const EditLaptop = () => {
     };
 
     const icon = {
-      success: <FaCheckCircle className="text-green-500 text-xl" />,
-      error: <FaExclamationCircle className="text-red-500 text-xl" />,
-      warning: <FaExclamationCircle className="text-yellow-500 text-xl" />,
-      info: <FaInfoCircle className="text-blue-500 text-xl" />,
+      success: <FaCheckCircle  />,
+      error: <FaExclamationCircle  />,
+      warning: <FaExclamationCircle  />,
+      info: <FaInfoCircle  />,
     };
 
     return (
       <div
-        className={`bg-white rounded-lg shadow-lg border p-4 max-w-sm w-full flex items-start space-x-3 ${
-          bgColor[toast.type]
-        }`}
+
       >
         {icon[toast.type]}
-        <div className="flex-1">
-          <p className="text-sm font-medium text-gray-900">{toast.title}</p>
-          <p className="text-sm text-gray-600 mt-0.5">{toast.message}</p>
+        <div >
+          <p >{toast.title}</p>
+          <p >{toast.message}</p>
         </div>
         <button
           onClick={() => removeToast(toast.id)}
-          className="text-gray-400 hover:text-gray-600"
+
         >
-          <FaTimesCircle className="text-sm" />
+          <FaTimesCircle  />
         </button>
       </div>
     );
@@ -1350,39 +1348,35 @@ const EditLaptop = () => {
     type = "brand",
   }) => {
     return (
-      <div className="relative" ref={dropdownRef}>
+      <div  ref={dropdownRef}>
         <button
           type="button"
           onClick={() => {
             setIsOpen(!isOpen);
             setSearchValue("");
           }}
-          className={`w-full px-3 py-2 border ${
-            value ? "border-blue-300" : "border-gray-300"
-          } rounded-md bg-white text-left flex items-center justify-between hover:border-blue-400 transition-colors`}
+
         >
           <span
-            className={`${value ? "text-gray-900" : "text-gray-500"} truncate`}
+
           >
             {selectedLabel || placeholder}
           </span>
           <FaChevronDown
-            className={`text-gray-400 ${
-              isOpen ? "transform rotate-180" : ""
-            } transition-transform`}
+
           />
         </button>
 
         {isOpen && (
-          <div className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
-            <div className="sticky top-0 bg-white p-2 border-b">
-              <div className="relative">
-                <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+          <div >
+            <div >
+              <div >
+                <FaSearch  />
                 <input
                   type="text"
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+
                   placeholder={`Search ${
                     type === "brand" ? "brands" : "categories"
                   }...`}
@@ -1391,7 +1385,7 @@ const EditLaptop = () => {
               </div>
             </div>
 
-            <div className="py-1">
+            <div >
               {filteredOptions.length > 0 ? (
                 filteredOptions.map((option, idx) => {
                   const optId = option?.id ?? option?.value ?? String(idx);
@@ -1408,18 +1402,14 @@ const EditLaptop = () => {
                       key={optId}
                       type="button"
                       onClick={() => onSelect(option)}
-                      className={`w-full text-left px-3 py-2 hover:bg-blue-50 ${
-                        isSelected
-                          ? "bg-blue-50 text-blue-600 font-medium"
-                          : "text-gray-700"
-                      }`}
+
                     >
                       {optLabel}
                     </button>
                   );
                 })
               ) : (
-                <div className="px-3 py-4 text-center text-gray-500 text-sm">
+                <div >
                   {type === "brand" ? "No brands found" : "No categories found"}
                 </div>
               )}
@@ -1437,20 +1427,16 @@ const EditLaptop = () => {
     const yearsArray = generateYears();
 
     return (
-      <div className="relative" ref={datePickerRef}>
+      <div  ref={datePickerRef}>
         <button
           type="button"
           onClick={() => setShowDatePicker(!showDatePicker)}
-          className={`w-full px-3 py-2 border ${
-            formData.laptop.launch_date ? "border-blue-300" : "border-gray-300"
-          } rounded-md bg-white text-left flex items-center justify-between hover:border-blue-400 transition-colors`}
+
         >
-          <div className="flex items-center space-x-2">
-            <FaCalendar className="text-gray-400" />
+          <div >
+            <FaCalendar  />
             <span
-              className={`${
-                formData.laptop.launch_date ? "text-gray-900" : "text-gray-500"
-              }`}
+
             >
               {formData.laptop.launch_date
                 ? new Date(formData.laptop.launch_date).toLocaleDateString(
@@ -1465,31 +1451,29 @@ const EditLaptop = () => {
             </span>
           </div>
           <FaChevronDown
-            className={`text-gray-400 ${
-              showDatePicker ? "transform rotate-180" : ""
-            } transition-transform`}
+
           />
         </button>
 
         {showDatePicker && (
-          <div className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg p-4">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-sm font-medium text-gray-700">Select Date</h3>
+          <div >
+            <div >
+              <h3 >Select Date</h3>
               <button
                 type="button"
                 onClick={() => setShowDatePicker(false)}
-                className="text-gray-400 hover:text-gray-600"
+
               >
                 <FaTimes />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 mb-4">
+            <div >
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">
+                <label >
                   Year
                 </label>
-                <div className="max-h-40 overflow-y-auto border rounded">
+                <div >
                   {yearsArray.map((year) => (
                     <button
                       key={year}
@@ -1497,11 +1481,7 @@ const EditLaptop = () => {
                       onClick={() =>
                         setSelectedDate((prev) => ({ ...prev, year }))
                       }
-                      className={`w-full text-center py-1 text-sm ${
-                        year === selectedDate.year
-                          ? "bg-blue-500 text-white"
-                          : "hover:bg-gray-100"
-                      }`}
+
                     >
                       {year}
                     </button>
@@ -1510,10 +1490,10 @@ const EditLaptop = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">
+                <label >
                   Month
                 </label>
-                <div className="max-h-40 overflow-y-auto border rounded">
+                <div >
                   {months.map((month, index) => (
                     <button
                       key={month}
@@ -1521,11 +1501,7 @@ const EditLaptop = () => {
                       onClick={() =>
                         setSelectedDate((prev) => ({ ...prev, month: index }))
                       }
-                      className={`w-full text-center py-1 text-sm ${
-                        index === selectedDate.month
-                          ? "bg-blue-500 text-white"
-                          : "hover:bg-gray-100"
-                      }`}
+
                     >
                       {month.substring(0, 3)}
                     </button>
@@ -1534,10 +1510,10 @@ const EditLaptop = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">
+                <label >
                   Day
                 </label>
-                <div className="max-h-40 overflow-y-auto border rounded">
+                <div >
                   {daysArray.map((day) => (
                     <button
                       key={day}
@@ -1545,11 +1521,7 @@ const EditLaptop = () => {
                       onClick={() =>
                         setSelectedDate((prev) => ({ ...prev, day }))
                       }
-                      className={`w-full text-center py-1 text-sm ${
-                        day === selectedDate.day
-                          ? "bg-blue-500 text-white"
-                          : "hover:bg-gray-100"
-                      }`}
+
                     >
                       {day}
                     </button>
@@ -1558,23 +1530,23 @@ const EditLaptop = () => {
               </div>
             </div>
 
-            <div className="flex justify-between items-center">
-              <div className="text-sm text-gray-600">
+            <div >
+              <div >
                 Selected: {selectedDate.day} {months[selectedDate.month]}{" "}
                 {selectedDate.year}
               </div>
-              <div className="flex space-x-2">
+              <div >
                 <button
                   type="button"
                   onClick={() => setShowDatePicker(false)}
-                  className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
+
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleDateSelect}
-                  className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+
                 >
                   Apply
                 </button>
@@ -1589,49 +1561,49 @@ const EditLaptop = () => {
   // Show loading state while fetching
   if (isFetching) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <FaSpinner className="animate-spin text-4xl text-blue-600 mx-auto mb-4" />
-          <p className="text-gray-600">Loading laptop data...</p>
+      <div >
+        <div >
+          <FaSpinner  />
+          <p >Loading laptop data...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-full bg-gray-50 p-1 sm:p-2 md:p-2">
+    <div >
       {/* Toast Container */}
-      <div className="fixed top-4 right-4 z-50 space-y-2">
+      <div >
         {toasts.map((toast) => (
           <Toast key={toast.id} toast={toast} />
         ))}
       </div>
 
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
+      <div >
+        <div >
           <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+            <div >
+              <h1 >
                 Edit Laptop
               </h1>
               {hasChanges && (
-                <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">
+                <span >
                   Unsaved Changes
                 </span>
               )}
             </div>
-            <p className="text-gray-600 mt-1">
+            <p >
               Editing: {originalData?.product?.name || "Laptop"}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div >
             {hasChanges && (
               <>
                 <button
                   onClick={resetForm}
-                  className="px-3 py-2 border border-gray-300 text-gray-700 rounded-md text-sm font-medium hover:bg-gray-50 flex items-center gap-2"
+
                 >
                   <FaHistory />
                   Discard Changes
@@ -1639,10 +1611,10 @@ const EditLaptop = () => {
                 <button
                   onClick={saveAsDraft}
                   disabled={isSavingDraft}
-                  className="px-3 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-md text-sm font-medium disabled:opacity-50 flex items-center gap-2"
+
                 >
                   {isSavingDraft ? (
-                    <FaSpinner className="animate-spin" />
+                    <FaSpinner  />
                   ) : (
                     <FaSave />
                   )}
@@ -1652,54 +1624,52 @@ const EditLaptop = () => {
             )}
             <button
               onClick={() => navigate(`/laptops/${id}`)}
-              className="px-3 py-2 border border-blue-300 text-blue-700 rounded-md text-sm font-medium hover:bg-blue-50 flex items-center gap-2"
+
             >
               <FaEye />
               View
             </button>
             <button
               onClick={() => navigate("/laptops")}
-              className="px-3 py-2 border border-gray-300 text-gray-700 rounded-md text-sm font-medium hover:bg-gray-50"
+
             >
               Cancel
             </button>
             <button
               onClick={() => handleSubmit()}
               disabled={isLoading || !hasChanges}
-              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+
             >
-              {isLoading ? <FaSpinner className="animate-spin" /> : <FaSave />}
+              {isLoading ? <FaSpinner  /> : <FaSave />}
               {isLoading ? "Updating..." : "Update Laptop"}
             </button>
           </div>
         </div>
 
         {/* Quick Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-          <div className="bg-white p-3 rounded-lg border border-gray-200">
-            <div className="text-xs text-gray-500">Images</div>
-            <div className="text-lg font-semibold text-gray-800">
+        <div >
+          <div >
+            <div >Images</div>
+            <div >
               {formData.images.length}
             </div>
           </div>
-          <div className="bg-white p-3 rounded-lg border border-gray-200">
-            <div className="text-xs text-gray-500">Variants</div>
-            <div className="text-lg font-semibold text-gray-800">
+          <div >
+            <div >Variants</div>
+            <div >
               {formData.variants.length}
             </div>
           </div>
-          <div className="bg-white p-3 rounded-lg border border-gray-200">
-            <div className="text-xs text-gray-500">Colors</div>
-            <div className="text-lg font-semibold text-gray-800">
+          <div >
+            <div >Colors</div>
+            <div >
               {formData.laptop.colors.length}
             </div>
           </div>
-          <div className="bg-white p-3 rounded-lg border border-gray-200">
-            <div className="text-xs text-gray-500">Status</div>
+          <div >
+            <div >Status</div>
             <div
-              className={`text-lg font-semibold ${
-                publishEnabled ? "text-green-600" : "text-gray-600"
-              }`}
+
             >
               {publishEnabled ? "Published" : "Draft"}
             </div>
@@ -1707,22 +1677,22 @@ const EditLaptop = () => {
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div >
         {/* Basic Information Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("basic")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                <FaLaptop className="text-blue-600" />
+            <div >
+              <div >
+                <FaLaptop  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Basic Information
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   Name, brand, model and category
                 </p>
               </div>
@@ -1731,10 +1701,10 @@ const EditLaptop = () => {
           </button>
 
           {expandedSections.basic && (
-            <div className="p-4 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div >
+              <div >
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Laptop Name *
                   </label>
                   <input
@@ -1743,13 +1713,13 @@ const EditLaptop = () => {
                     value={formData.product.name}
                     onChange={handleChange}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="e.g., HP Pavilion 13"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Brand *
                   </label>
                   <CustomDropdown
@@ -1768,7 +1738,7 @@ const EditLaptop = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Model *
                   </label>
                   <input
@@ -1785,13 +1755,13 @@ const EditLaptop = () => {
                       }));
                     }}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="e.g., 14-dv2056TU"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Category *
                   </label>
                   <CustomDropdown
@@ -1814,8 +1784,8 @@ const EditLaptop = () => {
                   />
                 </div>
 
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                <div >
+                  <label >
                     Launch Date
                   </label>
                   <DatePicker />
@@ -1826,18 +1796,18 @@ const EditLaptop = () => {
         </div>
 
         {/* Images Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("images")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                <FaCamera className="text-purple-600" />
+            <div >
+              <div >
+                <FaCamera  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Images</h2>
-                <p className="text-sm text-gray-600">
+              <div >
+                <h2 >Images</h2>
+                <p >
                   {formData.images.length} images uploaded
                 </p>
               </div>
@@ -1846,22 +1816,22 @@ const EditLaptop = () => {
           </button>
 
           {expandedSections.images && (
-            <div className="p-4">
+            <div >
               {formData.images.length > 0 && (
-                <div className="mb-4">
-                  <div className="flex flex-wrap gap-2">
+                <div >
+                  <div >
                     {formData.images.map((src, idx) => (
-                      <div key={idx} className="relative">
-                        <div className="w-20 h-20 bg-gray-100 border border-gray-200 rounded-md overflow-hidden">
+                      <div key={idx} >
+                        <div >
                           <img
                             src={src}
                             alt={`img-${idx}`}
-                            className="w-full h-full object-cover"
+
                           />
                         </div>
                         <button
                           onClick={() => removeImage(idx)}
-                          className="absolute -top-1 -right-1 bg-red-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs"
+
                         >
                           ×
                         </button>
@@ -1871,7 +1841,7 @@ const EditLaptop = () => {
                 </div>
               )}
 
-              <div className="relative">
+              <div >
                 <input
                   type="file"
                   accept="image/*"
@@ -1880,14 +1850,14 @@ const EditLaptop = () => {
                     const files = Array.from(e.target.files || []);
                     if (files.length) handleImageUpload(files);
                   }}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+
                 />
-                <div className="border-2 border-dashed border-gray-300 rounded-md p-4 text-center hover:border-blue-400 transition-colors">
-                  <FaCamera className="text-gray-400 text-xl mx-auto mb-2" />
-                  <p className="text-sm text-gray-600">
+                <div >
+                  <FaCamera  />
+                  <p >
                     {isLoading ? "Uploading..." : "Click to upload images"}
                   </p>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p >
                     PNG, JPG, GIF up to 10MB each
                   </p>
                 </div>
@@ -1897,18 +1867,18 @@ const EditLaptop = () => {
         </div>
 
         {/* Colors Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("colors")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-pink-100 rounded-lg flex items-center justify-center">
-                <FaPalette className="text-pink-600" />
+            <div >
+              <div >
+                <FaPalette  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Colors</h2>
-                <p className="text-sm text-gray-600">
+              <div >
+                <h2 >Colors</h2>
+                <p >
                   {formData.laptop.colors.length} colors added
                 </p>
               </div>
@@ -1917,22 +1887,22 @@ const EditLaptop = () => {
           </button>
 
           {expandedSections.colors && (
-            <div className="p-4 space-y-3">
+            <div >
               <button
                 onClick={addColor}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+
               >
-                <FaPlus className="text-sm" />
+                <FaPlus  />
                 <span>Add Color</span>
               </button>
 
               {formData.laptop.colors.map((color, index) => (
                 <div
                   key={index}
-                  className="p-3 bg-gray-50 rounded-md space-y-3"
+
                 >
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-medium text-gray-700">
+                  <div >
+                    <h4 >
                       Color #{index + 1}
                     </h4>
                     <button
@@ -1947,15 +1917,15 @@ const EditLaptop = () => {
                           };
                         });
                       }}
-                      className="text-red-500 hover:text-red-700 text-sm"
+
                     >
                       <FaTrash />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div >
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Color Name
                       </label>
                       <input
@@ -1974,17 +1944,17 @@ const EditLaptop = () => {
                           });
                         }}
                         placeholder="e.g., Natural Silver, Space Gray"
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Color Code
                       </label>
-                      <div className="flex items-center space-x-2">
+                      <div >
                         <div
-                          className="w-8 h-8 rounded border border-gray-300"
-                          style={{ backgroundColor: color.code }}
+
+
                         />
                         <input
                           type="color"
@@ -2001,7 +1971,7 @@ const EditLaptop = () => {
                               };
                             });
                           }}
-                          className="flex-1 h-10 cursor-pointer"
+
                         />
                       </div>
                     </div>
@@ -2013,18 +1983,18 @@ const EditLaptop = () => {
         </div>
 
         {/* Features Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("features")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                <FaStar className="text-green-600" />
+            <div >
+              <div >
+                <FaStar  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Features</h2>
-                <p className="text-sm text-gray-600">
+              <div >
+                <h2 >Features</h2>
+                <p >
                   {formData.laptop.features.length} features added
                 </p>
               </div>
@@ -2033,19 +2003,19 @@ const EditLaptop = () => {
           </button>
 
           {expandedSections.features && (
-            <div className="p-4 space-y-3">
+            <div >
               <button
                 onClick={addFeature}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+
               >
-                <FaPlus className="text-sm" />
+                <FaPlus  />
                 <span>Add Feature</span>
               </button>
 
               {formData.laptop.features.map((feature, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-3 bg-gray-50 rounded-md"
+
                 >
                   <input
                     type="text"
@@ -2063,7 +2033,7 @@ const EditLaptop = () => {
                       });
                     }}
                     placeholder="e.g., Backlit Keyboard"
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+
                   />
                   <button
                     onClick={() => {
@@ -2077,7 +2047,7 @@ const EditLaptop = () => {
                         };
                       });
                     }}
-                    className="ml-3 text-red-500 hover:text-red-700"
+
                   >
                     <FaTrash />
                   </button>
@@ -2088,20 +2058,20 @@ const EditLaptop = () => {
         </div>
 
         {/* Variants & Stores Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("variants")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
-                <FaBoxOpen className="text-orange-600" />
+            <div >
+              <div >
+                <FaBoxOpen  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Variants & Stores
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   {formData.variants.length} variants added
                 </p>
               </div>
@@ -2110,22 +2080,22 @@ const EditLaptop = () => {
           </button>
 
           {expandedSections.variants && (
-            <div className="p-4 space-y-4">
+            <div >
               <button
                 onClick={addVariant}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+
               >
-                <FaPlus className="text-sm" />
+                <FaPlus  />
                 <span>Add Variant</span>
               </button>
 
               {formData.variants.map((variant, index) => (
                 <div
                   key={index}
-                  className="p-4 border border-gray-200 rounded-md"
+
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-medium text-gray-800">
+                  <div >
+                    <h3 >
                       Variant #{index + 1}
                     </h3>
                     <button
@@ -2137,15 +2107,15 @@ const EditLaptop = () => {
                           return { ...prev, variants: newVariants };
                         });
                       }}
-                      className="text-red-500 hover:text-red-700"
+
                     >
                       <FaTrash />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                  <div >
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         RAM
                       </label>
                       <CustomDropdown
@@ -2195,7 +2165,7 @@ const EditLaptop = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Storage
                       </label>
                       <CustomDropdown
@@ -2251,7 +2221,7 @@ const EditLaptop = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Base Price (₹)
                       </label>
                       <input
@@ -2268,21 +2238,21 @@ const EditLaptop = () => {
                           });
                         }}
                         placeholder="e.g., 65999"
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+
                       />
                     </div>
                   </div>
 
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-sm font-medium text-gray-700">
+                  <div >
+                    <div >
+                      <h4 >
                         Stores
                       </h4>
                       <button
                         onClick={() => addStoreToVariant(index)}
-                        className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
+
                       >
-                        <FaPlus className="text-xs" />
+                        <FaPlus  />
                         Add Store
                       </button>
                     </div>
@@ -2290,11 +2260,11 @@ const EditLaptop = () => {
                     {variant.stores.map((store, storeIndex) => (
                       <div
                         key={storeIndex}
-                        className="p-3 bg-gray-50 rounded-md mb-3"
+
                       >
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
+                        <div >
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Store Name
                             </label>
                             <CustomDropdown
@@ -2372,7 +2342,7 @@ const EditLaptop = () => {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Price (₹)
                             </label>
                             <input
@@ -2399,15 +2369,15 @@ const EditLaptop = () => {
                                 });
                               }}
                               placeholder="Actual price"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
+                        <div >
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
-                              <FaTag className="inline mr-1 text-gray-400" />
+                            <label >
+                              <FaTag  />
                               Discount (%)
                             </label>
                             <input
@@ -2436,12 +2406,12 @@ const EditLaptop = () => {
                                 });
                               }}
                               placeholder="e.g., 15"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
-                          <div className="md:col-span-2">
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
-                              <FaPercent className="inline mr-1 text-gray-400" />
+                          <div >
+                            <label >
+                              <FaPercent  />
                               Special Offers
                             </label>
                             <input
@@ -2468,14 +2438,14 @@ const EditLaptop = () => {
                                 });
                               }}
                               placeholder="e.g., Bank Offer, Exchange Bonus"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
+                        <div >
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Affiliate URL
                             </label>
                             <input
@@ -2502,11 +2472,11 @@ const EditLaptop = () => {
                                 });
                               }}
                               placeholder="https://store.com/product"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Offer Text
                             </label>
                             <input
@@ -2533,7 +2503,7 @@ const EditLaptop = () => {
                                 });
                               }}
                               placeholder="e.g., Limited time offer"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                         </div>
@@ -2547,20 +2517,20 @@ const EditLaptop = () => {
         </div>
 
         {/* Specifications Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("specs")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
-                <FaMicrochip className="text-indigo-600" />
+            <div >
+              <div >
+                <FaMicrochip  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Technical Specifications
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   Configure all technical details
                 </p>
               </div>
@@ -2569,22 +2539,18 @@ const EditLaptop = () => {
           </button>
 
           {expandedSections.specs && (
-            <div className="p-4">
-              <div className="mb-4">
-                <div className="flex overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div >
+              <div >
+                <div >
                   {specTabs.map((tab) => {
                     const Icon = tab.icon;
                     return (
                       <button
                         key={tab.id}
                         onClick={() => setActiveSpecTab(tab.id)}
-                        className={`flex-shrink-0 flex items-center space-x-2 px-3 py-2 rounded text-sm font-medium mx-1 ${
-                          activeSpecTab === tab.id
-                            ? "bg-blue-600 text-white"
-                            : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                        }`}
+
                       >
-                        <Icon className="text-sm" />
+                        <Icon  />
                         <span>{tab.label}</span>
                       </button>
                     );
@@ -2592,11 +2558,11 @@ const EditLaptop = () => {
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div >
+                <div >
                   {getDefaultFields(activeSpecTab).map((field) => (
                     <div key={field}>
-                      <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+                      <label >
                         {field.replace(/_/g, " ")}
                       </label>
                       <input
@@ -2609,7 +2575,7 @@ const EditLaptop = () => {
                             e.target.value,
                           )
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                         placeholder={`Enter ${field.replace(/_/g, " ")}`}
                       />
                     </div>
@@ -2617,8 +2583,8 @@ const EditLaptop = () => {
 
                   {(customJsonFields[activeSpecTab] || []).map(
                     (customField) => (
-                      <div key={customField} className="relative">
-                        <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+                      <div key={customField} >
+                        <label >
                           {customField.replace(/_/g, " ")}
                         </label>
                         <input
@@ -2633,7 +2599,7 @@ const EditLaptop = () => {
                               e.target.value,
                             )
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                           placeholder={`Enter ${customField.replace(
                             /_/g,
                             " ",
@@ -2643,9 +2609,9 @@ const EditLaptop = () => {
                           onClick={() =>
                             removeCustomJsonField(activeSpecTab, customField)
                           }
-                          className="absolute right-2 top-7 text-red-500 hover:text-red-700"
+
                         >
-                          <FaTrash className="text-sm" />
+                          <FaTrash  />
                         </button>
                       </div>
                     ),
@@ -2654,9 +2620,9 @@ const EditLaptop = () => {
 
                 <button
                   onClick={() => addCustomJsonField(activeSpecTab)}
-                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+
                 >
-                  <FaPlus className="text-xs" />
+                  <FaPlus  />
                   <span>Add Custom Field</span>
                 </button>
               </div>
@@ -2665,20 +2631,20 @@ const EditLaptop = () => {
         </div>
 
         {/* Warranty Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("warranty")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                <FaShieldAlt className="text-purple-600" />
+            <div >
+              <div >
+                <FaShieldAlt  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Warranty Details
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   Warranty information and support
                 </p>
               </div>
@@ -2687,10 +2653,10 @@ const EditLaptop = () => {
           </button>
 
           {expandedSections.warranty && (
-            <div className="p-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div >
+              <div >
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                  <label >
                     Warranty Years
                   </label>
                   <input
@@ -2699,12 +2665,12 @@ const EditLaptop = () => {
                     onChange={(e) =>
                       handleJsonbChange("warranty", "years", e.target.value)
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                     placeholder="e.g., 1 year"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                  <label >
                     Warranty Type
                   </label>
                   <input
@@ -2713,12 +2679,12 @@ const EditLaptop = () => {
                     onChange={(e) =>
                       handleJsonbChange("warranty", "type", e.target.value)
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                     placeholder="e.g., Onsite, Carry-in"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                  <label >
                     Onsite Service
                   </label>
                   <select
@@ -2730,7 +2696,7 @@ const EditLaptop = () => {
                         e.target.value,
                       )
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
+
                   >
                     <option value="">Select</option>
                     <option value="Yes">Yes</option>
@@ -2738,7 +2704,7 @@ const EditLaptop = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                  <label >
                     International Warranty
                   </label>
                   <select
@@ -2752,7 +2718,7 @@ const EditLaptop = () => {
                         e.target.value,
                       )
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
+
                   >
                     <option value="">Select</option>
                     <option value="Yes">Yes</option>
@@ -2760,7 +2726,7 @@ const EditLaptop = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                  <label >
                     Extendable
                   </label>
                   <select
@@ -2772,7 +2738,7 @@ const EditLaptop = () => {
                         e.target.value,
                       )
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
+
                   >
                     <option value="">Select</option>
                     <option value="Yes">Yes</option>
@@ -2787,26 +2753,22 @@ const EditLaptop = () => {
         <ProductNewsAssignments productId={id} productLabel="laptop" />
 
         {/* Publish & Actions Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="p-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-center space-x-3">
+        <div >
+          <div >
+            <div >
+              <div >
                 <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                    publishEnabled ? "bg-green-100" : "bg-gray-100"
-                  }`}
+
                 >
                   <FaStar
-                    className={
-                      publishEnabled ? "text-green-600" : "text-gray-600"
-                    }
+
                   />
                 </div>
                 <div>
-                  <div className="font-semibold text-gray-800">
+                  <div >
                     Publish Status
                   </div>
-                  <div className="text-sm text-gray-600">
+                  <div >
                     {publishEnabled
                       ? "Laptop is published and visible to users"
                       : "Laptop is saved as draft"}
@@ -2814,14 +2776,10 @@ const EditLaptop = () => {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div >
                 <button
                   onClick={() => setPublishEnabled(!publishEnabled)}
-                  className={`px-4 py-2 rounded-md font-medium ${
-                    publishEnabled
-                      ? "bg-green-600 hover:bg-green-700 text-white"
-                      : "bg-gray-200 hover:bg-gray-300 text-gray-800"
-                  }`}
+
                 >
                   {publishEnabled ? "Published" : "Draft"}
                 </button>
@@ -2832,7 +2790,7 @@ const EditLaptop = () => {
                       navigate(`/laptops/create?duplicate=${id}`);
                     }
                   }}
-                  className="px-4 py-2 border border-blue-300 text-blue-700 rounded-md font-medium hover:bg-blue-50 flex items-center gap-2"
+
                 >
                   <FaCopy />
                   Duplicate
@@ -2843,15 +2801,15 @@ const EditLaptop = () => {
         </div>
 
         {/* Final Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-4">
+        <div >
           <button
             onClick={() => handleSubmit()}
             disabled={isLoading || !hasChanges}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+
           >
             {isLoading ? (
               <>
-                <FaSpinner className="animate-spin" />
+                <FaSpinner  />
                 <span>Updating...</span>
               </>
             ) : (
@@ -2864,7 +2822,7 @@ const EditLaptop = () => {
 
           <button
             onClick={() => navigate("/laptops")}
-            className="px-6 py-3 border border-gray-300 text-gray-700 rounded-md font-medium hover:bg-gray-50"
+
           >
             Cancel
           </button>

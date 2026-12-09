@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from "react";
-import CountUp from "react-countup";
+import CommonTable from "./Ui/CommonTable";
+import "./ViewAppliance.css";
+import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   FaPlus,
@@ -7,26 +8,13 @@ import {
   FaTrash,
   FaEye,
   FaSearch,
-  FaFilter,
-  FaSort,
-  FaStar,
   FaCalendarAlt,
   FaCheckCircle,
   FaExclamationCircle,
   FaSpinner,
   FaDownload,
-  FaUpload,
   FaTimes,
   FaEyeSlash,
-  FaBolt,
-  FaTint,
-  FaWeight,
-  FaRulerCombined,
-  FaShieldAlt,
-  FaCog,
-  FaTag,
-  FaCube,
-  FaFlag,
   FaTv,
 } from "react-icons/fa";
 import Cookies from "js-cookie";
@@ -37,11 +25,9 @@ const ViewTVs = () => {
   const [appliances, setAppliances] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [activeDropdown, setActiveDropdown] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [brandFilter, setBrandFilter] = useState("all");
-  const [screenSizeFilter, setScreenSizeFilter] = useState("all");
   const [panelTypeFilter, setPanelTypeFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);
@@ -50,16 +36,22 @@ const ViewTVs = () => {
   const [importPreview, setImportPreview] = useState(null);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importLoading, setImportLoading] = useState(false);
+  const [importExportMenuOpen, setImportExportMenuOpen] = useState(false);
   const [selectedTvIds, setSelectedTvIds] = useState(() => new Set());
   const [bulkActionLoading, setBulkActionLoading] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const itemsPerPage = 10;
+  const itemsPerPage = 5;
 
   useEffect(() => {
     const seededSearch = location.state?.searchTerm;
     if (typeof seededSearch === "string" && seededSearch.trim()) {
       setSearchTerm(seededSearch.trim());
+    }
+    const seededStatus = location.state?.statusFilter;
+    if (["all", "published", "upcoming", "unpublished"].includes(seededStatus)) {
+      setStatusFilter(seededStatus);
+      setCurrentPage(1);
     }
   }, [location.key, location.state]);
 
@@ -128,8 +120,6 @@ const ViewTVs = () => {
           const performance = asObject(appliance.video_engine_json);
           const audio = asObject(appliance.audio_json);
           const smartTv = asObject(appliance.smart_tv_json);
-          const connectivity = asObject(appliance.connectivity_json);
-          const ports = asObject(appliance.ports_json);
           const power = asObject(appliance.power_json);
           const physical = asObject(appliance.physical_json);
           const dimensionsJson = asObject(appliance.dimensions_json);
@@ -330,7 +320,7 @@ const ViewTVs = () => {
               appliance.published ??
               appliance.publish,
             ),
-            launch_date: appliance.created_at || appliance.updated_at || null,
+            launch_date: appliance.launch_date || appliance.created_at || appliance.updated_at || null,
             variants: normalizedVariants,
             heroImage,
             raw: appliance,
@@ -379,24 +369,25 @@ const ViewTVs = () => {
       : [];
   };
 
+  const isUpcomingAppliance = (appliance) => {
+    if (appliance.published || !appliance.launch_date) return false;
+    const launchDate = new Date(appliance.launch_date);
+    return Number.isFinite(launchDate.getTime()) && launchDate > new Date();
+  };
+
   // Filter and sort televisions
   const filteredAndSortedAppliances = appliances
     .filter((appliance) => {
       // Status filter
       if (statusFilter === "all") return true;
       if (statusFilter === "published") return appliance.published;
-      if (statusFilter === "unpublished") return !appliance.published;
+      if (statusFilter === "upcoming") return isUpcomingAppliance(appliance);
+      if (statusFilter === "unpublished") return !appliance.published && !isUpcomingAppliance(appliance);
       return true;
     })
     .filter((appliance) => {
       if (brandFilter === "all") return true;
       return normalizeFilterValue(appliance.brand) === brandFilter;
-    })
-    .filter((appliance) => {
-      if (screenSizeFilter === "all") return true;
-      return getTvScreenSizes(appliance).some(
-        (screenSize) => normalizeFilterValue(screenSize) === screenSizeFilter,
-      );
     })
     .filter((appliance) => {
       if (panelTypeFilter === "all") return true;
@@ -449,11 +440,6 @@ const ViewTVs = () => {
   const brandOptions = [...new Set(appliances.map((tv) => tv.brand))]
     .filter((brand) => brand && brand !== "Unknown")
     .sort((a, b) => a.localeCompare(b));
-  const screenSizeOptions = [
-    ...new Set(appliances.flatMap((tv) => getTvScreenSizes(tv))),
-  ]
-    .filter(Boolean)
-    .sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0));
   const panelTypeOptions = [...new Set(appliances.map((tv) => tv.panelType))]
     .filter((panelType) => panelType && panelType !== "N/A")
     .sort((a, b) => a.localeCompare(b));
@@ -461,14 +447,12 @@ const ViewTVs = () => {
     Boolean(searchTerm.trim()) ||
     statusFilter !== "all" ||
     brandFilter !== "all" ||
-    screenSizeFilter !== "all" ||
     panelTypeFilter !== "all";
 
   const clearFilters = () => {
     setSearchTerm("");
     setStatusFilter("all");
     setBrandFilter("all");
-    setScreenSizeFilter("all");
     setPanelTypeFilter("all");
     setSortBy("newest");
   };
@@ -479,7 +463,6 @@ const ViewTVs = () => {
     searchTerm,
     statusFilter,
     brandFilter,
-    screenSizeFilter,
     panelTypeFilter,
     sortBy,
   ]);
@@ -497,29 +480,6 @@ const ViewTVs = () => {
     .map((appliance) => resolveTvId(appliance))
     .filter(Boolean);
   const selectedTvCount = selectedTvIds.size;
-  const allVisibleSelected =
-    paginatedTvIds.length > 0 &&
-    paginatedTvIds.every((id) => selectedTvIds.has(id));
-
-  const toggleTvSelection = (id) => {
-    if (!id) return;
-    setSelectedTvIds((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleVisibleSelection = () => {
-    setSelectedTvIds((previous) => {
-      const next = new Set(previous);
-      if (allVisibleSelected) paginatedTvIds.forEach((id) => next.delete(id));
-      else paginatedTvIds.forEach((id) => next.add(id));
-      return next;
-    });
-  };
-
   const runBulkPublish = async (published) => {
     const ids = Array.from(selectedTvIds);
     if (!ids.length) return;
@@ -609,17 +569,6 @@ const ViewTVs = () => {
       setBulkActionLoading(false);
     }
   };
-
-  // Close dropdowns when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (!event.target.closest(".action-dropdown") && activeDropdown) {
-        setActiveDropdown(null);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [activeDropdown]);
 
   // Handle delete
   const handleDelete = async (id, name) => {
@@ -741,21 +690,6 @@ const ViewTVs = () => {
     } catch (err) {
       console.error("Publish toggle error:", err);
       showToast("Error", "Failed to update status", "error");
-    }
-  };
-
-  // Format date
-  const formatDate = (dateString) => {
-    if (!dateString) return "N/A";
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
-    } catch (error) {
-      return "Invalid date";
     }
   };
 
@@ -905,64 +839,41 @@ const ViewTVs = () => {
   const totalAppliances = appliances.length;
   const publishedAppliances = appliances.filter((a) => a.published).length;
   const unpublishedAppliances = appliances.filter((a) => !a.published).length;
+  const upcomingAppliances = appliances.filter(isUpcomingAppliance).length;
+  const draftAppliances = Math.max(0, unpublishedAppliances - upcomingAppliances);
 
   return (
-    <div className="mx-auto w-full max-w-[1720px] flex flex-col gap-6 py-2 sm:py-3">
-      {/* Toast Container */}
-      <div className="fixed top-24 right-4 z-[9999] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 sm:right-6">
+    <div className="tv-inventory-page admin-inventory-page">
+      <div className="tv-inventory-toasts" role="status" aria-live="polite">
         {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={`flex w-full items-start gap-3 rounded-lg border bg-white p-4 shadow-xl ${
-              toast.type === "success"
-                ? "border-green-200 bg-green-50"
-                : toast.type === "error"
-                  ? "border-red-200 bg-red-50"
-                  : "border-blue-200 bg-blue-50"
-            }`}
-          >
-            {toast.type === "success" && (
-              <FaCheckCircle className="text-green-500 mt-0.5" />
-            )}
-            {toast.type === "error" && (
-              <FaExclamationCircle className="text-red-500 mt-0.5" />
-            )}
-            <div className="flex-1">
-              <p className="text-sm font-medium text-gray-900">{toast.title}</p>
-              <p className="text-sm text-gray-600 mt-0.5">{toast.message}</p>
-            </div>
-            <button
-              onClick={() => removeToast(toast.id)}
-              className="text-gray-400 hover:text-gray-600"
-            >
-              <FaTimes className="text-sm" />
-            </button>
+          <div className={"tv-inventory-toast is-" + toast.type} key={toast.id}>
+            {toast.type === "success" ? <FaCheckCircle /> : <FaExclamationCircle />}
+            <div><strong>{toast.title}</strong><span>{toast.message}</span></div>
+            <button type="button" onClick={() => removeToast(toast.id)} aria-label="Dismiss notification"><FaTimes /></button>
           </div>
         ))}
       </div>
 
-      {importModalOpen && importPreview && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/50 p-3 sm:p-6">
-          <div className="flex max-h-[92vh] w-full max-w-[1400px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b px-5 py-4">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900">
-                  Import TV Excel
-                </h2>
-                <p className="text-sm text-slate-500">
-                  TVs, Variants, and StorePrices were previewed.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setImportModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700"
-                title="Close preview"
-              >
-                <FaTimes />
-              </button>
-            </div>
-            <div className="grid shrink-0 grid-cols-2 gap-3 border-b bg-slate-50 px-5 py-4 sm:grid-cols-4 lg:grid-cols-7">
+      <nav className="admin-inventory-breadcrumb" aria-label="Breadcrumb">
+        <span>Admin</span><i>/</i><span>Products</span><i>/</i><span>TVs</span><i>/</i><strong>Inventory</strong>
+      </nav>
+
+      <input
+        id="tv-inventory-import-file"
+        type="file"
+        accept=".xlsx"
+        className="tv-inventory-file-input"
+        onChange={(event) => handleImportPreview(event.target.files?.[0])}
+      />
+
+      {importModalOpen && importPreview ? (
+        <div className="tv-inventory-modal-backdrop" role="presentation">
+          <section className="tv-inventory-modal" role="dialog" aria-modal="true" aria-labelledby="tv-import-title">
+            <header className="tv-inventory-modal-header">
+              <div><h2 id="tv-import-title">Import TV Excel</h2><p>Review televisions, variants, and store prices before importing.</p></div>
+              <button type="button" onClick={() => setImportModalOpen(false)} aria-label="Close import preview"><FaTimes /></button>
+            </header>
+            <div className="tv-inventory-import-summary">
               {[
                 ["Total", importPreview.summary?.total_rows],
                 ["New", importPreview.summary?.new],
@@ -970,951 +881,186 @@ const ViewTVs = () => {
                 ["Conflict", importPreview.summary?.model_match_date_conflict],
                 ["Possible", importPreview.summary?.possible_duplicate],
                 ["Invalid", importPreview.summary?.invalid],
-                [
-                  "Unknown prices",
-                  importPreview.rows?.reduce(
-                    (total, row) => total + (row.unknown_store_prices || 0),
-                    0,
-                  ),
-                ],
-              ].map(([label, value]) => (
-                <div
-                  key={label}
-                  className="rounded-lg bg-white p-3 text-center shadow-sm"
-                >
-                  <div className="text-xs uppercase text-slate-500">
-                    {label}
-                  </div>
-                  <div className="text-xl font-semibold text-slate-900">
-                    {value || 0}
-                  </div>
-                </div>
-              ))}
+              ].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value || 0}</strong></div>)}
             </div>
-            <div className="min-h-0 flex-1 overflow-auto px-3 py-3 sm:px-5 sm:py-4">
-              <table className="min-w-[1250px] border-separate border-spacing-0 text-left text-sm">
-                <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] uppercase tracking-wide text-slate-600">
-                  <tr>
-                    {[
-                      "Row",
-                      "Brand",
-                      "Product",
-                      "Model",
-                      "Manufacturer model",
-                      "Category",
-                      "Launch date",
-                      "Variants",
-                      "Store prices",
-                      "Images",
-                      "Result",
-                      "Reason",
-                    ].map((heading) => (
-                      <th
-                        key={heading}
-                        className="whitespace-nowrap border-b border-slate-200 px-3 py-3 font-semibold"
-                      >
-                        {heading}
-                      </th>
-                    ))}
+            <div className="tv-inventory-modal-table">
+              <CommonTable>
+                <thead><tr>{["Row", "Brand", "Product", "Model", "Category", "Launch date", "Variants", "Store prices", "Images", "Result", "Reason"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
+                <tbody>{(importPreview.rows || []).map((row) => (
+                  <tr key={row.row}>
+                    <td>{row.row}</td><td>{row.brand_name || "-"}</td><td>{row.product_name || "-"}</td><td>{row.model || "-"}</td><td>{row.category || "-"}</td><td>{row.launch_date || "-"}</td><td>{row.variants ?? "-"}</td><td>{row.store_prices ?? "-"}</td><td>{row.images ?? "-"}</td><td>{row.status}</td><td>{row.reason || "Ready"}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {(importPreview.rows || []).map((row) => (
-                    <tr
-                      key={row.row}
-                      className="odd:bg-white even:bg-slate-50/60"
-                    >
-                      <td className="whitespace-nowrap border-b border-slate-100 px-3 py-3 text-slate-500">
-                        {row.row}
-                      </td>
-                      <td className="whitespace-nowrap border-b border-slate-100 px-3 py-3">
-                        {row.brand_name || "-"}
-                      </td>
-                      <td className="max-w-[220px] border-b border-slate-100 px-3 py-3 font-medium text-slate-900">
-                        {row.product_name || "-"}
-                      </td>
-                      <td className="whitespace-nowrap border-b border-slate-100 px-3 py-3">
-                        {row.model || "-"}
-                      </td>
-                      <td className="whitespace-nowrap border-b border-slate-100 px-3 py-3">
-                        {row.manufacturer_model || "-"}
-                      </td>
-                      <td className="whitespace-nowrap border-b border-slate-100 px-3 py-3">
-                        {row.category || "-"}
-                      </td>
-                      <td className="whitespace-nowrap border-b border-slate-100 px-3 py-3">
-                        {row.launch_date || "-"}
-                      </td>
-                      <td className="border-b border-slate-100 px-3 py-3 text-center">
-                        {row.variants ?? "-"}
-                      </td>
-                      <td className="border-b border-slate-100 px-3 py-3 text-center">
-                        {row.store_prices ?? "-"}
-                        {row.unknown_store_prices ? (
-                          <span className="ml-1 text-xs text-amber-600">
-                            ({row.unknown_store_prices} unknown)
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="border-b border-slate-100 px-3 py-3 text-center">
-                        {row.images ?? "-"}
-                      </td>
-                      <td className="border-b border-slate-100 px-3 py-3">
-                        <span
-                          className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${row.status === "NEW" ? "bg-emerald-100 text-emerald-700" : row.status === "INVALID" ? "bg-red-100 text-red-700" : row.status.includes("CONFLICT") ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-700"}`}
-                        >
-                          {row.status}
-                        </span>
-                      </td>
-                      <td className="max-w-[280px] border-b border-slate-100 px-3 py-3 text-slate-500">
-                        {row.reason || "Ready"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              <div className="mt-6 grid gap-6 xl:grid-cols-2">
-                <section>
-                  <h3 className="mb-2 text-sm font-semibold text-slate-900">
-                    Variants ({importPreview.sheets?.variants?.length || 0})
-                  </h3>
-                  <table className="min-w-full text-left text-xs">
-                    <thead className="bg-slate-100 text-slate-600">
-                      <tr>
-                        {[
-                          "Row",
-                          "Brand",
-                          "Product",
-                          "Model",
-                          "Variant",
-                          "Base price",
-                        ].map((heading) => (
-                          <th
-                            key={heading}
-                            className="border-b px-2 py-2 font-semibold"
-                          >
-                            {heading}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(importPreview.sheets?.variants || []).map((row) => (
-                        <tr
-                          key={`variant-${row.rowNumber}`}
-                          className="odd:bg-white even:bg-slate-50/60"
-                        >
-                          <td className="border-b px-2 py-2">
-                            {row.rowNumber}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.brandName || "-"}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.productName || "-"}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.model || "-"}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.variantKey || "-"}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.basePrice ?? "-"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </section>
-                <section>
-                  <h3 className="mb-2 text-sm font-semibold text-slate-900">
-                    StorePrices (
-                    {importPreview.sheets?.store_prices?.length || 0})
-                  </h3>
-                  <table className="min-w-full text-left text-xs">
-                    <thead className="bg-slate-100 text-slate-600">
-                      <tr>
-                        {[
-                          "Row",
-                          "Brand",
-                          "Product",
-                          "Variant",
-                          "Store",
-                          "Price",
-                          "Status",
-                        ].map((heading) => (
-                          <th
-                            key={heading}
-                            className="border-b px-2 py-2 font-semibold"
-                          >
-                            {heading}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(importPreview.sheets?.store_prices || []).map((row) => (
-                        <tr
-                          key={`price-${row.rowNumber}`}
-                          className="odd:bg-white even:bg-slate-50/60"
-                        >
-                          <td className="border-b px-2 py-2">
-                            {row.rowNumber}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.brandName || "-"}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.productName || "-"}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.variantKey || "-"}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.storeName || "-"}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.price ?? "-"}
-                          </td>
-                          <td className="border-b px-2 py-2">
-                            {row.priceStatus}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </section>
-              </div>
+                ))}</tbody>
+              </CommonTable>
             </div>
-            <div className="flex justify-end gap-2 border-t px-5 py-4">
-              <button
-                type="button"
-                onClick={() => setImportModalOpen(false)}
-                className="rounded-md border px-4 py-2 text-sm text-slate-700"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmImport}
-                disabled={importLoading || !(importPreview.summary?.new > 0)}
-                className="rounded-md bg-purple-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {importLoading
-                  ? "Importing..."
-                  : `Import ${importPreview.summary?.new || 0} New TVs`}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-              Television Management
-            </h1>
-            <p className="text-gray-600 mt-1">
-              Manage your television inventory and specifications
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => navigate("/products/tvs/create")}
-              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium"
-            >
-              <FaPlus className="text-sm" />
-              <span>Add Television</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-6">
-          <div className="rounded-[24px] border border-slate-200/80 bg-white/95 p-5 shadow-[0_14px_40px_rgba(15,23,42,0.08)] backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-500">Total Televisions</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  <CountUp end={totalAppliances} duration={1.0} />
-                </p>
-              </div>
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <FaTv className="text-blue-600" />
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-[24px] border border-slate-200/80 bg-white/95 p-5 shadow-[0_14px_40px_rgba(15,23,42,0.08)] backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-500">Published</p>
-                <p className="text-2xl font-bold text-green-600">
-                  <CountUp end={publishedAppliances} duration={1.0} />
-                </p>
-              </div>
-              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                <FaEye className="text-green-600" />
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-[24px] border border-slate-200/80 bg-white/95 p-5 shadow-[0_14px_40px_rgba(15,23,42,0.08)] backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-500">Drafts</p>
-                <p className="text-2xl font-bold text-gray-600">
-                  <CountUp end={unpublishedAppliances} duration={1.0} />
-                </p>
-              </div>
-              <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
-                <FaEyeSlash className="text-gray-600" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Error Message */}
-      {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-3">
-          <FaExclamationCircle className="text-red-500 flex-shrink-0" />
-          <span className="text-red-700">{error}</span>
-        </div>
-      )}
-
-      <div className="rounded-[28px] border border-slate-200/80 bg-white/95 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-sm">
-        <div className="border-b border-slate-200/70 bg-gradient-to-r from-blue-50/90 via-white to-purple-50/80 px-4 py-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center space-x-2">
-              <h2 className="font-semibold text-gray-800">
-                Television Inventory
-              </h2>
-              <span className="bg-gray-100 text-gray-600 text-sm px-2 py-1 rounded-full">
-                {filteredAndSortedAppliances.length}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {/* Search */}
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaSearch className="text-gray-400" />
-                </div>
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search by television, brand, model..."
-                  className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full sm:w-64"
-                />
-              </div>
-
-              {/* Filter & Sort */}
-              <div className="flex flex-wrap gap-2">
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                >
-                  <option value="all">All Status</option>
-                  <option value="published">Published</option>
-                  <option value="unpublished">Drafts</option>
-                </select>
-
-                <select
-                  value={brandFilter}
-                  onChange={(e) => setBrandFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                >
-                  <option value="all">All Brands</option>
-                  {brandOptions.map((brand) => (
-                    <option key={brand} value={normalizeFilterValue(brand)}>
-                      {brand}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={screenSizeFilter}
-                  onChange={(e) => setScreenSizeFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                >
-                  <option value="all">All Screen Sizes</option>
-                  {screenSizeOptions.map((screenSize) => (
-                    <option
-                      key={screenSize}
-                      value={normalizeFilterValue(screenSize)}
-                    >
-                      {screenSize}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={panelTypeFilter}
-                  onChange={(e) => setPanelTypeFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                >
-                  <option value="all">All Panel Types</option>
-                  {panelTypeOptions.map((panelType) => (
-                    <option
-                      key={panelType}
-                      value={normalizeFilterValue(panelType)}
-                    >
-                      {panelType}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                >
-                  <option value="newest">Newest</option>
-                  <option value="oldest">Oldest</option>
-                  <option value="name">Name A-Z</option>
-                  <option value="brand">Brand</option>
-                  <option value="screen-size">Screen Size</option>
-                  <option value="panel-type">Panel Type</option>
-                </select>
-                {hasActiveFilters ? (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                  >
-                    <FaTimes className="text-xs" />
-                    Clear
-                  </button>
+            {(importPreview.sheets?.variants?.length || importPreview.sheets?.store_prices?.length) ? (
+              <div className="tv-inventory-import-extra">
+                {importPreview.sheets?.variants?.length ? (
+                  <section>
+                    <h3>Variants ({importPreview.sheets.variants.length})</h3>
+                    <CommonTable>
+                      <thead><tr>{["Row", "Brand", "Product", "Model", "Variant", "Base price"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
+                      <tbody>{importPreview.sheets.variants.map((row) => <tr key={`variant-${row.rowNumber}`}><td>{row.rowNumber}</td><td>{row.brandName || "-"}</td><td>{row.productName || "-"}</td><td>{row.model || "-"}</td><td>{row.variantKey || "-"}</td><td>{row.basePrice ?? "-"}</td></tr>)}</tbody>
+                    </CommonTable>
+                  </section>
+                ) : null}
+                {importPreview.sheets?.store_prices?.length ? (
+                  <section>
+                    <h3>Store prices ({importPreview.sheets.store_prices.length})</h3>
+                    <CommonTable>
+                      <thead><tr>{["Row", "Brand", "Product", "Variant", "Store", "Price", "Status"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
+                      <tbody>{importPreview.sheets.store_prices.map((row) => <tr key={`price-${row.rowNumber}`}><td>{row.rowNumber}</td><td>{row.brandName || "-"}</td><td>{row.productName || "-"}</td><td>{row.variantKey || "-"}</td><td>{row.storeName || "-"}</td><td>{row.price ?? "-"}</td><td>{row.priceStatus}</td></tr>)}</tbody>
+                    </CommonTable>
+                  </section>
                 ) : null}
               </div>
+            ) : null}
+            <footer className="tv-inventory-modal-actions">
+              <button type="button" onClick={() => setImportModalOpen(false)}>Cancel</button>
+              <button type="button" onClick={confirmImport} disabled={importLoading || !(importPreview.summary?.new > 0)}>
+                {importLoading ? "Importing..." : "Import " + (importPreview.summary?.new || 0) + " new TVs"}
+              </button>
+            </footer>
+          </section>
+        </div>
+      ) : null}
 
-              {selectedTvCount > 0 && (
-                <div className="flex flex-wrap items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-2 py-1">
-                  <span className="px-2 text-xs font-semibold text-blue-800">
-                    {selectedTvCount} selected
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => runBulkPublish(true)}
-                    disabled={bulkActionLoading}
-                    className="inline-flex items-center gap-1 rounded-md bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-50"
-                    title="Publish selected TVs"
-                  >
-                    <FaEye /> Publish
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => runBulkPublish(false)}
-                    disabled={bulkActionLoading}
-                    className="inline-flex items-center gap-1 rounded-md bg-slate-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
-                    title="Unpublish selected TVs"
-                  >
-                    <FaEyeSlash /> Unpublish
-                  </button>
-                  <button
-                    type="button"
-                    onClick={runBulkDelete}
-                    disabled={bulkActionLoading}
-                    className="inline-flex items-center gap-1 rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-                    title="Delete selected TVs"
-                  >
-                    <FaTrash /> Delete
-                  </button>
-                </div>
-              )}
-
-              {/* Export/Import */}
-              <div className="flex space-x-2">
-                <button
-                  onClick={() => handleExport()}
-                  className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-md text-sm"
-                >
-                  <FaDownload className="text-sm" />
-                  <span>Export</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={downloadImportTemplate}
-                  className="flex items-center gap-2 rounded-md bg-slate-600 px-3 py-2 text-sm text-white hover:bg-slate-700"
-                  title="Download TV import template"
-                >
-                  <FaDownload className="text-sm" />
-                  <span>Template</span>
-                </button>
-
-                <div className="relative">
-                  <input
-                    type="file"
-                    accept=".xlsx"
-                    onChange={(e) => handleImportPreview(e.target.files[0])}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                    id="import-file"
-                  />
-                  <button
-                    className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-md text-sm"
-                    disabled={importLoading}
-                  >
-                    <FaUpload className="text-sm" />
-                    <span>{importLoading ? "Checking..." : "Import TVs"}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+      <section className="admin-inventory-overview">
+        <div className="admin-inventory-heading">
+          <div className="admin-inventory-heading-copy">
+            <h1>TV &amp; appliance inventory</h1>
+            <p>Manage television and home-appliance catalogue records.</p>
           </div>
+          <button className="admin-inventory-primary-button" type="button" onClick={() => navigate("/products/tvs/create")}><FaPlus /> Add TV</button>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="text-sm text-slate-700 min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th scope="col" className="w-12 px-4 py-3 text-center">
-                  <input
-                    type="checkbox"
-                    checked={allVisibleSelected}
-                    onChange={toggleVisibleSelection}
-                    aria-label="Select visible TVs"
-                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  />
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                >
-                  Television Model
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                >
-                  Specifications
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                >
-                  Performance & Features
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                >
-                  Dimensions
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                >
-                  Status
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                >
-                  Added Date
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                >
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+        <div className="admin-inventory-stat-grid">
+          <article className="admin-inventory-stat-card"><span className="admin-inventory-stat-icon is-blue"><FaTv /></span><span className="admin-inventory-stat-copy"><span>{totalAppliances.toLocaleString()}</span><small>Televisions</small></span></article>
+          <article className="admin-inventory-stat-card"><span className="admin-inventory-stat-icon is-green"><FaCheckCircle /></span><span className="admin-inventory-stat-copy"><span>{publishedAppliances.toLocaleString()}</span><small>Published</small></span></article>
+          <article className="admin-inventory-stat-card"><span className="admin-inventory-stat-icon is-orange"><FaEyeSlash /></span><span className="admin-inventory-stat-copy"><span>{draftAppliances.toLocaleString()}</span><small>Drafts</small></span></article>
+          <article className="admin-inventory-stat-card"><span className="admin-inventory-stat-icon is-purple"><FaCalendarAlt /></span><span className="admin-inventory-stat-copy"><span>{upcomingAppliances.toLocaleString()}</span><small>Upcoming</small></span></article>
+        </div>
+      </section>
+
+      <nav className="admin-inventory-category-nav" aria-label="Product category">
+        {[
+          ["All Products", "/products"],
+          ["Smartphones", "/products/smartphones/inventory"],
+          ["Laptops", "/products/laptops/inventory"],
+          ["TVs & Appliances", "/products/tvs/inventory"],
+          ["Cameras", null],
+          ["Audio", null],
+          ["Home Appliances", "/products/homeappliances/inventory"],
+          ["Other Devices", null],
+        ].map(([label, path]) => (
+          <button key={label} className={label === "TVs & Appliances" ? "is-active" : ""} type="button" onClick={() => path && navigate(path)} aria-current={label === "TVs & Appliances" ? "page" : undefined} disabled={!path}>{label}</button>
+        ))}
+      </nav>
+
+      <nav className="admin-inventory-tools-nav" aria-label="TV inventory tools">
+        <button className={statusFilter === "all" ? "is-active" : ""} type="button" aria-current={statusFilter === "all" ? "page" : undefined} onClick={() => { setStatusFilter("all"); setCurrentPage(1); }}>Inventory</button>
+        <button type="button" onClick={() => navigate("/products/tvs/create")}>Create Product</button>
+        <button type="button" className={statusFilter === "upcoming" ? "is-active" : ""} aria-current={statusFilter === "upcoming" ? "page" : undefined} onClick={() => { setStatusFilter("upcoming"); setCurrentPage(1); }}>Upcoming</button>
+        <div className="tv-inventory-tool-menu">
+          <button type="button" aria-expanded={importExportMenuOpen} onClick={() => setImportExportMenuOpen((open) => !open)}>Import / Export</button>
+          {importExportMenuOpen ? (
+            <div className="tv-inventory-tool-menu-popover">
+              <button type="button" onClick={() => { setImportExportMenuOpen(false); document.getElementById("tv-inventory-import-file")?.click(); }}>Import TVs</button>
+              <button type="button" onClick={() => { setImportExportMenuOpen(false); downloadImportTemplate(); }}>Download template</button>
+              <button type="button" onClick={() => { setImportExportMenuOpen(false); handleExport(); }}>Export catalogue</button>
+            </div>
+          ) : null}
+        </div>
+        <button type="button" onClick={() => navigate("/merchant-product-sync")}>Merchant Sync</button>
+        <button type="button" disabled>Ratings</button>
+        <button type="button" onClick={() => setSelectedTvIds(new Set(paginatedTvIds))}>Bulk Update</button>
+        <button type="button" disabled>Price Tracking</button>
+        <button type="button" onClick={() => navigate("/reports/productpublishstatus")}>Publish Status</button>
+        <button type="button" disabled>Recycle Bin</button>
+      </nav>
+
+      {error ? <div className="admin-inventory-error"><FaExclamationCircle />{error}</div> : null}
+
+      <section className="admin-inventory-controls">
+        <div className="admin-inventory-filter-row">
+          <label className="admin-inventory-search"><FaSearch aria-hidden="true" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search by name, model or SKU..." /></label>
+          <select className="admin-inventory-select" value={brandFilter} onChange={(event) => setBrandFilter(event.target.value)} aria-label="Filter by brand">
+            <option value="all">Brand: All</option>{brandOptions.map((brand) => <option key={brand} value={normalizeFilterValue(brand)}>{brand}</option>)}
+          </select>
+          <select className="admin-inventory-select" value={panelTypeFilter} onChange={(event) => setPanelTypeFilter(event.target.value)} aria-label="Filter by display type">
+            <option value="all">Display type: All</option>{panelTypeOptions.map((panelType) => <option key={panelType} value={normalizeFilterValue(panelType)}>{panelType}</option>)}
+          </select>
+          <select className="admin-inventory-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter by status">
+            <option value="all">Status: All</option><option value="published">Published</option><option value="unpublished">Drafts</option><option value="upcoming">Upcoming</option>
+          </select>
+          {hasActiveFilters ? <button className="admin-inventory-secondary-button" type="button" onClick={clearFilters}><FaTimes /> Reset</button> : null}
+          <button className="admin-inventory-export-button" type="button" onClick={() => handleExport()}><FaDownload /> Export</button>
+        </div>
+        {selectedTvCount > 0 ? (
+          <div className="tv-inventory-bulk-actions">
+            <span>{selectedTvCount} selected</span>
+            <button type="button" onClick={() => runBulkPublish(true)} disabled={bulkActionLoading}><FaEye /> Publish</button>
+            <button type="button" onClick={() => runBulkPublish(false)} disabled={bulkActionLoading}><FaEyeSlash /> Unpublish</button>
+            <button type="button" onClick={runBulkDelete} disabled={bulkActionLoading}><FaTrash /> Delete</button>
+          </div>
+        ) : null}
+      </section>
+
+      <section className="admin-inventory-table-panel">
+        <div className="admin-inventory-table-scroll tv-inventory-table-scroll">
+          <CommonTable className="hooks-table-compact">
+            <thead><tr>
+              <th scope="col">Product</th><th scope="col">Brand</th><th scope="col">Display</th><th scope="col">Size</th><th scope="col">Price (₹)</th><th scope="col">Status</th><th scope="col">Actions</th>
+            </tr></thead>
+            <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan="8" className="px-4 py-8 text-center">
-                    <div className="flex justify-center">
-                      <FaSpinner className="animate-spin text-2xl text-blue-600" />
-                    </div>
-                  </td>
-                </tr>
-              ) : paginatedAppliances.length > 0 ? (
-                paginatedAppliances.map((appliance, idx) => (
-                  <tr
-                    key={appliance.id || `appliance-${startIndex + idx}`}
-                    className="hover:bg-gray-50"
-                  >
-                    <td className="px-4 py-3 text-center">
-                      <input
-                        type="checkbox"
-                        checked={selectedTvIds.has(resolveTvId(appliance))}
-                        onChange={() =>
-                          toggleTvSelection(resolveTvId(appliance))
-                        }
-                        aria-label={`Select ${appliance.name}`}
-                        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                      />
-                    </td>
-                    {/* Television Info */}
-                    <td className="px-4 py-3">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 h-12 w-12">
-                          <div className="h-12 w-12 rounded-md border border-slate-200 bg-white flex items-center justify-center overflow-hidden">
-                            {appliance.heroImage ? (
-                              <img
-                                src={appliance.heroImage}
-                                alt={appliance.name}
-                                className="h-full w-full object-contain p-1"
-                                onError={(event) => {
-                                  event.currentTarget.style.display = "none";
-                                  event.currentTarget.nextElementSibling?.classList.remove(
-                                    "hidden",
-                                  );
-                                }}
-                              />
-                            ) : null}
-                            <FaTv
-                              className={`${appliance.heroImage ? "hidden" : ""} text-indigo-600 text-lg`}
-                            />
-                          </div>
-                        </div>
-                        <div className="ml-3">
-                          <div className="font-medium text-gray-900 truncate max-w-[200px]">
-                            {appliance.name}
-                          </div>
-                          <div className="text-xs text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 text-blue-800">
-                              {appliance.brand}
-                            </span>
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-green-100 text-green-800">
-                              {appliance.panelType}
-                            </span>
-                            <div className="flex items-center gap-1 text-xs text-gray-600">
-                              <FaFlag className="text-xs" />
-                              {appliance.country}
-                            </div>
-                          </div>
-                          <div className="text-xs text-gray-500 mt-1">
-                            Model: {appliance.model} | {appliance.releaseYear}
-                            {appliance.variantCount > 0
-                              ? ` | ${appliance.variantCount} variants`
-                              : ""}
-                          </div>
-                          {appliance.minPrice ? (
-                            <div className="text-xs text-emerald-600 mt-1 font-semibold">
-                              Starts at ₹
-                              {Number(appliance.minPrice).toLocaleString()}
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Specifications */}
-                    <td className="px-4 py-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center text-sm">
-                          <FaCog className="text-gray-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900">
-                            {appliance.capacity} | {appliance.type}
-                          </span>
-                        </div>
-                        <div className="flex items-center text-sm">
-                          <FaBolt className="text-gray-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900">
-                            {appliance.motor}
-                          </span>
-                        </div>
-                        {appliance.variantSizes.length > 0 && (
-                          <div className="flex items-center text-xs text-gray-600">
-                            <FaTag className="text-gray-400 mr-2 flex-shrink-0" />
-                            <span>{appliance.variantSizes.join(", ")}</span>
-                          </div>
-                        )}
-                        <div className="flex items-center text-sm">
-                          <FaShieldAlt className="text-gray-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900 text-xs">
-                            Panel: {appliance.motorWarranty}, Product:{" "}
-                            {appliance.productWarranty}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Performance & Features */}
-                    <td className="px-4 py-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center text-sm">
-                          <FaStar className="text-yellow-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900 font-medium">
-                            {appliance.energyRating}
-                          </span>
-                        </div>
-                        <div className="flex items-center text-sm">
-                          <FaTint className="text-blue-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900">
-                            {appliance.waterConsumption}
-                          </span>
-                        </div>
-                        {appliance.features.length > 0 && (
-                          <div className="mt-2">
-                            <div className="text-xs text-gray-500 mb-1">
-                              Features:
-                            </div>
-                            <div className="flex flex-wrap gap-1">
-                              {appliance.features
-                                .slice(0, 3)
-                                .map((feature, idx) => (
-                                  <span
-                                    key={idx}
-                                    className="inline-block bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded"
-                                  >
-                                    {feature}
-                                  </span>
-                                ))}
-                              {appliance.features.length > 3 && (
-                                <span className="inline-block bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded">
-                                  +{appliance.features.length - 3} more
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Dimensions */}
-                    <td className="px-4 py-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center text-sm">
-                          <FaRulerCombined className="text-gray-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900">
-                            {appliance.dimensions}
-                          </span>
-                        </div>
-                        <div className="flex items-center text-sm">
-                          <FaWeight className="text-gray-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900">
-                            {appliance.weight}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-4 py-3">
-                      <button
-                        onClick={() => togglePublish(appliance)}
-                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-                          appliance.published
-                            ? "bg-green-100 text-green-800 hover:bg-green-200"
-                            : "bg-gray-100 text-gray-800 hover:bg-gray-200"
-                        }`}
-                      >
-                        {appliance.published ? (
-                          <>
-                            <FaEye className="mr-1" />
-                            Published
-                          </>
-                        ) : (
-                          <>
-                            <FaEyeSlash className="mr-1" />
-                            Draft
-                          </>
-                        )}
-                      </button>
-                    </td>
-
-                    {/* Launch Date */}
-                    <td className="px-4 py-3">
-                      <div className="flex items-center text-sm text-gray-500">
-                        <FaCalendarAlt className="mr-2 text-gray-400 flex-shrink-0" />
-                        {formatDate(appliance.launch_date)}
-                      </div>
-                    </td>
-
-                    {/* Actions */}
-                    <td className="px-4 py-3 text-sm font-medium">
-                      <div className="flex items-center space-x-2">
-                        <button
-                          onClick={() => {
-                            const targetId =
-                              appliance.editId ||
-                              appliance.id ||
-                              resolveTvId(appliance.raw);
-                            if (!targetId) {
-                              showToast(
-                                "Missing ID",
-                                "Unable to open edit page: TV id is missing.",
-                                "error",
-                              );
-                              return;
-                            }
-                            navigate(`/products/tvs/${targetId}/edit`, {
-                              state: { appliance: appliance.raw },
-                            });
-                          }}
-                          className={`p-1 rounded ${
-                            appliance.editId || appliance.id
-                              ? "text-blue-600 hover:text-blue-900 hover:bg-blue-50"
-                              : "text-gray-400 cursor-not-allowed"
-                          }`}
-                          disabled={!(appliance.editId || appliance.id)}
-                          title="Edit Television"
-                        >
-                          <FaEdit />
-                        </button>
-                        <button
-                          onClick={() => {
-                            const targetId =
-                              appliance.editId ||
-                              appliance.id ||
-                              resolveTvId(appliance.raw);
-                            if (!targetId) {
-                              showToast(
-                                "Missing ID",
-                                "Unable to open TV details: id is missing.",
-                                "error",
-                              );
-                              return;
-                            }
-                            navigate(`/products/tvs/${targetId}/edit`, {
-                              state: { appliance: appliance.raw },
-                            });
-                          }}
-                          className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
-                          title="View details"
-                        >
-                          <FaEye />
-                        </button>
-                        <button
-                          onClick={() => {
-                            const targetId =
-                              appliance.editId ||
-                              appliance.id ||
-                              resolveTvId(appliance.raw);
-                            if (!targetId) {
-                              showToast(
-                                "Missing ID",
-                                "Unable to delete: TV id is missing.",
-                                "error",
-                              );
-                              return;
-                            }
-                            handleDelete(targetId, appliance.name);
-                          }}
-                          className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
-                          title="Delete TV"
-                        >
-                          <FaTrash />
-                        </button>
-                      </div>
-                    </td>
+                <tr><td colSpan="7"><div className="admin-inventory-empty"><FaSpinner className="tv-inventory-spinner" /> Loading televisions…</div></td></tr>
+              ) : paginatedAppliances.length ? paginatedAppliances.map((appliance, index) => {
+                const isUpcoming = isUpcomingAppliance(appliance);
+                const statusLabel = appliance.published ? "Published" : isUpcoming ? "Upcoming" : "Draft";
+                const statusClass = appliance.published ? "is-published" : isUpcoming ? "is-upcoming" : "is-draft";
+                return (
+                  <tr key={appliance.id || "tv-" + (startIndex + index)}>
+                    <td><strong className="hooks-table-product-name">{appliance.name}</strong></td>
+                    <td><strong className="hooks-table-brand">{appliance.brand}</strong></td>
+                    <td>{appliance.panelType === "N/A" ? appliance.type : appliance.panelType}</td>
+                    <td>{appliance.capacity}</td>
+                    <td className="hooks-table-price">{appliance.minPrice ? "₹" + Number(appliance.minPrice).toLocaleString("en-IN") : "—"}</td>
+                    <td><button type="button" className={"hooks-table-status hooks-table-status-" + statusClass.replace("is-", "")} onClick={() => togglePublish(appliance)} title="Change publication status">{statusLabel}</button></td>
+                    <td><div className="hooks-table-actions">
+                      <button type="button" onClick={() => {
+                        const targetId = appliance.editId || appliance.id || resolveTvId(appliance.raw);
+                        if (!targetId) { showToast("Missing ID", "Unable to open edit page: TV id is missing.", "error"); return; }
+                        navigate("/products/tvs/" + targetId + "/edit", { state: { appliance: appliance.raw } });
+                      }} disabled={!(appliance.editId || appliance.id)} title="Edit television" aria-label={"Edit " + appliance.name}><FaEdit /></button>
+                      <button type="button" onClick={() => {
+                        const targetId = appliance.editId || appliance.id || resolveTvId(appliance.raw);
+                        if (!targetId) { showToast("Missing ID", "Unable to delete: TV id is missing.", "error"); return; }
+                        handleDelete(targetId, appliance.name);
+                      }} className="hooks-table-action-danger" title="Delete television" aria-label={"Delete " + appliance.name}><FaTrash /></button>
+                    </div></td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="7" className="px-4 py-8 text-center">
-                    <div className="flex flex-col items-center">
-                      <FaTv className="text-4xl text-gray-300 mb-3" />
-                      <p className="text-gray-500 font-medium">
-                        {hasActiveFilters
-                          ? "No televisions match your filters"
-                          : "No televisions yet"}
-                      </p>
-                      <p className="text-gray-400 text-sm mt-1">
-                        {hasActiveFilters
-                          ? "Try adjusting or clearing the table filters"
-                          : "Add your first television using the form"}
-                      </p>
-                    </div>
-                  </td>
-                </tr>
+                );
+              }) : (
+                <tr><td colSpan="7"><div className="admin-inventory-empty"><FaTv /><strong>{hasActiveFilters ? "No televisions match your filters" : "No televisions yet"}</strong><span>{hasActiveFilters ? "Try resetting the filters." : "Add your first television to the catalogue."}</span></div></td></tr>
               )}
             </tbody>
-          </table>
+          </CommonTable>
         </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
-            <div className="flex items-center justify-between">
-              <div className="text-sm text-gray-700">
-                Showing <span className="font-medium">{startIndex + 1}</span> to{" "}
-                <span className="font-medium">
-                  {Math.min(
-                    startIndex + itemsPerPage,
-                    filteredAndSortedAppliances.length,
-                  )}
-                </span>{" "}
-                of{" "}
-                <span className="font-medium">
-                  {filteredAndSortedAppliances.length}
-                </span>{" "}
-                televisions
-              </div>
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                  className="px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Previous
-                </button>
-                <div className="flex items-center space-x-1">
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    let pageNum;
-                    if (totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (currentPage <= 3) {
-                      pageNum = i + 1;
-                    } else if (currentPage >= totalPages - 2) {
-                      pageNum = totalPages - 4 + i;
-                    } else {
-                      pageNum = currentPage - 2 + i;
-                    }
-
-                    return (
-                      <button
-                        key={pageNum}
-                        onClick={() => setCurrentPage(pageNum)}
-                        className={`w-8 h-8 flex items-center justify-center rounded text-sm font-medium ${
-                          currentPage === pageNum
-                            ? "bg-blue-600 text-white"
-                            : "text-gray-700 hover:bg-gray-100"
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-                </div>
-                <button
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+        <footer className="admin-inventory-table-footer">
+          <span>Showing {filteredAndSortedAppliances.length ? startIndex + 1 : 0}–{Math.min(startIndex + itemsPerPage, filteredAndSortedAppliances.length)} of {filteredAndSortedAppliances.length.toLocaleString()} records</span>
+          <div className="admin-inventory-pagination-buttons">
+            <button type="button" onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))} disabled={currentPage <= 1} aria-label="Previous page">‹</button>
+            {Array.from({ length: Math.min(4, totalPages) }, (_, index) => {
+              let page = index + 1;
+              if (totalPages > 4 && currentPage > 2) page = Math.min(currentPage - 1 + index, totalPages - 3 + index);
+              return <button key={page} type="button" className={currentPage === page ? "is-active" : ""} onClick={() => setCurrentPage(page)}>{page}</button>;
+            })}
+            {totalPages > 4 ? <span>…</span> : null}
+            <button type="button" onClick={() => setCurrentPage((page) => Math.min(page + 1, totalPages))} disabled={currentPage >= totalPages} aria-label="Next page">›</button>
           </div>
-        )}
-      </div>
-
-      {/* Help Text */}
-      <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-        <p className="text-sm text-blue-700">
-          <strong>Note:</strong> Click on status buttons to toggle between
-          Published and Draft states. Click on action buttons (Edit, View,
-          Delete) to manage individual TVs.
-        </p>
-      </div>
+        </footer>
+      </section>
     </div>
   );
 };

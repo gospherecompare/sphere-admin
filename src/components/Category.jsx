@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import CommonTable from "./Ui/CommonTable";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FaCheckCircle,
   FaChevronLeft,
@@ -24,6 +25,8 @@ import Cookies from "js-cookie";
 import CountUp from "react-countup";
 import { buildUrl } from "../api";
 import { requestDeleteApproval } from "../utils/deleteApproval";
+import AdminWorkspaceTabs from "./Ui/AdminWorkspaceTabs";
+import "./Category.css";
 
 const EMPTY_FORM = {
   name: "",
@@ -169,10 +172,10 @@ const buildPageNumbers = (currentPage, totalPages) => {
 const getTypeMeta = (type) => TYPE_META[type] || TYPE_META.default;
 
 const FormFields = ({ formData, onChange, disabled = false }) => (
-  <div className="grid gap-4 xl:grid-cols-[1.1fr,1fr,1.1fr]">
-    <div>
-      <label className="mb-2 block text-sm font-medium text-slate-700">
-        Category Name <span className="text-rose-500">*</span>
+  <div className="admin-reference-category-form-fields">
+    <div className="admin-reference-category-form-field">
+      <label >
+        Category name <span >*</span>
       </label>
       <input
         type="text"
@@ -181,20 +184,20 @@ const FormFields = ({ formData, onChange, disabled = false }) => (
         onChange={onChange}
         disabled={disabled}
         placeholder="Enter category name"
-        className={`${flatFieldClassName} text-slate-900 placeholder:text-slate-400`}
+        className="admin-reference-category-input"
       />
     </div>
 
-    <div>
-      <label className="mb-2 block text-sm font-medium text-slate-700">
-        Product Type <span className="text-rose-500">*</span>
+    <div className="admin-reference-category-form-field">
+      <label >
+        Product Type <span >*</span>
       </label>
       <select
         name="type"
         value={formData.type}
         onChange={onChange}
         disabled={disabled}
-        className={`${flatFieldClassName} text-slate-900`}
+        className="admin-reference-category-input"
       >
         {PRODUCT_TYPES.map((type) => (
           <option key={type.value} value={type.value}>
@@ -204,8 +207,8 @@ const FormFields = ({ formData, onChange, disabled = false }) => (
       </select>
     </div>
 
-    <div>
-      <label className="mb-2 block text-sm font-medium text-slate-700">
+    <div className="admin-reference-category-form-field">
+      <label >
         Description
       </label>
       <textarea
@@ -215,46 +218,38 @@ const FormFields = ({ formData, onChange, disabled = false }) => (
         disabled={disabled}
         placeholder="Enter description (optional)"
         rows={3}
-        className="min-h-[68px] w-full border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#345CFF] focus:ring-0 disabled:cursor-not-allowed disabled:bg-slate-50"
+        className="admin-reference-category-input"
       />
     </div>
   </div>
 );
 
 const Toasts = ({ toasts, onDismiss }) => (
-  <div className="fixed bottom-4 left-1/2 z-50 w-[calc(100vw-1rem)] max-w-md -translate-x-1/2 space-y-2 sm:w-full">
+  <div className="admin-reference-toasts" aria-live="polite">
     {toasts.map((toast) => (
       <div
         key={toast.id}
-        className={`flex items-start gap-3 border px-4 py-3 ${
-          toast.type === "success"
-            ? "border-emerald-200 bg-emerald-50"
-            : "border-rose-200 bg-rose-50"
-        }`}
+        className={`admin-reference-toast is-${toast.type}`}
       >
         <div
-          className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-full ${
-            toast.type === "success"
-              ? "bg-emerald-100 text-emerald-600"
-              : "bg-rose-100 text-rose-600"
-          }`}
+
         >
           {toast.type === "success" ? (
-            <FaCheckCircle className="text-sm" />
+            <FaCheckCircle  />
           ) : (
-            <FaExclamationCircle className="text-sm" />
+            <FaExclamationCircle  />
           )}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-900">{toast.title}</p>
-          <p className="mt-0.5 text-sm text-slate-600">{toast.message}</p>
+        <div >
+          <p >{toast.title}</p>
+          <p >{toast.message}</p>
         </div>
         <button
           type="button"
           onClick={() => onDismiss(toast.id)}
-          className="text-slate-400 transition hover:text-slate-700"
+
         >
-          <FaTimes className="text-sm" />
+          <FaTimes  />
         </button>
       </div>
     ))}
@@ -262,21 +257,21 @@ const Toasts = ({ toasts, onDismiss }) => (
 );
 
 const StatCard = ({ icon: Icon, label, value, helper, iconClassName, dotClassName }) => (
-  <div className={CARD_CLASS}>
-    <div className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5">
+  <div className="admin-reference-category-stat">
+    <div className="admin-reference-category-stat-content">
       <div>
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
+        <p >{label}</p>
+        <p >
           <CountUp end={value} duration={0.8} />
         </p>
-        <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-          <span className={`h-2.5 w-2.5 rounded-full ${dotClassName}`} />
+        <div >
+          <span  />
           <span>{helper}</span>
         </div>
       </div>
 
-      <div className={`flex h-12 w-12 items-center justify-center rounded-md ${iconClassName}`}>
-        <Icon className="text-lg" />
+      <div className="admin-reference-category-stat-icon">
+        <Icon aria-hidden="true" />
       </div>
     </div>
   </div>
@@ -296,56 +291,83 @@ const FormPage = ({
   submitting,
   disabled = false,
   helperMessage = "",
+  showHeading = true,
+  showActions = true,
+  metadata = null,
 }) => (
-  <section className={CARD_CLASS}>
-    <div className={SECTION_HEADER_CLASS}>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-[-0.02em] text-slate-950">
-          {title}
-        </h2>
-        <p className="mt-2 text-sm text-slate-600">{description}</p>
-      </div>
-
-      <button type="button" onClick={onBack} className={secondaryButtonClassName}>
-        <FaChevronLeft className="text-xs" />
-        Back to Categories
-      </button>
-      </div>
-    </div>
-
-    <div className="px-2 py-4 sm:px-3 lg:px-4">
-      <div className="mb-5">
-        <h3 className="text-xl font-semibold text-slate-950">{formTitle}</h3>
-        <p className="mt-1 text-sm text-slate-500">{formDescription}</p>
-      </div>
-
-      <FormFields formData={formData} onChange={onChange} disabled={disabled} />
-
-      {helperMessage ? (
-        <div className="mt-4 border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
-          {helperMessage}
+  <section className="admin-reference-category-form-page">
+    {showHeading ? (
+      <div className="admin-reference-category-form-heading">
+        <div>
+          <h2>{title}</h2>
+          <p>{description}</p>
         </div>
-      ) : null}
-
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={onSubmit}
-          disabled={submitting || disabled}
-          className={primaryButtonClassName}
-        >
-          {submitting ? (
-            <FaSpinner className="animate-spin text-sm" />
-          ) : (
-            submitIcon
-          )}
-          {submitLabel}
-        </button>
-        <button type="button" onClick={onBack} className={secondaryButtonClassName}>
-          Cancel
-        </button>
       </div>
+    ) : null}
+
+    <div className="admin-reference-category-form-layout">
+      <div className="admin-reference-category-form-card">
+        <div className="admin-reference-category-form-card-heading">
+          <h3>{formTitle}</h3>
+          <p>{formDescription}</p>
+        </div>
+
+        <FormFields
+          formData={formData}
+          onChange={onChange}
+          disabled={disabled}
+        />
+
+        {helperMessage ? (
+          <div className="admin-reference-category-form-helper">
+            {helperMessage}
+          </div>
+        ) : null}
+
+        {showActions ? (
+          <div className="admin-reference-category-form-actions">
+            <button
+              type="button"
+              onClick={onSubmit}
+              disabled={submitting || disabled}
+              className="admin-action-button is-primary"
+            >
+              {submitting ? <FaSpinner aria-hidden="true" /> : submitIcon}
+              {submitLabel}
+            </button>
+            <button
+              type="button"
+              onClick={onBack}
+              className="admin-action-button"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {metadata ? (
+        <aside className="admin-reference-category-metadata">
+          <div className="admin-reference-category-form-card-heading">
+            <h3>Category metadata</h3>
+            <p>Current category details.</p>
+          </div>
+          <dl>
+            <div>
+              <dt>Category ID</dt>
+              <dd>{metadata.id || "Not available"}</dd>
+            </div>
+            <div>
+              <dt>Product type</dt>
+              <dd>{metadata.type || "Not specified"}</dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>{metadata.createdAt || "Not available"}</dd>
+            </div>
+          </dl>
+        </aside>
+      ) : null}
     </div>
   </section>
 );
@@ -359,7 +381,7 @@ const CategoryManagement = ({ mode = "list" }) => {
   const isEditMode = mode === "edit";
 
   const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [createForm, setCreateForm] = useState(EMPTY_FORM);
@@ -374,6 +396,8 @@ const CategoryManagement = ({ mode = "list" }) => {
   const [savingCreate, setSavingCreate] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingId, setDeletingId] = useState("");
+  const fetchingCategoriesRef = useRef(false);
+  const hasLoadedCategoriesRef = useRef(false);
 
   const showToast = useCallback((title, message, type = "success") => {
     const id = Date.now() + Math.random();
@@ -404,9 +428,10 @@ const CategoryManagement = ({ mode = "list" }) => {
 
   const fetchCategories = useCallback(
     async ({ showSuccessToast = false } = {}) => {
-      if (loading || refreshing) return;
+      if (fetchingCategoriesRef.current) return;
+      fetchingCategoriesRef.current = true;
 
-      if (categories.length > 0) setRefreshing(true);
+      if (hasLoadedCategoriesRef.current) setRefreshing(true);
       else setLoading(true);
 
       setError("");
@@ -432,6 +457,7 @@ const CategoryManagement = ({ mode = "list" }) => {
         else rows = Array.isArray(data?.rows) ? data.rows : [];
 
         setCategories(rows.map((row) => normalizeCategory(row)));
+        hasLoadedCategoriesRef.current = true;
 
         if (showSuccessToast) {
           showToast("Success", "Categories refreshed successfully", "success");
@@ -443,9 +469,10 @@ const CategoryManagement = ({ mode = "list" }) => {
       } finally {
         setLoading(false);
         setRefreshing(false);
+        fetchingCategoriesRef.current = false;
       }
     },
-    [categories.length, loading, refreshing, showToast],
+    [showToast],
   );
 
   useEffect(() => {
@@ -579,7 +606,9 @@ const CategoryManagement = ({ mode = "list" }) => {
     [categories],
   );
 
-  const handleCreateCategory = useCallback(async () => {
+  const handleCreateCategory = useCallback(async (event) => {
+    event.preventDefault();
+
     if (!createForm.name.trim()) {
       showToast("Validation Error", "Category name is required", "error");
       return;
@@ -721,77 +750,108 @@ const CategoryManagement = ({ mode = "list" }) => {
       : Math.min(startIndex + itemsPerPage, filteredAndSortedCategories.length);
 
   const headerTitle = isCreateMode
-    ? "Create Category"
+    ? "Create category"
     : isEditMode
-      ? "Edit Category"
+      ? "Edit category"
       : "Category Management";
 
   const headerDescription = isCreateMode
-    ? "Add a new category and assign it to the right product type."
+    ? "Create a catalogue category and assign it to a product type."
     : isEditMode
-      ? "Update the selected category without mixing it with the registry."
+      ? "Update the category details and product type."
       : "Create, organize and manage product categories across all product types.";
 
   return (
-    <div className={PAGE_CLASS}>
+    <main
+      className={`admin-reference-screen admin-reference-category${isCreateMode ? " is-create-mode" : ""}`}
+    >
         <Toasts toasts={toasts} onDismiss={removeToast} />
 
-        <div className="border-b border-slate-200 pb-4">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+        <div className="admin-reference-heading">
+          <div className="admin-reference-category-heading-copy">
             <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
+              <div className="admin-reference-category-title-row">
+                <h1>
                   {headerTitle}
                 </h1>
-                <div className="flex h-10 w-10 items-center justify-center rounded-md border border-violet-200 bg-violet-50 text-violet-600 shadow-none">
-                  <FaLayerGroup className="text-base" />
+                <div className="admin-reference-category-title-icon">
+                  <FaLayerGroup  />
                 </div>
               </div>
 
-              <p className="mt-2 text-sm text-slate-500">{headerDescription}</p>
+              <p>{headerDescription}</p>
             </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <div className="admin-reference-heading-actions">
               {isListMode ? (
                 <>
                   <button
                     type="button"
                     onClick={() => fetchCategories({ showSuccessToast: true })}
                     disabled={refreshing || loading}
-                    className={secondaryButtonClassName}
+                    className="admin-action-button"
                   >
-                    {refreshing || loading ? (
-                      <FaSpinner className="animate-spin text-sm" />
-                    ) : (
-                      <FaSyncAlt className="text-sm" />
-                    )}
+                    {refreshing || loading ? <FaSpinner aria-hidden="true" /> : <FaSyncAlt aria-hidden="true" />}
                     <span>Refresh Categories</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate("/specifications/categories/create")}
-                    className={primaryButtonClassName}
+                    className="admin-action-button is-primary"
                   >
-                    <FaPlus className="text-sm" />
+                    <FaPlus  />
                     <span>Add New Category</span>
                   </button>
                 </>
+              ) : isCreateMode ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={backToCategories}
+                    className="admin-action-button"
+                  >
+                    <FaChevronLeft aria-hidden="true" />
+                    <span>Cancel</span>
+                  </button>
+                  <button
+                    type="submit"
+                    form="category-create-form"
+                    disabled={savingCreate}
+                    className="admin-action-button is-primary"
+                  >
+                    {savingCreate ? <FaSpinner aria-hidden="true" /> : <FaPlus aria-hidden="true" />}
+                    <span>{savingCreate ? "Creating..." : "Create category"}</span>
+                  </button>
+                </>
               ) : (
-                <button
-                  type="button"
-                  onClick={backToCategories}
-                  className={secondaryButtonClassName}
-                >
-                  <FaChevronLeft className="text-xs" />
-                  <span>Back to Categories</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={backToCategories}
+                    className="admin-action-button"
+                  >
+                    <FaChevronLeft aria-hidden="true" />
+                    <span>Cancel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleUpdateCategory}
+                    disabled={savingEdit || !selectedCategory}
+                    className="admin-action-button is-primary"
+                  >
+                    {savingEdit ? <FaSpinner aria-hidden="true" /> : <FaSave aria-hidden="true" />}
+                    <span>{savingEdit ? "Saving..." : "Save category"}</span>
+                  </button>
+                </>
               )}
             </div>
           </div>
         </div>
 
+        <AdminWorkspaceTabs group="specifications" />
+
         {isListMode ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="admin-reference-category-stats">
             {stats.map((stat) => {
               return (
                 <StatCard
@@ -800,8 +860,8 @@ const CategoryManagement = ({ mode = "list" }) => {
                   label={stat.label}
                   value={stat.count}
                   helper={stat.subtitle}
-                  iconClassName={stat.statIconClassName}
-                  dotClassName={stat.dotClassName}
+
+
                 />
               );
             })}
@@ -809,43 +869,71 @@ const CategoryManagement = ({ mode = "list" }) => {
         ) : null}
 
         {error ? (
-          <div className="flex items-start gap-3 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 shadow-none">
-            <FaExclamationCircle className="mt-0.5 shrink-0" />
+          <div className="admin-reference-error" role="alert">
+            <FaExclamationCircle  />
             <div>
-              <p className="font-semibold">Unable to load categories</p>
-              <p className="mt-1 text-sm">{error}</p>
+              <p >Unable to load categories</p>
+              <p >{error}</p>
             </div>
           </div>
         ) : null}
 
         {isCreateMode ? (
-          <FormPage
-            title="Create Category"
-            description="Use this workspace to add a new product category without showing the registry table on the same screen."
-            formTitle="New Category Details"
-            formDescription="Fill in the basic details and save the new category."
-            formData={createForm}
-            onChange={handleCreateInputChange}
-            onSubmit={handleCreateCategory}
-            onBack={backToCategories}
-            submitLabel="Add Category"
-            submitIcon={<FaPlus className="text-sm" />}
-            submitting={savingCreate}
-          />
+          <div className="admin-reference-category-create-layout">
+            <section className="admin-reference-category-form-card">
+              <div className="admin-reference-category-form-card-heading">
+                <h2>Category details</h2>
+                <p>Enter the category name, product type, and an optional description.</p>
+              </div>
+              <form
+                id="category-create-form"
+                onSubmit={handleCreateCategory}
+                className="admin-reference-category-create-form"
+              >
+                <FormFields
+                  formData={createForm}
+                  onChange={handleCreateInputChange}
+                />
+              </form>
+            </section>
+
+            <aside className="admin-reference-category-availability">
+              <div className="admin-reference-category-availability-heading">
+                <div>
+                  <h2>Category visibility</h2>
+                  <p>New categories are available after they are created.</p>
+                </div>
+                <span>Visible on creation</span>
+              </div>
+              <div className="admin-reference-category-availability-row">
+                <span>Product type</span>
+                <strong>
+                  {PRODUCT_TYPES.find((type) => type.value === createForm.type)?.label}
+                </strong>
+              </div>
+              <div className="admin-reference-category-availability-note">
+                <FaCheckCircle aria-hidden="true" />
+                <p>
+                  Category visibility follows the product type selected in the
+                  details form.
+                </p>
+              </div>
+            </aside>
+          </div>
         ) : null}
 
         {isEditMode ? (
           <FormPage
-            title="Edit Category"
-            description="Update the selected category in its own focused screen."
-            formTitle="Category Details"
-            formDescription="Adjust the category fields and save your changes."
+            title="Edit category"
+            description="Update the category details and product type."
+            formTitle="Category details"
+            formDescription="Enter the information for this section."
             formData={editForm}
             onChange={handleEditInputChange}
             onSubmit={handleUpdateCategory}
             onBack={backToCategories}
             submitLabel="Update Category"
-            submitIcon={<FaSave className="text-sm" />}
+            submitIcon={<FaSave  />}
             submitting={savingEdit}
             disabled={!selectedCategory && !loading}
             helperMessage={
@@ -853,40 +941,51 @@ const CategoryManagement = ({ mode = "list" }) => {
                 ? "The selected category could not be found. Return to the registry and choose another category."
                 : ""
             }
+            showHeading={false}
+            showActions={false}
+            metadata={
+              selectedCategory
+                ? {
+                    id: getCategoryId(selectedCategory),
+                    type: getTypeMeta(selectedCategory.type).label,
+                    createdAt: formatDateTime(selectedCategory.created_at),
+                  }
+                : null
+            }
           />
         ) : null}
 
         {isListMode ? (
-          <section className={CARD_CLASS}>
-            <div className={SECTION_HEADER_CLASS}>
-              <div className="space-y-4">
-                <div className="min-w-0">
-                  <h2 className="text-xl font-semibold text-slate-950">
+          <section className="admin-reference-category-registry">
+            <div className="admin-reference-category-toolbar-panel">
+              <div className="admin-reference-category-registry-heading">
+                <div className="admin-reference-category-registry-title">
+                  <h2 >
                     Category Registry
                   </h2>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p >
                     Showing {showingFrom} to {showingTo} of{" "}
                     {filteredAndSortedCategories.length} categories
                   </p>
                 </div>
 
-                <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-                  <div className="relative min-w-0 flex-1">
-                    <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
+                <div className="admin-reference-toolbar admin-reference-category-toolbar">
+                  <label className="admin-reference-search">
+                    <FaSearch  />
                     <input
                       type="text"
                       value={searchTerm}
                       onChange={(event) => setSearchTerm(event.target.value)}
                       placeholder="Search categories..."
-                      className={`${flatFieldClassName} pl-10 text-slate-900 placeholder:text-slate-400`}
+                      aria-label="Search categories"
                     />
-                  </div>
+                  </label>
 
-                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[180px_210px_auto_auto]">
+                  <div className="admin-reference-filters">
                     <select
                       value={typeFilter}
                       onChange={(event) => setTypeFilter(event.target.value)}
-                      className={flatFieldClassName}
+
                     >
                       <option value="all">All Types</option>
                       {PRODUCT_TYPES.map((type) => (
@@ -899,7 +998,7 @@ const CategoryManagement = ({ mode = "list" }) => {
                     <select
                       value={sortBy}
                       onChange={(event) => setSortBy(event.target.value)}
-                      className={flatFieldClassName}
+
                     >
                       <option value="newest">Sort by: Newest First</option>
                       <option value="oldest">Sort by: Oldest First</option>
@@ -907,15 +1006,15 @@ const CategoryManagement = ({ mode = "list" }) => {
                       <option value="type">Sort by: Type</option>
                     </select>
 
-                    <div className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-[#4C35F2] shadow-none">
-                      <FaFilter className="text-sm" />
+                    <div className="admin-reference-filter-label">
+                      <FaFilter  />
                       <span>Filters</span>
                     </div>
 
                     <button
                       type="button"
                       onClick={clearFilters}
-                      className={secondaryButtonClassName}
+                      className="admin-reference-reset"
                     >
                       Reset
                     </button>
@@ -925,28 +1024,28 @@ const CategoryManagement = ({ mode = "list" }) => {
             </div>
 
             {loading ? (
-              <div className="flex min-h-[24rem] flex-col items-center justify-center px-4 py-12 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#EEF4FF] text-[#2F63FF]">
-                  <FaSpinner className="animate-spin text-xl" />
+              <div className="admin-reference-category-state">
+                <div className="admin-reference-category-state-icon">
+                  <FaSpinner  />
                 </div>
-                <p className="mt-4 text-base font-semibold text-slate-950">
+                <p >
                   Loading category registry
                 </p>
-                <p className="mt-1 text-sm text-slate-500">
+                <p >
                   Fetching categories and product-type data.
                 </p>
               </div>
             ) : filteredAndSortedCategories.length === 0 ? (
-              <div className="flex min-h-[24rem] flex-col items-center justify-center px-4 py-12 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                  <FaLayerGroup className="text-2xl" />
+              <div className="admin-reference-category-state">
+                <div className="admin-reference-category-state-icon">
+                  <FaLayerGroup  />
                 </div>
-                <p className="mt-4 text-base font-semibold text-slate-950">
+                <p >
                   {searchTerm || typeFilter !== "all"
                     ? "No categories match the current filters"
                     : "No categories found"}
                 </p>
-                <p className="mt-1 max-w-sm text-sm text-slate-500">
+                <p >
                   {searchTerm || typeFilter !== "all"
                     ? "Try changing the search query or type filter to see more results."
                     : "Create your first category using the dedicated create page."}
@@ -954,16 +1053,17 @@ const CategoryManagement = ({ mode = "list" }) => {
               </div>
             ) : (
               <>
-                <div className="hidden overflow-x-auto lg:block">
-                  <table className="min-w-full text-sm text-slate-700">
+                <div className="admin-reference-table-card admin-reference-category-table">
+                  <div className="admin-reference-table-scroll">
+                  <CommonTable className="hooks-table-compact">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-                        <th className="px-5 py-4">#</th>
-                        <th className="px-5 py-4">Category Name</th>
-                        <th className="px-5 py-4">Product Type</th>
-                        <th className="px-5 py-4">Description</th>
-                        <th className="px-5 py-4">Created At</th>
-                        <th className="px-5 py-4">Actions</th>
+                      <tr>
+                        <th>#</th>
+                        <th>Category Name</th>
+                        <th>Product Type</th>
+                        <th>Description</th>
+                        <th>Created At</th>
+                        <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -975,34 +1075,32 @@ const CategoryManagement = ({ mode = "list" }) => {
                         return (
                           <tr
                             key={normalizedCategoryId}
-                            className="border-b border-slate-200 transition hover:bg-slate-50"
+
                           >
-                            <td className="px-5 py-4 text-sm font-medium text-slate-500">
+                            <td>
                               {startIndex + index + 1}
                             </td>
-                            <td className="px-5 py-4">
-                              <div className="font-semibold text-slate-950">
+                            <td>
+                              <div className="hooks-table-product-name">
                                 {category.name}
                               </div>
                             </td>
-                            <td className="px-5 py-4">
-                              <span
-                                className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${typeMeta.badgeClassName}`}
-                              >
-                                <TypeIcon className="text-[11px]" />
+                            <td>
+                              <span className="hooks-table-badge hooks-table-badge-blue">
+                                <TypeIcon  />
                                 {typeMeta.label}
                               </span>
                             </td>
-                            <td className="px-5 py-4 text-sm text-slate-600">
-                              <div className="max-w-[26rem] leading-6">
+                            <td>
+                              <div className="hooks-table-note">
                                 {category.description || "No description provided"}
                               </div>
                             </td>
-                            <td className="px-5 py-4 text-sm text-slate-600">
+                            <td>
                               {formatDateTime(category.created_at)}
                             </td>
-                            <td className="px-5 py-4">
-                              <div className="flex items-center gap-2">
+                            <td>
+                              <div className="hooks-table-actions">
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1010,10 +1108,11 @@ const CategoryManagement = ({ mode = "list" }) => {
                                       `/specifications/categories/edit/${normalizedCategoryId}`,
                                     )
                                   }
-                                  className={rowActionButtonClassName}
+                                  aria-label={`Edit ${category.name}`}
+                                  title={`Edit ${category.name}`}
                                 >
-                                  <FaEdit className="text-xs" />
-                                  Edit
+                                  <FaEdit aria-hidden="true" />
+                                  <span className="sr-only">Edit</span>
                                 </button>
                                 <button
                                   type="button"
@@ -1021,14 +1120,15 @@ const CategoryManagement = ({ mode = "list" }) => {
                                     handleDelete(normalizedCategoryId, category.name)
                                   }
                                   disabled={deletingId === normalizedCategoryId}
-                                  className={dangerActionButtonClassName}
+                                  aria-label={`Delete ${category.name}`}
+                                  title={`Delete ${category.name}`}
                                 >
                                   {deletingId === normalizedCategoryId ? (
-                                    <FaSpinner className="animate-spin text-xs" />
+                                    <FaSpinner aria-hidden="true" />
                                   ) : (
-                                    <FaTrash className="text-xs" />
+                                    <FaTrash aria-hidden="true" />
                                   )}
-                                  Delete
+                                  <span className="sr-only">Delete</span>
                                 </button>
                               </div>
                             </td>
@@ -1036,10 +1136,11 @@ const CategoryManagement = ({ mode = "list" }) => {
                         );
                       })}
                     </tbody>
-                  </table>
+                  </CommonTable>
+                  </div>
                 </div>
 
-                <div className="lg:hidden">
+                <div className="admin-reference-mobile-cards admin-reference-category-cards">
                   {paginatedCategories.map((category, index) => {
                     const typeMeta = getTypeMeta(category.type);
                     const TypeIcon = typeMeta.Icon;
@@ -1047,43 +1148,44 @@ const CategoryManagement = ({ mode = "list" }) => {
 
                     return (
                       <article
+                        className="admin-reference-category-card"
                         key={normalizedCategoryId}
-                        className="border-b border-slate-200 last:border-b-0"
+
                       >
-                        <div className="px-2 py-3 sm:px-3">
-                          <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+                        <div >
+                          <div >
                             <div>
-                              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
+                              <p >
                                 Category #{startIndex + index + 1}
                               </p>
-                              <h3 className="mt-1 text-base font-semibold text-slate-950">
+                              <h3 >
                                 {category.name}
                               </h3>
                             </div>
                             <span
-                              className={`inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold ${typeMeta.badgeClassName}`}
+
                             >
-                              <TypeIcon className="text-[11px]" />
+                              <TypeIcon  />
                               {typeMeta.label}
                             </span>
                           </div>
 
-                          <div className="pt-3">
-                            <div className="flex items-start justify-between gap-3 border-b border-slate-200 py-2">
-                              <span className="text-sm text-slate-500">Description</span>
-                              <span className="max-w-[65%] text-right text-sm text-slate-700">
+                          <div >
+                            <div >
+                              <span >Description</span>
+                              <span >
                                 {category.description || "No description provided"}
                               </span>
                             </div>
-                            <div className="flex items-start justify-between gap-3 py-2">
-                              <span className="text-sm text-slate-500">Created At</span>
-                              <span className="max-w-[65%] text-right text-sm text-slate-700">
+                            <div >
+                              <span >Created At</span>
+                              <span >
                                 {formatDateTime(category.created_at)}
                               </span>
                             </div>
                           </div>
 
-                          <div className="flex gap-2 border-t border-slate-200 pt-3">
+                          <div >
                             <button
                               type="button"
                               onClick={() =>
@@ -1091,9 +1193,9 @@ const CategoryManagement = ({ mode = "list" }) => {
                                   `/specifications/categories/edit/${normalizedCategoryId}`,
                                 )
                               }
-                              className={`${rowActionButtonClassName} flex-1`}
+
                             >
-                              <FaEdit className="text-xs" />
+                              <FaEdit  />
                               Edit
                             </button>
                             <button
@@ -1102,12 +1204,12 @@ const CategoryManagement = ({ mode = "list" }) => {
                                 handleDelete(normalizedCategoryId, category.name)
                               }
                               disabled={deletingId === normalizedCategoryId}
-                              className={`${dangerActionButtonClassName} flex-1`}
+
                             >
                               {deletingId === normalizedCategoryId ? (
-                                <FaSpinner className="animate-spin text-xs" />
+                                <FaSpinner  />
                               ) : (
-                                <FaTrash className="text-xs" />
+                                <FaTrash  />
                               )}
                               Delete
                             </button>
@@ -1121,16 +1223,16 @@ const CategoryManagement = ({ mode = "list" }) => {
             )}
 
             {filteredAndSortedCategories.length > 0 ? (
-              <div className="border-t border-slate-200 px-2 py-3 sm:px-3 lg:px-4">
-                <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                  <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+              <div className="admin-reference-pagination admin-reference-category-pagination">
+                <div className="admin-reference-category-page-size">
+                  <div>
                     <span>Rows per page:</span>
                     <select
                       value={itemsPerPage}
                       onChange={(event) =>
                         setItemsPerPage(Number(event.target.value))
                       }
-                      className="h-10 border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-[#345CFF] focus:ring-0"
+
                     >
                       {ITEMS_PER_PAGE_OPTIONS.map((option) => (
                         <option key={option} value={option}>
@@ -1140,14 +1242,14 @@ const CategoryManagement = ({ mode = "list" }) => {
                     </select>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 self-start xl:self-auto">
+                  <div className="admin-reference-pagination-controls">
                     <button
                       type="button"
                       onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                       disabled={currentPage === 1}
-                      className="inline-flex h-10 w-10 items-center justify-center border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+
                     >
-                      <FaChevronLeft className="text-xs" />
+                      <FaChevronLeft  />
                     </button>
 
                     {pageNumbers.map((pageNumber) => (
@@ -1155,11 +1257,7 @@ const CategoryManagement = ({ mode = "list" }) => {
                         key={pageNumber}
                         type="button"
                         onClick={() => setCurrentPage(pageNumber)}
-                        className={`inline-flex h-10 w-10 items-center justify-center border text-sm font-semibold transition ${
-                          currentPage === pageNumber
-                            ? "border-[#2F63FF] bg-[#2F63FF] text-white"
-                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                        }`}
+
                       >
                         {pageNumber}
                       </button>
@@ -1171,9 +1269,9 @@ const CategoryManagement = ({ mode = "list" }) => {
                         setCurrentPage((prev) => Math.min(prev + 1, totalPages))
                       }
                       disabled={currentPage === totalPages}
-                      className="inline-flex h-10 w-10 items-center justify-center border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+
                     >
-                      <FaChevronRight className="text-xs" />
+                      <FaChevronRight  />
                     </button>
                   </div>
                 </div>
@@ -1181,7 +1279,7 @@ const CategoryManagement = ({ mode = "list" }) => {
             ) : null}
           </section>
         ) : null}
-    </div>
+    </main>
   );
 };
 

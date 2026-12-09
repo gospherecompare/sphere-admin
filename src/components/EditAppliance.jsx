@@ -6,6 +6,7 @@ import { buildUrl } from "../api";
 import { uploadToCloudinary } from "../config/cloudinary";
 import useFormDraft from "../hooks/useFormDraft";
 import ProductNewsAssignments from "./ProductNewsAssignments";
+import "./CreateAppliance.css";
 import {
   FaSave,
   FaTimes,
@@ -88,6 +89,7 @@ const EditHomeAppliance = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
+  const [activeStep, setActiveStep] = useState(2);
   const { clearDraft } = useFormDraft({
     draftKey: `hooks-admin:edit-tv:${id}`,
     value: formData,
@@ -1010,6 +1012,25 @@ const EditHomeAppliance = () => {
     }));
   };
 
+  const handlePrimaryPriceChange = (value) => {
+    setFormData((previous) => {
+      const variants = [...(previous.variants || [])];
+      if (!variants.length && value !== "") {
+        variants.push({
+          variant_key: "",
+          screen_size: "",
+          attributes: {},
+          base_price: value,
+          images: [],
+          stores: [],
+        });
+      } else if (variants.length) {
+        variants[0] = { ...variants[0], base_price: value };
+      }
+      return { ...previous, variants };
+    });
+  };
+
   // Add feature
   const addFeature = () => {
     setFormData((prev) => ({
@@ -1435,9 +1456,10 @@ const EditHomeAppliance = () => {
   };
 
   // Form submit handler for update
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (e, saveAsDraft = false) => {
+    e?.preventDefault();
     setIsLoading(true);
+    const shouldPublish = saveAsDraft ? false : formData.published;
 
     // Basic validation
     if (!formData.product.name.trim()) {
@@ -1680,7 +1702,7 @@ const EditHomeAppliance = () => {
         model: formData.home_appliance.model_number,
         manufacturer_model: formData.home_appliance.manufacturer_model,
         launch_date: formData.home_appliance.launch_date || null,
-        publish: Boolean(formData.published),
+        publish: Boolean(shouldPublish),
         key_specs_json: {
           ...toObject(tvSource.key_specs_json),
           ...keySpecs,
@@ -1744,7 +1766,7 @@ const EditHomeAppliance = () => {
           ...v,
           stores: v.store_prices,
         })),
-        published: formData.published,
+        published: shouldPublish,
       };
 
       const res = await fetch(buildUrl(`/api/tvs/${id}`), {
@@ -1766,7 +1788,7 @@ const EditHomeAppliance = () => {
       showToast(
         "Success",
         `"${formData.product.name}" updated ${
-          formData.published ? "and published" : "successfully"
+          shouldPublish ? "and published" : "successfully"
         }!`,
         "success",
       );
@@ -1811,28 +1833,26 @@ const EditHomeAppliance = () => {
     };
 
     const icon = {
-      success: <FaCheckCircle className="text-green-500 text-xl" />,
-      error: <FaExclamationCircle className="text-red-500 text-xl" />,
-      warning: <FaExclamationCircle className="text-yellow-500 text-xl" />,
-      info: <FaInfoCircle className="text-blue-500 text-xl" />,
+      success: <FaCheckCircle  />,
+      error: <FaExclamationCircle  />,
+      warning: <FaExclamationCircle  />,
+      info: <FaInfoCircle  />,
     };
 
     return (
       <div
-        className={`bg-white rounded-lg shadow-lg border p-4 max-w-sm w-full flex items-start space-x-3 ${
-          bgColor[toast.type]
-        }`}
+
       >
         {icon[toast.type]}
-        <div className="flex-1">
-          <p className="text-sm font-medium text-gray-900">{toast.title}</p>
-          <p className="text-sm text-gray-600 mt-0.5">{toast.message}</p>
+        <div >
+          <p >{toast.title}</p>
+          <p >{toast.message}</p>
         </div>
         <button
           onClick={() => removeToast(toast.id)}
-          className="text-gray-400 hover:text-gray-600"
+
         >
-          <FaTimesCircle className="text-sm" />
+          <FaTimesCircle  />
         </button>
       </div>
     );
@@ -1853,7 +1873,7 @@ const EditHomeAppliance = () => {
     type = "brand",
   }) => {
     return (
-      <div className="relative" ref={dropdownRef}>
+      <div  ref={dropdownRef}>
         <button
           type="button"
           onClick={() => {
@@ -1861,31 +1881,27 @@ const EditHomeAppliance = () => {
             if (type === "brand") setSearchValue("");
             if (type === "appliance") setSearchValue("");
           }}
-          className={`w-full px-3 py-2 border ${
-            value ? "border-blue-300" : "border-gray-300"
-          } rounded-md bg-white text-left flex items-center justify-between hover:border-blue-400 transition-colors`}
+
         >
-          <span className={`${value ? "text-gray-900" : "text-gray-500"}`}>
+          <span >
             {selectedLabel || placeholder}
           </span>
           <FaChevronDown
-            className={`text-gray-400 ${
-              isOpen ? "transform rotate-180" : ""
-            } transition-transform`}
+
           />
         </button>
 
         {isOpen && (
-          <div className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
+          <div >
             {/* Search input */}
-            <div className="sticky top-0 bg-white p-2 border-b">
-              <div className="relative">
-                <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+            <div >
+              <div >
+                <FaSearch  />
                 <input
                   type="text"
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+
                   placeholder={`Search ${
                     type === "brand" ? "brands" : "appliances"
                   }...`}
@@ -1895,7 +1911,7 @@ const EditHomeAppliance = () => {
             </div>
 
             {/* Options list */}
-            <div className="py-1">
+            <div >
               {filteredOptions.length > 0 ? (
                 filteredOptions.map((option, idx) => {
                   const Icon = option.icon;
@@ -1913,21 +1929,17 @@ const EditHomeAppliance = () => {
                       key={optId}
                       type="button"
                       onClick={() => onSelect(option)}
-                      className={`w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center space-x-3 ${
-                        isSelected
-                          ? "bg-blue-50 text-blue-600"
-                          : "text-gray-700"
-                      }`}
+
                     >
                       {type === "appliance" && Icon && (
-                        <Icon className="text-gray-400" />
+                        <Icon  />
                       )}
                       <span>{optLabel}</span>
                     </button>
                   );
                 })
               ) : (
-                <div className="px-3 py-4 text-center text-gray-500 text-sm">
+                <div >
                   No {type === "brand" ? "brands" : "appliances"} found
                 </div>
               )}
@@ -1941,48 +1953,34 @@ const EditHomeAppliance = () => {
   // Custom Year Dropdown Component
   const YearDropdown = () => {
     return (
-      <div className="relative" ref={yearDropdownRef}>
+      <div  ref={yearDropdownRef}>
         <button
           type="button"
           onClick={() => setShowYearDropdown(!showYearDropdown)}
-          className={`w-full px-3 py-2 border ${
-            formData.home_appliance.release_year
-              ? "border-blue-300"
-              : "border-gray-300"
-          } rounded-md bg-white text-left flex items-center justify-between hover:border-blue-400 transition-colors`}
+
         >
-          <div className="flex items-center space-x-2">
-            <FaCalendar className="text-gray-400" />
+          <div >
+            <FaCalendar  />
             <span
-              className={`${
-                formData.home_appliance.release_year
-                  ? "text-gray-900"
-                  : "text-gray-500"
-              }`}
+
             >
               {formData.home_appliance.release_year || "Select Year"}
             </span>
           </div>
           <FaChevronDown
-            className={`text-gray-400 ${
-              showYearDropdown ? "transform rotate-180" : ""
-            } transition-transform`}
+
           />
         </button>
 
         {showYearDropdown && (
-          <div className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
-            <div className="py-2">
+          <div >
+            <div >
               {yearsList.map((year) => (
                 <button
                   key={year}
                   type="button"
                   onClick={() => handleYearSelect(year)}
-                  className={`w-full text-left px-3 py-2 hover:bg-blue-50 ${
-                    year === formData.home_appliance.release_year
-                      ? "bg-blue-50 text-blue-600 font-medium"
-                      : "text-gray-700"
-                  }`}
+
                 >
                   {year}
                 </button>
@@ -1997,77 +1995,208 @@ const EditHomeAppliance = () => {
   // Show loading state while fetching
   if (isFetching) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <FaSpinner className="text-blue-600 text-4xl animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">Loading appliance data...</p>
+      <div >
+        <div >
+          <FaSpinner  />
+          <p >Loading appliance data...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-full bg-gray-50 p-1 sm:p-2 md:p-2">
+    <main className={`create-tv-page edit-tv-page edit-tv-stage-${activeStep}`}>
       {/* Toast Container */}
-      <div className="fixed top-4 right-4 z-50 space-y-2">
+      <div className="create-tv-toasts" aria-live="polite">
         {toasts.map((toast) => (
           <Toast key={toast.id} toast={toast} />
         ))}
       </div>
 
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                <FaEdit className="text-blue-600" />
-              </div>
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-                Edit Television
-              </h1>
-            </div>
-            <p className="text-gray-600 mt-1">
-              Update television details for{" "}
-              <span className="font-medium">{formData.product.name}</span>
-            </p>
+      <header className="create-tv-header">
+        <div className="create-tv-header-inner">
+          <div className="create-tv-title-copy">
+            <h1>Edit television</h1>
+            <p>Update the selected TV record, technical specifications and pricing.</p>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="create-tv-header-actions">
             <button
-              onClick={() => navigate(-1)}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md font-medium hover:bg-gray-50"
+              type="button"
+              onClick={(event) => handleSubmit(event, true)}
+              disabled={isLoading}
+              className="create-tv-button"
             >
-              Cancel
+              Save as draft
             </button>
             <button
+              type="button"
               onClick={handleSubmit}
               disabled={isLoading}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="create-tv-button create-tv-button--primary"
             >
-              {isLoading ? <FaSpinner className="animate-spin" /> : <FaSave />}
-              {isLoading ? "Updating..." : "Update Television"}
+              {isLoading ? <FaSpinner className="create-tv-spin" /> : <FaSave />}
+              {isLoading ? "Saving..." : "Save changes"}
             </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="space-y-4">
+      <nav className="create-tv-stepper" aria-label="Television editing steps">
+        {["Basic info", "Display & features", "Stores & pricing", "SEO & publish"].map(
+          (step, index) => {
+            const stepNumber = index + 1;
+            return (
+              <button
+                key={step}
+                type="button"
+                className={`create-tv-step${activeStep === stepNumber ? " is-active" : ""}${
+                  activeStep > stepNumber ? " is-complete" : ""
+                }`}
+                onClick={() => {
+                  setActiveStep(stepNumber);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                aria-current={activeStep === stepNumber ? "step" : undefined}
+              >
+                <span className="create-tv-step-number">
+                  {activeStep > stepNumber ? "✓" : stepNumber}
+                </span>
+                <span>{step}</span>
+              </button>
+            );
+          },
+        )}
+      </nav>
+
+      <div className="create-tv-form-grid edit-tv-form-grid">
+        <section className="create-tv-section edit-tv-information">
+          <div className="create-tv-section-heading edit-tv-information-heading">
+            <div>
+              <h2>Television information</h2>
+              <p>Existing television details.</p>
+            </div>
+          </div>
+          <div className="create-tv-section-content create-tv-basic-fields">
+            <div>
+              <label>Brand</label>
+              <CustomDropdown
+                value={formData.product.brand_id}
+                placeholder="Select Brand"
+                isOpen={showBrandDropdown}
+                setIsOpen={setShowBrandDropdown}
+                searchValue={brandSearch}
+                setSearchValue={setBrandSearch}
+                filteredOptions={filteredBrands}
+                onSelect={handleBrandSelect}
+                selectedLabel={getSelectedBrandName()}
+                dropdownRef={brandDropdownRef}
+                type="brand"
+              />
+            </div>
+            <div>
+              <label>Model name</label>
+              <input
+                type="text"
+                name="name"
+                value={formData.product.name}
+                onChange={handleChange}
+                placeholder="Television model name"
+              />
+            </div>
+            <div>
+              <label>Screen size</label>
+              <input
+                type="text"
+                value={
+                  formData.home_appliance.key_specs_json?.screen_size ||
+                  formData.variants[0]?.screen_size ||
+                  ""
+                }
+                onChange={(event) =>
+                  handleJsonbChange("key_specs_json", "screen_size", event.target.value)
+                }
+                placeholder="e.g., 65 inch"
+              />
+            </div>
+            <div>
+              <label>Display technology</label>
+              <input
+                type="text"
+                value={formData.home_appliance.display_json?.display_technology || ""}
+                onChange={(event) =>
+                  handleJsonbChange(
+                    "display_json",
+                    "display_technology",
+                    event.target.value,
+                  )
+                }
+                placeholder="e.g., Mini LED"
+              />
+            </div>
+            <div>
+              <label>Resolution</label>
+              <input
+                type="text"
+                value={formData.home_appliance.display_json?.resolution || ""}
+                onChange={(event) =>
+                  handleJsonbChange("display_json", "resolution", event.target.value)
+                }
+                placeholder="e.g., 4K UHD"
+              />
+            </div>
+            <div>
+              <label>Refresh rate</label>
+              <input
+                type="text"
+                value={formData.home_appliance.display_json?.refresh_rate || ""}
+                onChange={(event) =>
+                  handleJsonbChange("display_json", "refresh_rate", event.target.value)
+                }
+                placeholder="e.g., 120 Hz"
+              />
+            </div>
+            <div>
+              <label>Smart platform</label>
+              <input
+                type="text"
+                value={formData.home_appliance.smart_tv_json?.smart_platform || ""}
+                onChange={(event) =>
+                  handleJsonbChange("smart_tv_json", "smart_platform", event.target.value)
+                }
+                placeholder="e.g., Google TV"
+              />
+            </div>
+            <div>
+              <label>Price (₹)</label>
+              <input
+                type="number"
+                min="0"
+                value={formData.variants[0]?.base_price || ""}
+                onChange={(event) => handlePrimaryPriceChange(event.target.value)}
+                placeholder="e.g., 189990"
+              />
+            </div>
+          </div>
+        </section>
+
         {/* Basic Information Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div className="create-tv-section edit-tv-basic">
           <button
+            type="button"
             onClick={() => toggleSection("basic")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+            className="create-tv-section-toggle"
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                <FaHome className="text-blue-600" />
+            <div >
+              <div >
+                <FaHome  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Basic Information
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   Name, brand, model and television details
                 </p>
               </div>
@@ -2076,10 +2205,10 @@ const EditHomeAppliance = () => {
           </button>
 
           {expandedSections.basic && (
-            <div className="p-4 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="create-tv-section-content">
+              <div className="create-tv-basic-fields">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Television Name *
                   </label>
                   <input
@@ -2088,13 +2217,13 @@ const EditHomeAppliance = () => {
                     value={formData.product.name}
                     onChange={handleChange}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="e.g., Samsung OLED 4K Smart TV"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Brand *
                   </label>
                   <CustomDropdown
@@ -2113,19 +2242,19 @@ const EditHomeAppliance = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Product Type
                   </label>
                   <input
                     type="text"
                     value="Television"
                     readOnly
-                    className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-gray-700"
+
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Model Number *
                   </label>
                   <input
@@ -2134,13 +2263,13 @@ const EditHomeAppliance = () => {
                     value={formData.home_appliance.model_number}
                     onChange={handleApplianceChange}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="e.g., FHM1207"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Manufacturer Model / SKU
                   </label>
                   <input
@@ -2148,13 +2277,13 @@ const EditHomeAppliance = () => {
                     name="manufacturer_model"
                     value={formData.home_appliance.manufacturer_model}
                     onChange={handleApplianceChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="Official manufacturer model"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Launch Date
                   </label>
                   <input
@@ -2162,19 +2291,19 @@ const EditHomeAppliance = () => {
                     name="launch_date"
                     value={formData.home_appliance.launch_date}
                     onChange={handleApplianceChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Release Year
                   </label>
                   <YearDropdown />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Country of Origin
                   </label>
                   <input
@@ -2182,16 +2311,16 @@ const EditHomeAppliance = () => {
                     name="country_of_origin"
                     value={formData.home_appliance.country_of_origin}
                     onChange={handleApplianceChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="e.g., India"
                   />
                 </div>
               </div>
 
               {formData.home_appliance.appliance_type && (
-                <div className="mt-4 p-3 bg-blue-50 rounded-md border border-blue-100">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                <div >
+                  <div >
+                    <div >
                       {React.createElement(
                         getApplianceIcon(
                           formData.home_appliance.appliance_type,
@@ -2200,10 +2329,10 @@ const EditHomeAppliance = () => {
                       )}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-gray-800">
+                      <p >
                         {getSelectedApplianceLabel()}
                       </p>
-                      <p className="text-xs text-gray-600">
+                      <p >
                         {formData.home_appliance.appliance_type ===
                         "washing_machine"
                           ? "Enter capacity, wash programs, spin speed, etc."
@@ -2224,19 +2353,20 @@ const EditHomeAppliance = () => {
         </div>
 
         {/* Images Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div className="create-tv-section edit-tv-images">
           <button
+            type="button"
             onClick={() => toggleSection("images")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+            className="create-tv-section-toggle"
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                <FaCamera className="text-purple-600" />
+            <div className="create-tv-section-heading">
+              <div className="create-tv-section-icon">
+                <FaCamera  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Images</h2>
-                <p className="text-sm text-gray-600">
-                  {formData.images.length} images uploaded
+              <div >
+                <h2 >Current images</h2>
+                <p >
+                  Television media
                 </p>
               </div>
             </div>
@@ -2244,22 +2374,22 @@ const EditHomeAppliance = () => {
           </button>
 
           {expandedSections.images && (
-            <div className="p-4">
+            <div className="create-tv-section-content create-tv-image-content">
               {formData.images.length > 0 && (
-                <div className="mb-4">
-                  <div className="flex flex-wrap gap-2">
+                <div >
+                  <div >
                     {formData.images.map((src, idx) => (
-                      <div key={idx} className="relative">
-                        <div className="w-20 h-20 bg-gray-100 border border-gray-200 rounded-md overflow-hidden">
+                      <div key={idx} >
+                        <div >
                           <img
                             src={src}
                             alt={`img-${idx}`}
-                            className="w-full h-full object-cover"
+
                           />
                         </div>
                         <button
                           onClick={() => removeImage(idx)}
-                          className="absolute -top-1 -right-1 bg-red-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs"
+
                         >
                           ×
                         </button>
@@ -2269,7 +2399,7 @@ const EditHomeAppliance = () => {
                 </div>
               )}
 
-              <div className="relative">
+              <div >
                 <input
                   type="file"
                   accept="image/*"
@@ -2278,14 +2408,14 @@ const EditHomeAppliance = () => {
                     const files = Array.from(e.target.files || []);
                     if (files.length) handleImageUpload(files);
                   }}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+
                 />
-                <div className="border-2 border-dashed border-gray-300 rounded-md p-4 text-center hover:border-blue-400 transition-colors">
-                  <FaCamera className="text-gray-400 text-xl mx-auto mb-2" />
-                  <p className="text-sm text-gray-600">
+                <div >
+                  <FaCamera  />
+                  <p >
                     {isLoading ? "Uploading..." : "Click to upload images"}
                   </p>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p >
                     PNG, JPG, GIF up to 10MB each
                   </p>
                 </div>
@@ -2294,19 +2424,36 @@ const EditHomeAppliance = () => {
           )}
         </div>
 
+        <section className="create-tv-section edit-tv-status">
+          <div className="create-tv-section-content edit-tv-status-content">
+            <div>
+              <h2>Status</h2>
+              <p>Current publication state.</p>
+            </div>
+            <button
+              type="button"
+              onClick={togglePublish}
+              className={`edit-tv-status-pill${formData.published ? " is-published" : ""}`}
+            >
+              {formData.published ? "Published" : "Draft"}
+            </button>
+          </div>
+        </section>
+
         {/* Features Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div className="create-tv-section edit-tv-features">
           <button
+            type="button"
             onClick={() => toggleSection("features")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+            className="create-tv-section-toggle"
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                <FaStar className="text-green-600" />
+            <div >
+              <div >
+                <FaStar  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Features</h2>
-                <p className="text-sm text-gray-600">
+              <div >
+                <h2 >Features</h2>
+                <p >
                   {formData.home_appliance.features.length} features added
                 </p>
               </div>
@@ -2315,19 +2462,19 @@ const EditHomeAppliance = () => {
           </button>
 
           {expandedSections.features && (
-            <div className="p-4 space-y-3">
+            <div className="create-tv-section-content">
               <button
                 onClick={addFeature}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+
               >
-                <FaPlus className="text-sm" />
+                <FaPlus  />
                 <span>Add Feature</span>
               </button>
 
               {formData.home_appliance.features.map((feature, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-3 bg-gray-50 rounded-md"
+
                 >
                   <input
                     type="text"
@@ -2344,7 +2491,7 @@ const EditHomeAppliance = () => {
                       }));
                     }}
                     placeholder="e.g., Steam Wash, Child Lock, Smart Diagnosis"
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+
                   />
                   <button
                     onClick={() => {
@@ -2360,13 +2507,13 @@ const EditHomeAppliance = () => {
                         },
                       }));
                     }}
-                    className="ml-3 text-red-500 hover:text-red-700"
+
                   >
                     <FaTrash />
                   </button>
                 </div>
               ))}
-              <p className="text-xs text-gray-500">
+              <p >
                 Tip: Add key features like "Steam Wash", "Child Lock", "Energy
                 Saving Mode", "Auto Clean", etc.
               </p>
@@ -2375,20 +2522,21 @@ const EditHomeAppliance = () => {
         </div>
 
         {/* Variants Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div className="create-tv-section edit-tv-variants">
           <button
+            type="button"
             onClick={() => toggleSection("variants")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+            className="create-tv-section-toggle"
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
-                <FaTag className="text-orange-600" />
+            <div >
+              <div >
+                <FaTag  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Variants & Stores
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   {formData.variants.length} variants added
                 </p>
               </div>
@@ -2397,22 +2545,22 @@ const EditHomeAppliance = () => {
           </button>
 
           {expandedSections.variants && (
-            <div className="p-4 space-y-4">
+            <div className="create-tv-section-content">
               <button
                 onClick={addVariant}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+
               >
-                <FaPlus className="text-sm" />
+                <FaPlus  />
                 <span>Add Variant</span>
               </button>
 
               {formData.variants.map((variant, index) => (
                 <div
                   key={index}
-                  className="p-4 border border-gray-200 rounded-md"
+
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-medium text-gray-800">
+                  <div >
+                    <h3 >
                       Variant #{index + 1}
                     </h3>
                     <button
@@ -2425,15 +2573,15 @@ const EditHomeAppliance = () => {
                           variants: newVariants,
                         }));
                       }}
-                      className="text-red-500 hover:text-red-700"
+
                     >
                       <FaTrash />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                  <div >
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Screen Size
                       </label>
                       <input
@@ -2451,11 +2599,11 @@ const EditHomeAppliance = () => {
                           }));
                         }}
                         placeholder="e.g., 43 inch, 55 inch"
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Variant Key (optional)
                       </label>
                       <input
@@ -2473,11 +2621,11 @@ const EditHomeAppliance = () => {
                           }));
                         }}
                         placeholder="e.g., 7kg, 500L, 1.5 Ton"
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Base Price (₹)
                       </label>
                       <input
@@ -2495,23 +2643,23 @@ const EditHomeAppliance = () => {
                           }));
                         }}
                         placeholder="e.g., 28999"
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+
                       />
                     </div>
                   </div>
 
-                  <div className="mt-2 mb-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-sm font-medium text-gray-700">
+                  <div >
+                    <div >
+                      <h4 >
                         Variant Images
                       </h4>
-                      <label className="text-xs text-blue-600 hover:text-blue-700 cursor-pointer">
+                      <label >
                         + Upload
                         <input
                           type="file"
                           accept="image/*"
                           multiple
-                          className="hidden"
+
                           onChange={(e) => {
                             const files = Array.from(e.target.files || []);
                             if (files.length)
@@ -2523,23 +2671,23 @@ const EditHomeAppliance = () => {
                     </div>
                     {Array.isArray(variant.images) &&
                     variant.images.length > 0 ? (
-                      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                      <div >
                         {variant.images.map((img, imageIndex) => (
                           <div
                             key={`${index}-variant-image-${imageIndex}`}
-                            className="relative rounded border border-gray-200 overflow-hidden bg-white"
+
                           >
                             <img
                               src={img}
                               alt={`Variant ${index + 1} ${imageIndex + 1}`}
-                              className="w-full h-16 object-cover"
+
                             />
                             <button
                               type="button"
                               onClick={() =>
                                 removeVariantImage(index, imageIndex)
                               }
-                              className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-[10px] flex items-center justify-center"
+
                               title="Remove image"
                             >
                               ×
@@ -2548,20 +2696,20 @@ const EditHomeAppliance = () => {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-gray-500">
+                      <p >
                         No variant images added
                       </p>
                     )}
                   </div>
 
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-sm font-medium text-gray-700">
+                  <div >
+                    <div >
+                      <h4 >
                         Stores
                       </h4>
                       <button
                         onClick={() => addStoreToVariant(index)}
-                        className="text-xs text-blue-600 hover:text-blue-700"
+
                       >
                         + Add Store
                       </button>
@@ -2570,9 +2718,9 @@ const EditHomeAppliance = () => {
                     {variant.stores.map((store, storeIndex) => (
                       <div
                         key={storeIndex}
-                        className="p-3 bg-gray-50 rounded-md mb-2"
+
                       >
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-2">
+                        <div >
                           <CustomDropdown
                             value={store.store_name || ""}
                             placeholder="Select Store"
@@ -2650,10 +2798,10 @@ const EditHomeAppliance = () => {
                               }));
                             }}
                             placeholder="Price"
-                            className="px-2 py-1 border border-gray-300 rounded text-sm"
+
                           />
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div >
                           <input
                             type="url"
                             value={store.url}
@@ -2669,7 +2817,7 @@ const EditHomeAppliance = () => {
                               }));
                             }}
                             placeholder="https://affiliate-link.com/product"
-                            className="px-2 py-1 border border-gray-300 rounded text-sm"
+
                           />
                           <input
                             type="text"
@@ -2686,10 +2834,10 @@ const EditHomeAppliance = () => {
                               }));
                             }}
                             placeholder="Offer text"
-                            className="px-2 py-1 border border-gray-300 rounded text-sm"
+
                           />
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                        <div >
                           <input
                             type="text"
                             value={store.delivery_info || ""}
@@ -2705,7 +2853,7 @@ const EditHomeAppliance = () => {
                               }));
                             }}
                             placeholder="Delivery info (optional)"
-                            className="px-2 py-1 border border-gray-300 rounded text-sm"
+
                           />
                           <button
                             type="button"
@@ -2719,7 +2867,7 @@ const EditHomeAppliance = () => {
                                 variants: newVariants,
                               }));
                             }}
-                            className="px-2 py-1 border border-red-200 text-red-600 rounded text-sm hover:bg-red-50"
+
                           >
                             Remove Store
                           </button>
@@ -2734,18 +2882,19 @@ const EditHomeAppliance = () => {
         </div>
 
         {/* Specifications Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div className="create-tv-section edit-tv-specs">
           <button
+            type="button"
             onClick={() => toggleSection("specs")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+            className="create-tv-section-toggle"
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
-                <FaBox className="text-indigo-600" />
+            <div >
+              <div >
+                <FaBox  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Specifications</h2>
-                <p className="text-sm text-gray-600">
+              <div >
+                <h2 >Specifications</h2>
+                <p >
                   Configure all technical specifications
                 </p>
               </div>
@@ -2754,23 +2903,19 @@ const EditHomeAppliance = () => {
           </button>
 
           {expandedSections.specs && (
-            <div className="p-4">
+            <div className="create-tv-section-content">
               {/* Specification Tabs */}
-              <div className="mb-4">
-                <div className="flex overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div >
+                <div >
                   {specTabs.map((tab) => {
                     const Icon = tab.icon;
                     return (
                       <button
                         key={tab.id}
                         onClick={() => setActiveSpecTab(tab.id)}
-                        className={`flex-shrink-0 flex items-center space-x-2 px-3 py-2 rounded text-sm font-medium mx-1 ${
-                          activeSpecTab === tab.id
-                            ? "bg-blue-600 text-white"
-                            : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                        }`}
+
                       >
-                        <Icon className="text-sm" />
+                        <Icon  />
                         <span>{tab.label}</span>
                       </button>
                     );
@@ -2779,11 +2924,11 @@ const EditHomeAppliance = () => {
               </div>
 
               {/* Specification Fields */}
-              <div className="space-y-4">
-                <div className="mb-3 p-3 bg-blue-50 rounded-md border border-blue-100">
-                  <div className="flex items-center space-x-2">
-                    <FaInfoCircle className="text-blue-500" />
-                    <span className="text-sm text-blue-700">
+              <div >
+                <div >
+                  <div >
+                    <FaInfoCircle  />
+                    <span >
                       {specTabs.find((tab) => tab.id === activeSpecTab)
                         ?.helpText ||
                         `Enter specification values for ${activeSpecTab.replace(
@@ -2794,7 +2939,7 @@ const EditHomeAppliance = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div >
                   {Array.from(
                     new Set([
                       ...getDefaultFields(activeSpecTab),
@@ -2804,7 +2949,7 @@ const EditHomeAppliance = () => {
                     ]),
                   ).map((field) => (
                     <div key={field}>
-                      <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+                      <label >
                         {formatFieldLabel(field)}
                       </label>
                       <input
@@ -2819,7 +2964,7 @@ const EditHomeAppliance = () => {
                             e.target.value,
                           )
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                         placeholder={`Enter ${formatFieldLabel(field)}`}
                       />
                     </div>
@@ -2828,9 +2973,9 @@ const EditHomeAppliance = () => {
 
                 <button
                   onClick={() => addCustomJsonField(activeSpecTab)}
-                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+
                 >
-                  <FaPlus className="text-xs" />
+                  <FaPlus  />
                   <span>Add Custom Field</span>
                 </button>
               </div>
@@ -2838,29 +2983,29 @@ const EditHomeAppliance = () => {
           )}
         </div>
 
-        <ProductNewsAssignments productId={id} productLabel="television" />
+        <div className="edit-tv-news">
+          <ProductNewsAssignments productId={id} productLabel="television" />
+        </div>
 
         {/* Publish Toggle */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
+        <div className="create-tv-section edit-tv-publish">
+          <div >
+            <div >
+              <div >
                 <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                    formData.published ? "bg-green-100" : "bg-gray-100"
-                  }`}
+
                 >
                   {formData.published ? (
-                    <FaEye className="text-green-600" />
+                    <FaEye  />
                   ) : (
-                    <FaStar className="text-gray-600" />
+                    <FaStar  />
                   )}
                 </div>
                 <div>
-                  <div className="font-semibold text-gray-800">
+                  <div >
                     Publish Status
                   </div>
-                  <div className="text-sm text-gray-600">
+                  <div >
                     {formData.published
                       ? "Television is currently published"
                       : "Television is saved as draft"}
@@ -2870,11 +3015,7 @@ const EditHomeAppliance = () => {
 
               <button
                 onClick={togglePublish}
-                className={`px-4 py-2 rounded-md font-medium ${
-                  formData.published
-                    ? "bg-green-600 hover:bg-green-700 text-white"
-                    : "bg-gray-200 hover:bg-gray-300 text-gray-800"
-                }`}
+
               >
                 {formData.published ? "Published" : "Draft"}
               </button>
@@ -2883,42 +3024,45 @@ const EditHomeAppliance = () => {
         </div>
 
         {/* Form Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-4">
+        <div className="create-tv-form-actions edit-tv-actions">
           <button
-            onClick={handleSubmit}
-            disabled={isLoading}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            type="button"
+            onClick={() => setActiveStep((step) => Math.max(1, step - 1))}
+            disabled={activeStep === 1 || isLoading}
+            className="create-tv-button"
           >
-            {isLoading ? (
-              <>
-                <FaSpinner className="animate-spin" />
-                <span>Updating...</span>
-              </>
-            ) : (
-              <>
-                <FaSave />
-                <span>Update Television</span>
-              </>
-            )}
+            Previous
           </button>
-
           <button
+            type="button"
             onClick={() => navigate(-1)}
-            className="px-6 py-3 border border-gray-300 text-gray-700 rounded-md font-medium hover:bg-gray-50"
+            className="create-tv-button"
           >
             Cancel
           </button>
-
           <button
+            type="button"
+            onClick={
+              activeStep === 4
+                ? handleSubmit
+                : () => setActiveStep((step) => Math.min(4, step + 1))
+            }
+            disabled={isLoading}
+            className="create-tv-button create-tv-button--primary"
+          >
+            {activeStep === 4 ? "Save changes" : "Continue"}
+          </button>
+          <button
+            type="button"
             onClick={() => navigate("/products/tvs/inventory")}
-            className="px-6 py-3 border border-blue-300 text-blue-600 rounded-md font-medium hover:bg-blue-50 flex items-center justify-center gap-2"
+            className="create-tv-button"
           >
             <FaEye />
             <span>View</span>
           </button>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

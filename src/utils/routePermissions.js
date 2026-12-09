@@ -260,24 +260,6 @@ export const ROUTE_ACCESS_RULES = [
       "This news studio is available to roles with News & Articles permissions.",
   },
   {
-    pattern: "/marketing/banners",
-    requiredAnyPermissions: [
-      "marketing.banners.view",
-      "marketing.view",
-      "marketing.manage",
-    ],
-    title: "Banner access required",
-  },
-  {
-    pattern: "/marketing/affiliate-links",
-    requiredAnyPermissions: [
-      "marketing.affiliate_links.view",
-      "marketing.view",
-      "marketing.manage",
-    ],
-    title: "Affiliate link access required",
-  },
-  {
     pattern: "/reports/productcategories",
     requiredAnyPermissions: ["reports.product_categories.view", "reports.view"],
     title: "Product category report access required",

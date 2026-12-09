@@ -1,3 +1,4 @@
+import CommonTable from "./Ui/CommonTable";
 import React, { useState, useEffect, useRef } from "react";
 import CountUp from "react-countup";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -578,103 +579,97 @@ const ViewLaptops = () => {
   const unpublishedLaptops = laptops.filter((l) => !l.published).length;
 
   return (
-    <div className="mx-auto w-full max-w-[1720px] flex flex-col gap-6 py-2 sm:py-3">
+    <div >
       {/* Toast Container */}
-      <div className="fixed top-4 right-4 z-50 space-y-2">
+      <div >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`bg-white rounded-lg shadow-lg border p-4 max-w-sm w-full flex items-start space-x-3 ${
-              toast.type === "success"
-                ? "border-green-200 bg-green-50"
-                : toast.type === "error"
-                  ? "border-red-200 bg-red-50"
-                  : "border-blue-200 bg-blue-50"
-            }`}
+
           >
             {toast.type === "success" && (
-              <FaCheckCircle className="text-green-500 mt-0.5" />
+              <FaCheckCircle  />
             )}
             {toast.type === "error" && (
-              <FaExclamationCircle className="text-red-500 mt-0.5" />
+              <FaExclamationCircle  />
             )}
-            <div className="flex-1">
-              <p className="text-sm font-medium text-gray-900">{toast.title}</p>
-              <p className="text-sm text-gray-600 mt-0.5">{toast.message}</p>
+            <div >
+              <p >{toast.title}</p>
+              <p >{toast.message}</p>
             </div>
             <button
               onClick={() => removeToast(toast.id)}
-              className="text-gray-400 hover:text-gray-600"
+
             >
-              <FaTimes className="text-sm" />
+              <FaTimes  />
             </button>
           </div>
         ))}
       </div>
 
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
+      <div >
+        <div >
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+            <h1 >
               Laptop Management
             </h1>
-            <p className="text-gray-600 mt-1">
+            <p >
               Manage your laptop inventory and specifications
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div >
             <button
               onClick={() => navigate("/create-laptop")}
-              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium"
+
             >
-              <FaPlus className="text-sm" />
+              <FaPlus  />
               <span>Add Laptop</span>
             </button>
           </div>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-6">
-          <div className="rounded-[24px] border border-slate-200/80 bg-white/95 p-5 shadow-[0_14px_40px_rgba(15,23,42,0.08)] backdrop-blur-sm">
-            <div className="flex items-center justify-between">
+        <div >
+          <div >
+            <div >
               <div>
-                <p className="text-sm text-gray-500">Total Laptops</p>
-                <p className="text-2xl font-bold text-gray-900">
+                <p >Total Laptops</p>
+                <p >
                   <CountUp end={totalLaptops} duration={1.0} />
                 </p>
               </div>
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <FaLaptop className="text-blue-600" />
+              <div >
+                <FaLaptop  />
               </div>
             </div>
           </div>
 
-          <div className="rounded-[24px] border border-slate-200/80 bg-white/95 p-5 shadow-[0_14px_40px_rgba(15,23,42,0.08)] backdrop-blur-sm">
-            <div className="flex items-center justify-between">
+          <div >
+            <div >
               <div>
-                <p className="text-sm text-gray-500">Published</p>
-                <p className="text-2xl font-bold text-green-600">
+                <p >Published</p>
+                <p >
                   <CountUp end={publishedLaptops} duration={1.0} />
                 </p>
               </div>
-              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                <FaEye className="text-green-600" />
+              <div >
+                <FaEye  />
               </div>
             </div>
           </div>
 
-          <div className="rounded-[24px] border border-slate-200/80 bg-white/95 p-5 shadow-[0_14px_40px_rgba(15,23,42,0.08)] backdrop-blur-sm">
-            <div className="flex items-center justify-between">
+          <div >
+            <div >
               <div>
-                <p className="text-sm text-gray-500">Drafts</p>
-                <p className="text-2xl font-bold text-gray-600">
+                <p >Drafts</p>
+                <p >
                   <CountUp end={unpublishedLaptops} duration={1.0} />
                 </p>
               </div>
-              <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
-                <FaEyeSlash className="text-gray-600" />
+              <div >
+                <FaEyeSlash  />
               </div>
             </div>
           </div>
@@ -683,43 +678,43 @@ const ViewLaptops = () => {
 
       {/* Error Message */}
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-3">
-          <FaExclamationCircle className="text-red-500 flex-shrink-0" />
-          <span className="text-red-700">{error}</span>
+        <div >
+          <FaExclamationCircle  />
+          <span >{error}</span>
         </div>
       )}
 
-      <div className="rounded-[28px] border border-slate-200/80 bg-white/95 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-sm">
-        <div className="border-b border-slate-200/70 bg-gradient-to-r from-blue-50/90 via-white to-purple-50/80 px-4 py-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center space-x-2">
-              <h2 className="font-semibold text-gray-800">Laptops List</h2>
-              <span className="bg-gray-100 text-gray-600 text-sm px-2 py-1 rounded-full">
+      <div >
+        <div >
+          <div >
+            <div >
+              <h2 >Laptops List</h2>
+              <span >
                 {filteredAndSortedLaptops.length}
               </span>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div >
               {/* Search */}
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaSearch className="text-gray-400" />
+              <div >
+                <div >
+                  <FaSearch  />
                 </div>
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Search by laptop, brand, processor..."
-                  className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full sm:w-64"
+
                 />
               </div>
 
               {/* Filter & Sort */}
-              <div className="flex flex-wrap gap-2">
+              <div >
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+
                 >
                   <option value="all">All Status</option>
                   <option value="published">Published</option>
@@ -729,7 +724,7 @@ const ViewLaptops = () => {
                 <select
                   value={brandFilter}
                   onChange={(e) => setBrandFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+
                 >
                   <option value="all">All Brands</option>
                   {brandOptions.map((brand) => (
@@ -742,7 +737,7 @@ const ViewLaptops = () => {
                 <select
                   value={processorFilter}
                   onChange={(e) => setProcessorFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+
                 >
                   <option value="all">All Processors</option>
                   {processorOptions.map((processor) => (
@@ -758,7 +753,7 @@ const ViewLaptops = () => {
                 <select
                   value={ramFilter}
                   onChange={(e) => setRamFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+
                 >
                   <option value="all">All RAM</option>
                   {ramOptions.map((ram) => (
@@ -771,7 +766,7 @@ const ViewLaptops = () => {
                 <select
                   value={storageFilter}
                   onChange={(e) => setStorageFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+
                 >
                   <option value="all">All Storage</option>
                   {storageOptions.map((storage) => (
@@ -784,7 +779,7 @@ const ViewLaptops = () => {
                 <select
                   value={osFilter}
                   onChange={(e) => setOsFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+
                 >
                   <option value="all">All Operating Systems</option>
                   {osOptions.map((os) => (
@@ -797,7 +792,7 @@ const ViewLaptops = () => {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+
                 >
                   <option value="newest">Newest</option>
                   <option value="oldest">Oldest</option>
@@ -810,34 +805,34 @@ const ViewLaptops = () => {
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+
                   >
-                    <FaTimes className="text-xs" />
+                    <FaTimes  />
                     Clear
                   </button>
                 ) : null}
               </div>
 
               {/* Export/Import */}
-              <div className="flex space-x-2">
+              <div >
                 <button
                   onClick={() => handleExport()}
-                  className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-md text-sm"
+
                 >
-                  <FaDownload className="text-sm" />
+                  <FaDownload  />
                   <span>Export</span>
                 </button>
 
-                <div className="relative">
+                <div >
                   <input
                     type="file"
                     accept=".json,.csv,.xlsx,.xls"
                     onChange={(e) => handleImport(e.target.files[0])}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+
                     id="import-file"
                   />
-                  <button className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-md text-sm">
-                    <FaUpload className="text-sm" />
+                  <button >
+                    <FaUpload  />
                     <span>Import</span>
                   </button>
                 </div>
@@ -847,54 +842,54 @@ const ViewLaptops = () => {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="text-sm text-slate-700 min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+        <div >
+          <CommonTable >
+            <thead>
               <tr>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+
                 >
                   Laptop
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+
                 >
                   Specifications
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+
                 >
                   Hardware
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+
                 >
                   Status
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+
                 >
                   Launch Date
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+
                 >
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="px-4 py-8 text-center">
-                    <div className="flex justify-center">
-                      <FaSpinner className="animate-spin text-2xl text-blue-600" />
+                  <td colSpan="6">
+                    <div >
+                      <FaSpinner  />
                     </div>
                   </td>
                 </tr>
@@ -902,18 +897,18 @@ const ViewLaptops = () => {
                 paginatedLaptops.map((laptop, idx) => (
                   <tr
                     key={laptop.id || `laptop-${startIndex + idx}`}
-                    className="hover:bg-gray-50"
+
                   >
                     {/* Laptop Info */}
-                    <td className="px-4 py-3">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 h-12 w-12">
-                          <div className="h-12 w-12 rounded-md border border-slate-200 bg-white flex items-center justify-center overflow-hidden">
+                    <td>
+                      <div >
+                        <div >
+                          <div >
                             {laptop.heroImage ? (
                               <img
                                 src={laptop.heroImage}
                                 alt={laptop.name}
-                                className="h-full w-full object-contain p-1"
+
                                 onError={(event) => {
                                   event.currentTarget.style.display = "none";
                                   event.currentTarget.nextElementSibling?.classList.remove(
@@ -923,30 +918,30 @@ const ViewLaptops = () => {
                               />
                             ) : null}
                             <FaLaptop
-                              className={`${laptop.heroImage ? "hidden" : ""} text-blue-600 text-lg`}
+
                             />
                           </div>
                         </div>
-                        <div className="ml-3">
-                          <div className="font-medium text-gray-900 truncate max-w-[180px]">
+                        <div >
+                          <div >
                             {laptop.name}
                           </div>
-                          <div className="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 text-blue-800">
+                          <div >
+                            <span >
                               {laptop.brand}
                             </span>
-                            <span className="flex items-center gap-1">
-                              <FaDesktop className="text-xs" />
+                            <span >
+                              <FaDesktop  />
                               {laptop.os}
                             </span>
                           </div>
-                          <div className="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                            <span className="flex items-center gap-1">
-                              <FaWeightHanging className="text-xs" />
+                          <div >
+                            <span >
+                              <FaWeightHanging  />
                               {laptop.weight}
                             </span>
                             {laptop.warranty_years !== "N/A" && (
-                              <span className="px-1.5 py-0.5 bg-yellow-100 text-yellow-800 rounded text-[10px]">
+                              <span >
                                 {laptop.warranty_years} yr warranty
                               </span>
                             )}
@@ -956,29 +951,29 @@ const ViewLaptops = () => {
                     </td>
 
                     {/* Specifications */}
-                    <td className="px-4 py-3">
-                      <div className="space-y-2">
-                        <div className="flex items-center text-sm">
-                          <FaMicrochip className="text-gray-400 mr-2 flex-shrink-0" />
+                    <td>
+                      <div >
+                        <div >
+                          <FaMicrochip  />
                           <span
-                            className="text-gray-900 truncate"
+
                             title={laptop.cpu}
                           >
                             {laptop.cpu}
                           </span>
                         </div>
-                        <div className="flex items-center text-sm">
-                          <FaDesktop className="text-gray-400 mr-2 flex-shrink-0" />
+                        <div >
+                          <FaDesktop  />
                           <span
-                            className="text-gray-900 truncate"
+
                             title={laptop.display}
                           >
                             {laptop.display}
                           </span>
                         </div>
-                        <div className="flex items-center text-sm">
-                          <FaPlug className="text-gray-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900">
+                        <div >
+                          <FaPlug  />
+                          <span >
                             WiFi: {laptop.wifi}, BT: {laptop.bluetooth}
                           </span>
                         </div>
@@ -986,37 +981,37 @@ const ViewLaptops = () => {
                     </td>
 
                     {/* Hardware */}
-                    <td className="px-4 py-3">
-                      <div className="space-y-2">
-                        <div className="flex items-center text-sm">
-                          <FaMemory className="text-gray-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900">{laptop.memory}</span>
+                    <td>
+                      <div >
+                        <div >
+                          <FaMemory  />
+                          <span >{laptop.memory}</span>
                         </div>
-                        <div className="flex items-center text-sm">
-                          <FaHdd className="text-gray-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900">
+                        <div >
+                          <FaHdd  />
+                          <span >
                             {laptop.storage}
                           </span>
                         </div>
-                        <div className="flex items-center text-sm">
-                          <FaBatteryFull className="text-gray-400 mr-2 flex-shrink-0" />
-                          <span className="text-gray-900">
+                        <div >
+                          <FaBatteryFull  />
+                          <span >
                             {laptop.battery}
                           </span>
                         </div>
                       </div>
                       {laptop.features.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
+                        <div >
                           {laptop.features.map((feature, idx) => (
                             <span
                               key={idx}
-                              className="inline-block bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded"
+
                             >
                               {feature}
                             </span>
                           ))}
                           {laptop.features.length > 3 && (
-                            <span className="inline-block bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded">
+                            <span >
                               +{laptop.features.length - 3} more
                             </span>
                           )}
@@ -1025,23 +1020,19 @@ const ViewLaptops = () => {
                     </td>
 
                     {/* Status */}
-                    <td className="px-4 py-3">
+                    <td>
                       <button
                         onClick={() => togglePublish(laptop)}
-                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-                          laptop.published
-                            ? "bg-green-100 text-green-800 hover:bg-green-200"
-                            : "bg-gray-100 text-gray-800 hover:bg-gray-200"
-                        }`}
+
                       >
                         {laptop.published ? (
                           <>
-                            <FaEye className="mr-1" />
+                            <FaEye  />
                             Published
                           </>
                         ) : (
                           <>
-                            <FaEyeSlash className="mr-1" />
+                            <FaEyeSlash  />
                             Draft
                           </>
                         )}
@@ -1049,23 +1040,23 @@ const ViewLaptops = () => {
                     </td>
 
                     {/* Launch Date */}
-                    <td className="px-4 py-3">
-                      <div className="flex items-center text-sm text-gray-500">
-                        <FaCalendarAlt className="mr-2 text-gray-400 flex-shrink-0" />
+                    <td>
+                      <div >
+                        <FaCalendarAlt  />
                         {formatDate(laptop.launch_date)}
                       </div>
                     </td>
 
                     {/* Actions */}
-                    <td className="px-4 py-3 text-sm font-medium">
-                      <div className="flex items-center space-x-2">
+                    <td>
+                      <div >
                         <button
                           onClick={() =>
                             navigate(`/products/laptops/${laptop.id}/edit`, {
                               state: { laptop: laptop.raw },
                             })
                           }
-                          className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
+
                           title="Edit laptop"
                         >
                           <FaEdit />
@@ -1076,14 +1067,14 @@ const ViewLaptops = () => {
                               state: { laptop: laptop.raw },
                             })
                           }
-                          className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
+
                           title="View details"
                         >
                           <FaEye />
                         </button>
                         <button
                           onClick={() => handleDelete(laptop.id, laptop.name)}
-                          className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
+
                           title="Delete laptop"
                         >
                           <FaTrash />
@@ -1094,13 +1085,13 @@ const ViewLaptops = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="6" className="px-4 py-8 text-center">
-                    <div className="flex flex-col items-center">
-                      <FaLaptop className="text-4xl text-gray-300 mb-3" />
-                      <p className="text-gray-500 font-medium">
+                  <td colSpan="6">
+                    <div >
+                      <FaLaptop  />
+                      <p >
                         {hasActiveFilters ? "No laptops found" : "No laptops yet"}
                       </p>
-                      <p className="text-gray-400 text-sm mt-1">
+                      <p >
                         {hasActiveFilters
                           ? "Try adjusting your filters"
                           : "Add your first laptop using the form"}
@@ -1110,38 +1101,38 @@ const ViewLaptops = () => {
                 </tr>
               )}
             </tbody>
-          </table>
+          </CommonTable>
         </div>
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
-            <div className="flex items-center justify-between">
-              <div className="text-sm text-gray-700">
-                Showing <span className="font-medium">{startIndex + 1}</span> to{" "}
-                <span className="font-medium">
+          <div >
+            <div >
+              <div >
+                Showing <span >{startIndex + 1}</span> to{" "}
+                <span >
                   {Math.min(
                     startIndex + itemsPerPage,
                     filteredAndSortedLaptops.length,
                   )}
                 </span>{" "}
                 of{" "}
-                <span className="font-medium">
+                <span >
                   {filteredAndSortedLaptops.length}
                 </span>{" "}
                 laptops
               </div>
-              <div className="flex items-center space-x-2">
+              <div >
                 <button
                   onClick={() =>
                     setCurrentPage((prev) => Math.max(prev - 1, 1))
                   }
                   disabled={currentPage === 1}
-                  className="px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+
                 >
                   Previous
                 </button>
-                <div className="flex items-center space-x-1">
+                <div >
                   {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                     let pageNum;
                     if (totalPages <= 5) {
@@ -1158,11 +1149,7 @@ const ViewLaptops = () => {
                       <button
                         key={pageNum}
                         onClick={() => setCurrentPage(pageNum)}
-                        className={`w-8 h-8 flex items-center justify-center rounded text-sm font-medium ${
-                          currentPage === pageNum
-                            ? "bg-blue-600 text-white"
-                            : "text-gray-700 hover:bg-gray-100"
-                        }`}
+
                       >
                         {pageNum}
                       </button>
@@ -1174,7 +1161,7 @@ const ViewLaptops = () => {
                     setCurrentPage((prev) => Math.min(prev + 1, totalPages))
                   }
                   disabled={currentPage === totalPages}
-                  className="px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+
                 >
                   Next
                 </button>
@@ -1185,8 +1172,8 @@ const ViewLaptops = () => {
       </div>
 
       {/* Help Text */}
-      <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-        <p className="text-sm text-blue-700">
+      <div >
+        <p >
           <strong>Note:</strong> Click on status buttons to toggle between
           Published and Draft states. Click on action buttons (Edit, View,
           Delete) to manage individual laptops.

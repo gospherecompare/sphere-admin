@@ -1,0 +1,97 @@
+:root {
+  --mx-primary: #2563EB;
+  --mx-primary-hover: #1D4ED8;
+  --mx-primary-pressed: #1E40AF;
+  --mx-primary-soft: #EFF6FF;
+  --mx-sidebar: #101B30;
+  --mx-sidebar-hover: #172642;
+  --mx-sidebar-background: radial-gradient(ellipse at 40% 0%, rgba(86, 75, 181, 0.22), transparent 43%), linear-gradient(180deg, #222955 0%, #14223C 48%, #0B1427 100%);
+  --mx-sidebar-text: #B9C5D7;
+  --mx-sidebar-muted: #91A3BD;
+  --mx-sidebar-divider: rgba(255, 255, 255, 0.09);
+
+  --mx-canvas: #F5F7FB;
+  --mx-surface: #FFFFFF;
+  --mx-surface-subtle: #F8FAFC;
+  --mx-surface-hover: #FAFBFE;
+  --mx-surface-input: #FBFCFE;
+
+  --mx-border: #E5EAF2;
+  --mx-border-strong: #DDE3EC;
+  --mx-border-subtle: #EEF1F6;
+
+  --mx-text: #182230;
+  --mx-text-heading: #172033;
+  --mx-text-secondary: #475467;
+  --mx-text-muted: #667085;
+  --mx-text-subtle: #98A2B3;
+  --mx-white: #FFFFFF;
+
+  --mx-success: #15803D;
+  --mx-success-bg: #ECFDF3;
+  --mx-warning: #B45309;
+  --mx-warning-bg: #FFFAEB;
+  --mx-danger: #DC2626;
+  --mx-danger-bg: #FEF2F2;
+  --mx-purple: #6941C6;
+  --mx-purple-bg: #F4F0FF;
+  --mx-info: #1D4ED8;
+  --mx-info-bg: #EFF6FF;
+  --mx-cyan: #0891B2;
+
+  --mx-font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mx-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --mx-font-size-xs: 10px;
+  --mx-font-size-sm: 11px;
+  --mx-font-size-table: 13px;
+  --mx-font-size-body: 13px;
+  --mx-font-size-section: 14px;
+  --mx-font-size-page: 25px;
+  --mx-font-size-page-mobile: 21px;
+  --mx-font-size-button: 13px;
+  --mx-font-size-label: 13px;
+  --mx-font-size-table-heading: 11px;
+
+  --mx-space-1: 4px;
+  --mx-space-2: 8px;
+  --mx-space-3: 12px;
+  --mx-space-4: 16px;
+  --mx-space-5: 20px;
+  --mx-space-6: 24px;
+  --mx-space-7: 28px;
+  --mx-space-8: 32px;
+
+  --mx-sidebar-width: 244px;
+  --mx-sidebar-width-tablet: 220px;
+  --mx-topbar-height: 66px;
+  --mx-topbar-height-mobile: 54px;
+  --mx-content-max: 1700px;
+  --mx-content-pad-x: 30px;
+  --mx-content-pad-y: 27px;
+  --mx-content-pad-tablet: 22px;
+  --mx-content-pad-mobile: 12px;
+  --mx-content-pad-small-phone: 10px;
+  --mx-control-height: 36px;
+  --mx-control-height-mobile: 35px;
+  --mx-button-height: 39px;
+  --mx-icon-button-size: 30px;
+  --mx-card-radius: 12px;
+  --mx-panel-radius: 11px;
+  --mx-control-radius: 8px;
+  --mx-small-radius: 6px;
+  --mx-badge-radius: 999px;
+  --mx-table-header-height: 40px;
+  --mx-table-row-height: 52px;
+  --mx-table-cell-padding: 12px 14px;
+  --mx-kpi-min-height: 88px;
+  --mx-kpi-min-height-mobile: 68px;
+  --mx-kpi-icon: 38px;
+  --mx-kpi-icon-mobile: 31px;
+
+  --mx-card-shadow: 0 2px 8px rgba(16, 24, 40, 0.045);
+  --mx-popover-shadow: 0 12px 32px rgba(16, 24, 40, 0.12);
+  --mx-primary-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+  --mx-focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  --mx-motion-fast: 140ms ease;
+  --mx-motion-standard: 200ms ease;
+}

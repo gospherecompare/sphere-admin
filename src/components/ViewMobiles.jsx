@@ -1,3 +1,4 @@
+import CommonTable from "./Ui/CommonTable";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import CountUp from "react-countup";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -22,10 +23,10 @@ import {
   FaTag,
   FaTimes,
   FaTrash,
-  FaUpload,
 } from "react-icons/fa";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
+import "./ViewMobiles.css";
 import { requestDeleteApproval } from "../utils/deleteApproval";
 import {
   formatLaunchStageLabel,
@@ -35,11 +36,11 @@ import {
   isUpcomingOrPreorder,
 } from "../utils/mobileStatus";
 
-const DEFAULT_TITLE = "View Mobiles";
+const DEFAULT_TITLE = "Smartphone inventory";
 const DEFAULT_SUBTITLE =
-  "Manage and view all smartphone listings on your platform.";
-const DEFAULT_TOTAL_LABEL = "Total Mobiles";
-const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
+  "Manage smartphone listings, pricing, launch details and publication status.";
+const DEFAULT_TOTAL_LABEL = "Smartphones";
+const ROWS_PER_PAGE_OPTIONS = [5, 10, 25, 50];
 
 const toScore = (value) => {
   if (value === null || value === undefined || value === "") return null;
@@ -175,6 +176,13 @@ const formatCompactNumber = (value) => {
   if (parsed >= 1_000_000) return `${(parsed / 1_000_000).toFixed(2)}M`;
   if (parsed >= 1000) return `${(parsed / 1000).toFixed(1)}K`;
   return `${parsed}`;
+};
+
+const formatNumber = (value) => {
+  const parsed = Number(value);
+  return Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(
+    Number.isFinite(parsed) ? parsed : 0,
+  );
 };
 
 const formatCurrency = (value) => {
@@ -497,39 +505,26 @@ const StatCard = ({
   iconClassName,
   label,
   value,
-  delta,
-  deltaTone = "up",
 }) => {
   const Icon = icon;
-  const deltaClassName =
-    deltaTone === "down" ? "text-rose-600" : "text-emerald-600";
-
   return (
-    <div className="bg-white px-4 py-4 sm:px-5">
-      <div className="flex items-start gap-4">
-        <div
-          className={`flex h-12 w-12 items-center justify-center border border-current/10 ${iconClassName}`}
-        >
-          <Icon className="text-lg" />
+    <article className="mobile-inventory-stat-card admin-inventory-stat-card">
+      <div className="mobile-inventory-stat-layout">
+        <div className={`mobile-inventory-stat-icon-wrap admin-inventory-stat-icon ${iconClassName || ""}`}>
+          <Icon aria-hidden="true" />
         </div>
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-500">{label}</p>
-          <div className="mt-2 text-[1.9rem] font-bold tracking-tight text-slate-950">
+        <div className="mobile-inventory-stat-copy admin-inventory-stat-copy">
+          <div className="mobile-inventory-stat-value admin-inventory-stat-value">
             {typeof value === "number" ? (
               <CountUp end={value} duration={1} />
             ) : (
               value
             )}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            <span className={`font-semibold ${deltaClassName}`}>
-              {deltaTone === "down" ? "\u2193" : "\u2191"} {delta}
-            </span>{" "}
-            vs last 7 days
-          </p>
+          <p className="mobile-inventory-stat-label admin-inventory-stat-label">{label}</p>
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 
@@ -537,40 +532,34 @@ const SelectField = ({ value, onChange, children, className = "" }) => (
   <select
     value={value}
     onChange={onChange}
-    className={`${flatFieldClassName} ${className}`}
+    className={`mobile-inventory-select ${className}`}
   >
     {children}
   </select>
 );
 
 const Toasts = ({ toasts, onDismiss }) => (
-  <div className="fixed right-4 top-4 z-50 w-full max-w-sm space-y-2">
+  <div >
     {toasts.map((toast) => (
       <div
         key={toast.id}
-        className={`flex items-start gap-3 border px-4 py-3 ${
-          toast.type === "success"
-            ? "border-emerald-200 bg-emerald-50"
-            : toast.type === "error"
-              ? "border-rose-200 bg-rose-50"
-              : "border-blue-200 bg-blue-50"
-        }`}
+
       >
         {toast.type === "success" ? (
-          <FaCheckCircle className="mt-0.5 text-emerald-600" />
+          <FaCheckCircle  />
         ) : (
-          <FaExclamationCircle className="mt-0.5 text-rose-600" />
+          <FaExclamationCircle  />
         )}
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-900">{toast.title}</p>
-          <p className="mt-0.5 text-sm text-slate-600">{toast.message}</p>
+        <div >
+          <p >{toast.title}</p>
+          <p >{toast.message}</p>
         </div>
         <button
           type="button"
           onClick={() => onDismiss(toast.id)}
-          className="text-slate-400 transition hover:text-slate-700"
+
         >
-          <FaTimes className="text-sm" />
+          <FaTimes  />
         </button>
       </div>
     ))}
@@ -578,12 +567,12 @@ const Toasts = ({ toasts, onDismiss }) => (
 );
 
 const MobileInfoRow = ({ label, value, valueClassName = "" }) => (
-  <div className="flex items-start justify-between gap-3 border-b border-slate-200 py-2 last:border-b-0">
-    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+  <div >
+    <p >
       {label}
     </p>
     <div
-      className={`text-right text-sm font-medium text-slate-700 ${valueClassName}`}
+
     >
       {value}
     </div>
@@ -591,12 +580,12 @@ const MobileInfoRow = ({ label, value, valueClassName = "" }) => (
 );
 
 const MobileInlineScore = ({ label, value, className }) => (
-  <div className="min-w-[calc(50%-0.25rem)] flex-1 border border-slate-200 bg-white px-2 py-2">
-    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+  <div >
+    <p >
       {label}
     </p>
     <span
-      className={`mt-2 inline-flex min-w-[2.5rem] items-center justify-center border px-2 py-1 text-sm font-semibold ${className}`}
+
     >
       {value}
     </span>
@@ -643,7 +632,7 @@ const ViewMobiles = ({
   const [sortBy, setSortBy] = useState("launch-latest");
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [bulkLaunchStatus, setBulkLaunchStatus] = useState("upcoming");
@@ -1418,19 +1407,6 @@ const ViewMobiles = ({
   const upcomingMobiles = enhancedMobiles.filter(
     (mobile) => getStatusValue(mobile) === "upcoming",
   ).length;
-  const specScoreReadyCount = enhancedMobiles.filter(
-    (mobile) => mobile.hasSpecScore,
-  ).length;
-  const averageHookScore = (() => {
-    const scores = enhancedMobiles
-      .map((mobile) => clampScore(mobile.hook_score))
-      .filter((value) => value !== null);
-    if (scores.length === 0) return "N/A";
-    return (
-      scores.reduce((sum, value) => sum + value, 0) / scores.length
-    ).toFixed(1);
-  })();
-
   const allVisibleSelected =
     paginatedMobiles.length > 0 &&
     paginatedMobiles.every((mobile) => selectedRowKeySet.has(mobile.rowKey));
@@ -2080,26 +2056,29 @@ const ViewMobiles = ({
   }, [currentPage, totalPages]);
 
   return (
-    <div className="space-y-5">
+    <div className="mobile-inventory-page admin-inventory-page">
       <Toasts toasts={toasts} onDismiss={removeToast} />
+
+      <nav className="mobile-inventory-breadcrumbs admin-inventory-breadcrumb" aria-label="Breadcrumb">
+        <span>Admin</span><i>/</i><span>Products</span><i>/</i><span>Smartphones</span><i>/</i><strong>Inventory</strong>
+      </nav>
 
       <input
         ref={fileInputRef}
         type="file"
         accept=".json,.csv,.xlsx,.xls"
-        className="hidden"
+        className="mobile-inventory-file-input"
         onChange={(event) => handleImport(event.target.files?.[0])}
       />
 
-      <section className="space-y-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div>
-            <h1 className="text-[2.35rem] font-bold tracking-tight text-slate-950">
-              {title}{" "}
-              <span className="ml-1 align-middle text-[1.4rem]">{`\u{1F4F1}`}</span>
+      <section className="mobile-inventory-overview">
+        <div className="mobile-inventory-heading admin-inventory-heading">
+          <div className="mobile-inventory-heading-copy admin-inventory-heading-copy">
+            <h1>
+              {title}
             </h1>
-            <p className="mt-2 text-base text-slate-500">{subtitle}</p>
-            <p className="mt-2 text-sm font-semibold text-amber-700">
+            <p className="mobile-inventory-subtitle">{subtitle}</p>
+            <p className="mobile-inventory-ai-status">
               AI summaries: {aiSummaryUsage.generated} complete
               {aiSummaryUsage.processing > 0
                 ? `, ${aiSummaryUsage.processing} processing`
@@ -2113,113 +2092,130 @@ const ViewMobiles = ({
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <button
-              type="button"
-              onClick={queueMissingAiSummaries}
-              className={`${secondaryButtonClassName} w-full sm:w-auto`}
-              title="Queue missing AI summaries"
-            >
-              <FaRobot className="text-sm" />
-              Queue AI summaries
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className={`${secondaryButtonClassName} w-full sm:w-auto`}
-            >
-              <FaUpload className="text-sm text-slate-500" />
-              Import Excel
-            </button>
-            <button
-              type="button"
-              onClick={handleExport}
-              className={`${secondaryButtonClassName} w-full sm:w-auto`}
-            >
-              <FaDownload className="text-sm text-slate-500" />
-              Export
-            </button>
+          <div className="mobile-inventory-actions">
             <button
               type="button"
               onClick={() => navigate("/products/smartphones/create")}
-              className={`${primaryButtonClassName} w-full sm:w-auto`}
+              className="mobile-inventory-action-button mobile-inventory-add-button"
             >
-              <FaPlus className="text-sm" />
-              Add New Mobile
+              <FaPlus  />
+              Add smartphone
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-px border border-slate-200 bg-slate-200 sm:grid-cols-2 2xl:grid-cols-6">
+        <div className="mobile-inventory-stats admin-inventory-stat-grid">
           <StatCard
             icon={FaMobile}
-            iconClassName="bg-blue-50 text-blue-600"
+            iconClassName="is-blue"
             label={totalLabel}
             value={totalMobiles}
-            delta="8.4%"
           />
           <StatCard
             icon={FaCheckCircle}
-            iconClassName="bg-emerald-50 text-emerald-600"
+            iconClassName="is-green"
             label="Published"
             value={publishedMobiles}
-            delta="12.6%"
           />
           <StatCard
             icon={FaEyeSlash}
-            iconClassName="bg-orange-50 text-orange-500"
+            iconClassName="is-orange"
             label="Drafts"
             value={draftMobiles}
-            delta="4.3%"
-            deltaTone="down"
           />
           <StatCard
             icon={FaCalendarAlt}
-            iconClassName="bg-violet-50 text-violet-600"
+            iconClassName="is-purple"
             label="Upcoming"
             value={upcomingMobiles}
-            delta="9.7%"
-          />
-          <StatCard
-            icon={FaFilter}
-            iconClassName="bg-blue-50 text-blue-600"
-            label="Spec Score Ready"
-            value={specScoreReadyCount}
-            delta="15.2%"
-          />
-          <StatCard
-            icon={FaCheckCircle}
-            iconClassName="bg-emerald-50 text-emerald-600"
-            label="Avg. Hook Score"
-            value={averageHookScore}
-            delta="6.1%"
           />
         </div>
       </section>
 
+      <nav className="mobile-inventory-category-nav admin-inventory-category-nav" aria-label="Product category">
+        {[
+          ["All Products", "/products"],
+          ["Smartphones", "/products/smartphones/inventory"],
+          ["Laptops", "/products/laptops/inventory"],
+          ["TVs & Appliances", "/products/tvs/inventory"],
+          ["Home Appliances", "/products/homeappliances/inventory"],
+        ].map(([label, path]) => (
+          <button
+            className={label === "Smartphones" ? "is-active" : ""}
+            key={label}
+            type="button"
+            onClick={() => navigate(path)}
+            aria-current={label === "Smartphones" ? "page" : undefined}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <nav className="mobile-inventory-tools-nav admin-inventory-tools-nav" aria-label="Smartphone tools">
+        <button className="is-active" type="button" aria-current="page" onClick={() => navigate("/products/smartphones/inventory")}>Inventory</button>
+        <button type="button" onClick={() => navigate("/products/smartphones/create")}>Create Product</button>
+        <button type="button" onClick={() => navigate("/products/smartphones/upcoming")}>Upcoming</button>
+        <button type="button" onClick={() => fileInputRef.current?.click()}>Import / Export</button>
+        <button type="button" onClick={queueMissingAiSummaries}>Queue AI summaries</button>
+        <button type="button" onClick={() => navigate("/merchant-product-sync")}>Merchant Sync</button>
+        <button type="button" onClick={() => navigate("/smartphonesrating")}>Ratings</button>
+        <button
+          type="button"
+          onClick={() => setSelectedRowKeys(paginatedMobiles.map((mobile) => mobile.rowKey))}
+        >
+          Bulk Update
+        </button>
+        <button type="button" onClick={() => navigate("/reports/productpublishstatus")}>Publish Status</button>
+      </nav>
+
       {error ? (
-        <div className="border border-rose-200 bg-rose-50 px-2 py-3 text-sm text-rose-700 sm:px-3">
+        <div className="mobile-inventory-error">
           {error}
         </div>
       ) : null}
 
-      <section className="overflow-hidden border border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-2 py-3 sm:px-3 lg:px-4">
-          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(0,1.45fr)_repeat(5,minmax(0,0.78fr))_auto_auto]">
-            <div className="relative">
-              <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
+      <nav className="mobile-inventory-status-nav admin-inventory-status-nav" aria-label="Inventory status">
+        {[
+          ["All", "all", totalMobiles],
+          ["Published", "published", publishedMobiles],
+          ["Drafts", "draft", draftMobiles],
+          ["Upcoming", "upcoming", upcomingMobiles],
+        ].map(([label, value, count]) => (
+          <button
+            className={statusFilter === value ? "is-active" : ""}
+            key={value}
+            type="button"
+            onClick={() => {
+              setStatusFilter(value);
+              setCurrentPage(1);
+            }}
+            aria-pressed={statusFilter === value}
+          >
+            {label} <span>({formatNumber(count)})</span>
+          </button>
+        ))}
+      </nav>
+
+      <section className="mobile-inventory-controls">
+        <div className="mobile-inventory-control-panel">
+          <div className="mobile-inventory-filter-row">
+            <div className="mobile-inventory-search admin-inventory-search">
+              <FaSearch  />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search by name, brand, model..."
-                className={`${flatFieldClassName} pl-10`}
+                placeholder="Search by name, model or SKU..."
+                className="mobile-inventory-search-input"
+
               />
             </div>
 
             <SelectField
               value={brandFilter}
               onChange={(event) => setBrandFilter(event.target.value)}
+              className="mobile-inventory-filter-brand"
             >
               <option value="all">All Brands</option>
               {brandOptions.map((brand) => (
@@ -2232,6 +2228,7 @@ const ViewMobiles = ({
             <SelectField
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
+              className="mobile-inventory-filter-status"
             >
               <option value="all">All Status</option>
               <option value="published">Published</option>
@@ -2242,6 +2239,7 @@ const ViewMobiles = ({
             <SelectField
               value={launchYearFilter}
               onChange={(event) => setLaunchYearFilter(event.target.value)}
+              className="mobile-inventory-filter-launch"
             >
               <option value="all">All Launch Year</option>
               {launchYearOptions.map((year) => (
@@ -2254,6 +2252,7 @@ const ViewMobiles = ({
             <SelectField
               value={fiveGFilter}
               onChange={(event) => setFiveGFilter(event.target.value)}
+              className="mobile-inventory-filter-advanced"
             >
               <option value="all">All 5G Status</option>
               <option value="5g">5G</option>
@@ -2263,6 +2262,7 @@ const ViewMobiles = ({
             <SelectField
               value={osFilter}
               onChange={(event) => setOsFilter(event.target.value)}
+              className="mobile-inventory-filter-advanced"
             >
               <option value="all">All OS</option>
               {osOptions.map((osValue) => (
@@ -2275,31 +2275,35 @@ const ViewMobiles = ({
             <button
               type="button"
               onClick={() => setShowAdvancedFilters((previous) => !previous)}
-              className={`${secondaryButtonClassName} ${
-                showAdvancedFilters
-                  ? "border-[#345CFF] bg-[#F4F7FF] text-[#345CFF]"
-                  : ""
-              }`}
+              className="mobile-inventory-filter-toggle"
             >
-              <FaFilter className="text-sm" />
+              <FaFilter  />
               Filters
             </button>
 
             <button
               type="button"
               onClick={clearFilters}
-              className={`${secondaryButtonClassName} text-[#345CFF]`}
+              className="mobile-inventory-reset-button"
             >
-              <FaRedo className="text-sm" />
+              <FaRedo  />
               Reset
+            </button>
+            <button
+              type="button"
+              onClick={handleExport}
+              className="mobile-inventory-export-button"
+            >
+              <FaDownload aria-hidden="true" /> Export
             </button>
           </div>
 
           {showAdvancedFilters ? (
-            <div className="mt-3 grid gap-2 border-t border-slate-200 pt-3 md:grid-cols-2 xl:grid-cols-6">
+            <div className="mobile-inventory-advanced-filters">
               <SelectField
                 value={storageFilter}
                 onChange={(event) => setStorageFilter(event.target.value)}
+                className="mobile-inventory-filter-advanced"
               >
                 <option value="all">All Storage</option>
                 {storageOptions.map((storage) => (
@@ -2312,6 +2316,7 @@ const ViewMobiles = ({
               <SelectField
                 value={storageTechFilter}
                 onChange={(event) => setStorageTechFilter(event.target.value)}
+                className="mobile-inventory-filter-advanced"
               >
                 <option value="all">All Storage Tech</option>
                 {storageTechOptions.map((tech) => (
@@ -2324,6 +2329,7 @@ const ViewMobiles = ({
               <SelectField
                 value={ramFilter}
                 onChange={(event) => setRamFilter(event.target.value)}
+                className="mobile-inventory-filter-advanced"
               >
                 <option value="all">All RAM</option>
                 {ramOptions.map((ram) => (
@@ -2336,6 +2342,7 @@ const ViewMobiles = ({
               <SelectField
                 value={variantFilter}
                 onChange={(event) => setVariantFilter(event.target.value)}
+                className="mobile-inventory-filter-advanced"
               >
                 <option value="all">All Variants</option>
                 <option value="with">With Variants</option>
@@ -2345,6 +2352,7 @@ const ViewMobiles = ({
               <SelectField
                 value={variantStoreFilter}
                 onChange={(event) => setVariantStoreFilter(event.target.value)}
+                className="mobile-inventory-filter-advanced"
               >
                 <option value="all">All Store Data</option>
                 <option value="complete">Complete Store Data</option>
@@ -2354,6 +2362,7 @@ const ViewMobiles = ({
               <SelectField
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value)}
+                className="mobile-inventory-filter-advanced"
               >
                 <option value="launch-latest">Newest First</option>
                 <option value="launch-oldest">Oldest First</option>
@@ -2367,22 +2376,22 @@ const ViewMobiles = ({
           ) : null}
 
           {selectedRowKeys.length ? (
-            <div className="mt-3 flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div >
               <div>
-                <p className="text-sm font-semibold text-slate-800">
+                <p >
                   {selectedProductIds.length} selected
                 </p>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p >
                   {selectedPublishedCount} published, {selectedDraftCount}{" "}
                   unpublished
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div >
                 <select
                   value={bulkLaunchStatus}
                   onChange={(event) => setBulkLaunchStatus(event.target.value)}
                   disabled={bulkUpdating || !selectedProductIds.length}
-                  className="h-9 border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 disabled:opacity-60"
+
                   aria-label="Bulk launch status"
                 >
                   <option value="rumored">Rumored</option>
@@ -2394,21 +2403,21 @@ const ViewMobiles = ({
                   type="button"
                   onClick={bulkUpdateLaunchStatus}
                   disabled={bulkUpdating || !selectedProductIds.length}
-                  className="inline-flex h-9 items-center justify-center gap-2 border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 disabled:opacity-60"
+
                 >
-                  <FaTag className="text-xs" />
+                  <FaTag  />
                   Set Launch Status
                 </button>
                 <button
                   type="button"
                   onClick={() => bulkUpdatePublishStatus(true)}
                   disabled={bulkUpdating || !selectedProductIds.length}
-                  className="inline-flex h-9 items-center justify-center gap-2 border border-emerald-200 bg-white px-3 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-60"
+
                 >
                   {bulkUpdating ? (
-                    <FaSpinner className="animate-spin text-xs" />
+                    <FaSpinner  />
                   ) : (
-                    <FaCheckCircle className="text-xs" />
+                    <FaCheckCircle  />
                   )}
                   Publish
                 </button>
@@ -2416,9 +2425,9 @@ const ViewMobiles = ({
                   type="button"
                   onClick={() => bulkUpdatePublishStatus(false)}
                   disabled={bulkUpdating || !selectedProductIds.length}
-                  className="inline-flex h-9 items-center justify-center gap-2 border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-white disabled:opacity-60"
+
                 >
-                  <FaEyeSlash className="text-xs" />
+                  <FaEyeSlash  />
                   Unpublish
                 </button>
                 <button
@@ -2429,23 +2438,23 @@ const ViewMobiles = ({
                     !selectedProductIds.length ||
                     selectedPublishedCount > 0
                   }
-                  className="inline-flex h-9 items-center justify-center gap-2 border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60"
+
                   title={
                     selectedPublishedCount > 0
                       ? "Unpublish selected mobiles before deleting"
                       : "Delete selected mobiles"
                   }
                 >
-                  <FaTrash className="text-xs" />
+                  <FaTrash  />
                   Delete
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedRowKeys([])}
                   disabled={bulkUpdating}
-                  className="inline-flex h-9 items-center justify-center gap-2 border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-500 transition hover:bg-white disabled:opacity-60"
+
                 >
-                  <FaTimes className="text-xs" />
+                  <FaTimes  />
                   Clear
                 </button>
               </div>
@@ -2453,55 +2462,51 @@ const ViewMobiles = ({
           ) : null}
         </div>
 
-        <div className="hidden overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:h-0 lg:block">
-          <table className="min-w-[1320px] w-full text-sm text-slate-700">
+        <div className="mobile-inventory-table-scroll admin-inventory-table-scroll">
+          <CommonTable className="hooks-table-compact">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-                <th className="px-3 py-3 xl:px-4">
+              <tr>
+                <th>
                   <input
                     type="checkbox"
                     checked={allVisibleSelected}
                     onChange={toggleSelectAllVisible}
                     disabled={bulkUpdating || paginatedMobiles.length === 0}
                     aria-label="Select visible mobiles"
-                    className="h-4 w-4 rounded-none border-slate-300 text-[#5A49FF] focus:ring-[#5A49FF]"
+
                   />
                 </th>
-                <th className="min-w-[320px] px-3 py-3 xl:px-4">Mobile</th>
-                <th className="px-3 py-3">Brand</th>
-                <th className="px-3 py-3">Launch Date</th>
-                <th className="px-3 py-3">Best Price</th>
-                <th className="px-3 py-3">Hook Score</th>
-                <th className="px-3 py-3">Spec Score</th>
-                <th className="px-3 py-3">Performance Score</th>
-                <th className="px-3 py-3">Search Volume</th>
-                <th className="px-3 py-3">Status</th>
-                <th className="px-3 py-3">AI Summary</th>
-                <th className="px-3 py-3">Trending Rank</th>
-                <th className="px-3 py-3 text-right xl:px-4">Actions</th>
+                <th>Product</th>
+                <th>Brand</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Launch</th>
+                <th>Publish Status</th>
+                <th>Updated</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="13" className="px-4 py-16 text-center">
-                    <div className="flex flex-col items-center gap-3 text-slate-500">
-                      <FaSpinner className="animate-spin text-2xl text-[#5A49FF]" />
+                  <td colSpan="9">
+                    <div >
+                      <FaSpinner  />
                       Loading mobile inventory...
                     </div>
                   </td>
                 </tr>
               ) : paginatedMobiles.length === 0 ? (
                 <tr>
-                  <td colSpan="13" className="px-4 py-16 text-center">
-                    <div className="flex flex-col items-center gap-3 text-slate-500">
-                      <FaMobile className="text-4xl text-slate-300" />
-                      <p className="text-base font-semibold text-slate-700">
+                  <td colSpan="9">
+                    <div >
+                      <FaMobile  />
+                      <p >
                         {searchTerm
                           ? "No mobiles found"
                           : "No mobiles available"}
                       </p>
-                      <p className="text-sm text-slate-500">
+                      <p >
                         {searchTerm
                           ? "Try adjusting your search or filters."
                           : "Import inventory or add a new mobile to get started."}
@@ -2510,33 +2515,34 @@ const ViewMobiles = ({
                   </td>
                 </tr>
               ) : (
-                paginatedMobiles.map((mobile, index) => {
+                paginatedMobiles.map((mobile) => {
                   const resolvedId = resolveProductId(mobile);
                   const selected = selectedRowKeys.includes(mobile.rowKey);
 
                   return (
                     <tr
                       key={mobile.rowKey}
-                      className="border-b border-slate-200 transition hover:bg-slate-50"
+
                     >
-                      <td className="px-3 py-3 xl:px-4">
+                      <td>
                         <input
                           type="checkbox"
                           checked={selected}
                           onChange={() => toggleSelectedRow(mobile.rowKey)}
                           disabled={bulkUpdating}
                           aria-label={`Select ${mobile.name}`}
-                          className="h-4 w-4 rounded-none border-slate-300 text-[#5A49FF] focus:ring-[#5A49FF]"
+
                         />
                       </td>
 
-                      <td className="px-3 py-3 xl:px-4">
-                        <div className="flex items-center gap-3">
+                      <td>
+                        <div className="hooks-table-product">
                           {mobile.images?.[0] ? (
                             <img
                               src={mobile.images[0]}
                               alt={mobile.name}
-                              className="h-12 w-12 border border-slate-200 bg-white object-contain p-1"
+                              className="hooks-table-product-thumbnail"
+
                               onError={(event) => {
                                 event.currentTarget.onerror = null;
                                 event.currentTarget.src =
@@ -2544,15 +2550,15 @@ const ViewMobiles = ({
                               }}
                             />
                           ) : (
-                            <div className="flex h-12 w-12 items-center justify-center border border-slate-200 bg-slate-50 text-slate-500">
-                              <FaMobile className="text-sm" />
+                            <div className="hooks-table-product-thumbnail hooks-table-product-thumbnail-placeholder">
+                              <FaMobile  />
                             </div>
                           )}
-                          <div className="min-w-0 max-w-[280px] xl:max-w-[360px]">
-                            <p className="line-clamp-2 w-full break-words font-semibold text-slate-950">
+                          <div className="hooks-table-product-copy">
+                            <p className="hooks-table-product-name">
                               {mobile.name}
                             </p>
-                            <p className="mt-1 line-clamp-2 text-xs text-slate-500">
+                            <p className="hooks-table-product-meta">
                               {normalizeText(mobile.ram) || "N/A"}{" "}
                               {normalizeText(mobile.storage)
                                 ? `, ${mobile.storage}`
@@ -2562,165 +2568,92 @@ const ViewMobiles = ({
                         </div>
                       </td>
 
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-2 font-medium text-slate-900">
+                      <td>
+                        <div className="hooks-table-brand-wrap">
                           {resolveBrandLogoUrl(mobile) ? (
                             <img
                               src={resolveBrandLogoUrl(mobile)}
                               alt={`${mobile.brand || mobile.name} logo`}
-                              className="h-6 w-6 shrink-0 rounded-sm border border-slate-200 bg-white object-contain p-0.5"
+                              className="hooks-table-brand-logo"
+
                               onError={(event) => {
                                 event.currentTarget.onerror = null;
                                 event.currentTarget.style.display = "none";
                               }}
                             />
                           ) : null}
-                          <span className="min-w-0 truncate">
+                          <span className="hooks-table-brand">
                             {mobile.brand}
                           </span>
                         </div>
                       </td>
 
-                      <td className="px-3 py-3 text-slate-700">
-                        <div>
-                          <div>{formatDate(mobile.launch_date)}</div>
-                          <div className="mt-1 text-xs text-slate-500">
-                            {formatLaunchStageLabel(mobile.launchStage) ||
-                              "Released"}
-                          </div>
-                          <div className="text-xs text-slate-400">
-                            {formatSaleStageLabel(mobile.saleStage) ||
-                              "Sale Date TBA"}
-                          </div>
+                      <td>
+                        <span className="hooks-table-badge hooks-table-badge-blue">Mobile</span>
+                      </td>
+
+                      <td>
+                        <strong className="hooks-table-price">{formatBestPrice(mobile)}</strong>
+                        <div className="hooks-table-note">{formatAvailableDate(mobile)}</div>
+                      </td>
+
+                      <td>
+                        <span className={`hooks-table-badge ${getStatusValue(mobile) === "upcoming" ? "hooks-table-badge-purple" : "hooks-table-badge-green"}`}>
+                          {getStatusValue(mobile) === "upcoming" ? "Upcoming" : "Launched"}
+                        </span>
+                        <div className="hooks-table-note">
+                          {formatLaunchStageLabel(mobile.launchStage) || formatDate(mobile.launch_date)}
                         </div>
                       </td>
 
-                      <td className="px-3 py-3 font-medium text-slate-700">
-                        <div>{formatBestPrice(mobile)}</div>
-                        <div className="mt-1 text-xs text-slate-500">
-                          {formatAvailableDate(mobile)}
-                        </div>
-                      </td>
-
-                      <td className="px-3 py-3">
-                        <span className="inline-flex min-w-[2.5rem] items-center justify-center border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">
-                          {formatScoreChip(mobile.hook_score)}
-                        </span>
-                      </td>
-
-                      <td className="px-3 py-3">
-                        <span className="inline-flex min-w-[2.5rem] items-center justify-center border border-indigo-200 bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
-                          {formatScoreChip(mobile.specScore)}
-                        </span>
-                      </td>
-
-                      <td className="px-3 py-3">
-                        <span className="inline-flex min-w-[2.5rem] items-center justify-center border border-violet-200 bg-violet-50 px-3 py-1 text-sm font-semibold text-violet-700">
-                          {formatScoreChip(mobile.performanceScore)}
-                        </span>
-                      </td>
-
-                      <td className="px-3 py-3 font-medium text-slate-700">
-                        {resolveSearchVolume(mobile, startIndex + index)}
-                      </td>
-
-                      <td className="px-3 py-3">
-                        <div className="flex flex-col items-start gap-1">
+                      <td>
+                        <div className="hooks-table-status-stack">
                           <button
                             type="button"
+                            className={`hooks-table-status hooks-table-status-${getStatusValue(mobile)}`}
                             onClick={() => {
                               if (getStatusValue(mobile) === "upcoming") return;
                               togglePublish(mobile);
                             }}
-                            className={`inline-flex px-2 py-1 text-xs font-semibold ${getStatusClasses(mobile)}`}
+
                           >
                             {getStatusLabel(mobile)}
                           </button>
-                          <span className="text-xs text-slate-500">
+                          <span className="hooks-table-note">
                             {formatStoreStageLabel(mobile.storeStage) ||
                               "No Store Listing"}
                           </span>
                         </div>
                       </td>
 
-                      <td className="px-3 py-3">
-                        <span
-                          className={`inline-flex px-2 py-1 text-xs font-semibold ${
-                            mobile.aiSummaryStatus === "generated"
-                              ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : mobile.aiSummaryStatus === "failed"
-                                ? "border border-rose-200 bg-rose-50 text-rose-700"
-                                : mobile.aiSummaryStatus === "disabled"
-                                  ? "border border-slate-200 bg-slate-50 text-slate-500"
-                                  : "border border-amber-200 bg-amber-50 text-amber-700"
-                          }`}
-                        >
-                          {mobile.aiSummaryStatus === "generated"
-                            ? "Complete"
-                            : mobile.aiSummaryStatus === "generating"
-                              ? "Generating"
-                              : mobile.aiSummaryStatus === "pending"
-                                ? "Queued"
-                                : mobile.aiSummaryStatus === "failed"
-                                  ? "Failed"
-                                  : mobile.aiSummaryStatus ===
-                                      "waiting_for_data"
-                                    ? "Waiting for data"
-                                    : mobile.aiSummaryStatus === "disabled"
-                                      ? "Disabled"
-                                      : "Not created"}
-                        </span>
-                        {mobile.aiSummaryStatus === "failed" &&
-                        mobile.aiSummaryError ? (
-                          <p className="mt-1 max-w-xs text-xs leading-4 text-rose-600">
-                            {mobile.aiSummaryError}
-                          </p>
-                        ) : null}
+                      <td>
+                        {mobile.raw?.updated_at || mobile.raw?.updatedAt
+                          ? formatDate(mobile.raw.updated_at || mobile.raw.updatedAt)
+                          : "-"}
                       </td>
 
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-2 font-medium text-slate-700">
-                          <span>
-                            {resolveTrendingRank(mobile, startIndex + index)}
-                          </span>
-                          <span
-                            className={
-                              resolveTrendDirection(mobile) === "down"
-                                ? "text-rose-500"
-                                : "text-emerald-500"
-                            }
-                          >
-                            {resolveTrendDirection(mobile) === "down" ? (
-                              <span className="inline-block rotate-180">{`\u2191`}</span>
-                            ) : (
-                              `\u2191`
-                            )}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="px-3 py-3 text-right xl:px-4">
-                        <div className="flex items-center justify-end gap-2">
+                      <td>
+                        <div className="hooks-table-actions">
                           <button
                             type="button"
                             onClick={() => generateAiSummary(mobile)}
                             disabled={aiGeneratingIds.has(String(resolvedId))}
-                            className={`${rowActionButtonClassName} disabled:cursor-wait disabled:opacity-50`}
+
                             title="Generate AI summary"
                           >
                             {aiGeneratingIds.has(String(resolvedId)) ? (
-                              <FaSpinner className="animate-spin text-sm" />
+                              <FaSpinner  />
                             ) : (
-                              <FaRobot className="text-sm" />
+                              <FaRobot  />
                             )}
                           </button>
                           <button
                             type="button"
                             onClick={() => openPreview(mobile)}
-                            className={rowActionButtonClassName}
+
                             title="Preview"
                           >
-                            <FaEye className="text-sm" />
+                            <FaEye  />
                           </button>
                           <button
                             type="button"
@@ -2737,10 +2670,10 @@ const ViewMobiles = ({
                                 state: { smartphone: mobile.raw },
                               });
                             }}
-                            className={rowActionButtonClassName}
+
                             title="Edit"
                           >
-                            <FaEdit className="text-sm" />
+                            <FaEdit  />
                           </button>
                           <button
                             type="button"
@@ -2748,15 +2681,16 @@ const ViewMobiles = ({
                             disabled={Boolean(
                               mobile.published || mobile.is_published,
                             )}
-                            className={`${rowActionButtonClassName} hover:border-rose-200 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:text-slate-500`}
+
                             title={
                               mobile.published || mobile.is_published
                                 ? "Unpublish before deleting"
                                 : "Delete"
                             }
                             aria-label={`Delete ${mobile.name}`}
+                            className="hooks-table-action-danger"
                           >
-                            <FaTrash className="text-sm" />
+                            <FaTrash  />
                           </button>
                         </div>
                       </td>
@@ -2765,25 +2699,25 @@ const ViewMobiles = ({
                 })
               )}
             </tbody>
-          </table>
+          </CommonTable>
         </div>
 
-        <div className="lg:hidden">
+        <div className="mobile-inventory-card-list">
           {loading ? (
-            <div className="px-2 py-12 text-center sm:px-3">
-              <div className="flex flex-col items-center gap-3 text-slate-500">
-                <FaSpinner className="animate-spin text-2xl text-[#5A49FF]" />
+            <div >
+              <div >
+                <FaSpinner  />
                 Loading mobile inventory...
               </div>
             </div>
           ) : paginatedMobiles.length === 0 ? (
-            <div className="px-2 py-12 text-center sm:px-3">
-              <div className="flex flex-col items-center gap-3 text-slate-500">
-                <FaMobile className="text-4xl text-slate-300" />
-                <p className="text-base font-semibold text-slate-700">
+            <div >
+              <div >
+                <FaMobile  />
+                <p >
                   {searchTerm ? "No mobiles found" : "No mobiles available"}
                 </p>
-                <p className="text-sm text-slate-500">
+                <p >
                   {searchTerm
                     ? "Try adjusting your search or filters."
                     : "Import inventory or add a new mobile to get started."}
@@ -2810,25 +2744,25 @@ const ViewMobiles = ({
               return (
                 <article
                   key={mobile.rowKey}
-                  className="border-b border-slate-200 last:border-b-0"
+
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="w-full px-2 py-3 sm:px-3">
-                      <div className="flex items-start gap-3">
+                  <div >
+                    <div >
+                      <div >
                         <input
                           type="checkbox"
                           checked={selected}
                           onChange={() => toggleSelectedRow(mobile.rowKey)}
                           disabled={bulkUpdating}
                           aria-label={`Select ${mobile.name}`}
-                          className="mt-1 h-4 w-4 rounded-none border-slate-300 text-[#5A49FF] focus:ring-[#5A49FF]"
+
                         />
 
                         {mobile.images?.[0] ? (
                           <img
                             src={mobile.images[0]}
                             alt={mobile.name}
-                            className="h-14 w-14 border border-slate-200 bg-white object-contain p-1"
+
                             onError={(event) => {
                               event.currentTarget.onerror = null;
                               event.currentTarget.src =
@@ -2836,30 +2770,30 @@ const ViewMobiles = ({
                             }}
                           />
                         ) : (
-                          <div className="flex h-14 w-14 items-center justify-center border border-slate-200 bg-slate-50 text-slate-500">
-                            <FaMobile className="text-base" />
+                          <div >
+                            <FaMobile  />
                           </div>
                         )}
 
-                        <div className="min-w-0 flex-1">
-                          <div className="border-b border-slate-200 pb-3">
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="min-w-0">
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                        <div >
+                          <div >
+                            <div >
+                              <div >
+                                <p >
                                   Row {startIndex + index + 1}
                                 </p>
-                                <p className="mt-1 break-words text-sm font-semibold leading-5 text-slate-950">
+                                <p >
                                   {mobile.name}
                                 </p>
-                                <p className="mt-1 break-words text-xs text-slate-500">
+                                <p >
                                   {specSummary}
                                 </p>
-                                <div className="mt-2 flex items-center gap-2">
+                                <div >
                                   {resolveBrandLogoUrl(mobile) ? (
                                     <img
                                       src={resolveBrandLogoUrl(mobile)}
                                       alt={`${mobile.brand || mobile.name} logo`}
-                                      className="h-6 w-6 rounded-sm border border-slate-200 bg-white object-contain p-0.5"
+
                                       onError={(event) => {
                                         event.currentTarget.onerror = null;
                                         event.currentTarget.style.display =
@@ -2867,7 +2801,7 @@ const ViewMobiles = ({
                                       }}
                                     />
                                   ) : null}
-                                  <span className="text-xs font-medium text-slate-600">
+                                  <span >
                                     {mobile.brand || "Unknown"}
                                   </span>
                                 </div>
@@ -2880,14 +2814,14 @@ const ViewMobiles = ({
                                     return;
                                   togglePublish(mobile);
                                 }}
-                                className={`inline-flex shrink-0 px-2 py-1 text-xs font-semibold ${getStatusClasses(mobile)}`}
+
                               >
                                 {getStatusLabel(mobile)}
                               </button>
                             </div>
                           </div>
 
-                          <div className="pt-1">
+                          <div >
                             <MobileInfoRow
                               label="Launch Date"
                               value={formatDate(mobile.launch_date)}
@@ -2932,9 +2866,9 @@ const ViewMobiles = ({
                               label="Trending"
                               value={
                                 <span
-                                  className={`inline-flex items-center gap-1 ${trendDirection === "down" ? "text-rose-600" : "text-emerald-600"}`}
+
                                 >
-                                  <span className="text-slate-700">
+                                  <span >
                                     {trendValue}
                                   </span>
                                   <span>
@@ -2947,46 +2881,46 @@ const ViewMobiles = ({
                             />
                           </div>
 
-                          <div className="flex flex-wrap gap-2 border-t border-slate-200 py-3">
+                          <div >
                             <MobileInlineScore
                               label="Hook Score"
                               value={formatScoreChip(mobile.hook_score)}
-                              className="border-emerald-200 bg-emerald-50 text-emerald-700"
+
                             />
                             <MobileInlineScore
                               label="Spec Score"
                               value={formatScoreChip(mobile.specScore)}
-                              className="border-indigo-200 bg-indigo-50 text-indigo-700"
+
                             />
                             <MobileInlineScore
                               label="Performance"
                               value={formatScoreChip(mobile.performanceScore)}
-                              className="border-violet-200 bg-violet-50 text-violet-700"
+
                             />
                           </div>
 
-                          <div className="grid grid-cols-4 gap-px border border-slate-200 bg-slate-200">
+                          <div >
                             <button
                               type="button"
                               onClick={() => generateAiSummary(mobile)}
                               disabled={aiGeneratingIds.has(String(resolvedId))}
-                              className={`${mobileActionButtonClassName} disabled:cursor-wait disabled:opacity-50`}
+
                               title="Generate AI summary"
                             >
                               {aiGeneratingIds.has(String(resolvedId)) ? (
-                                <FaSpinner className="animate-spin text-sm" />
+                                <FaSpinner  />
                               ) : (
-                                <FaRobot className="text-sm" />
+                                <FaRobot  />
                               )}
                               AI Summary
                             </button>
                             <button
                               type="button"
                               onClick={() => openPreview(mobile)}
-                              className={mobileActionButtonClassName}
+
                               title="Preview"
                             >
-                              <FaEye className="text-sm" />
+                              <FaEye  />
                               Preview
                             </button>
                             <button
@@ -3004,10 +2938,10 @@ const ViewMobiles = ({
                                   state: { smartphone: mobile.raw },
                                 });
                               }}
-                              className={mobileActionButtonClassName}
+
                               title="Edit"
                             >
-                              <FaEdit className="text-sm" />
+                              <FaEdit  />
                               Edit
                             </button>
                             <button
@@ -3016,7 +2950,7 @@ const ViewMobiles = ({
                               disabled={Boolean(
                                 mobile.published || mobile.is_published,
                               )}
-                              className={`${mobileActionButtonClassName} text-rose-600 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent`}
+
                               title={
                                 mobile.published || mobile.is_published
                                   ? "Unpublish before deleting"
@@ -3024,7 +2958,7 @@ const ViewMobiles = ({
                               }
                               aria-label={`Delete ${mobile.name}`}
                             >
-                              <FaTrash className="text-sm" />
+                              <FaTrash  />
                               Delete
                             </button>
                           </div>
@@ -3038,19 +2972,19 @@ const ViewMobiles = ({
           )}
         </div>
 
-        <div className="border-t border-slate-200 px-2 py-3 sm:px-3 lg:px-4">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <p className="text-sm text-slate-600">
+        <div className="mobile-inventory-pagination">
+          <div className="mobile-inventory-pagination-layout">
+            <p className="mobile-inventory-pagination-summary">
               Showing {filteredMobiles.length === 0 ? 0 : startIndex + 1} to{" "}
               {Math.min(endIndex, filteredMobiles.length)} of{" "}
               {filteredMobiles.length} results
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+            <div className="mobile-inventory-pagination-controls">
               <SelectField
                 value={rowsPerPage}
                 onChange={(event) => setRowsPerPage(Number(event.target.value))}
-                className="h-10 min-w-[120px] px-3 text-sm"
+                className="mobile-inventory-page-size"
               >
                 {ROWS_PER_PAGE_OPTIONS.map((option) => (
                   <option key={option} value={option}>
@@ -3059,23 +2993,23 @@ const ViewMobiles = ({
                 ))}
               </SelectField>
 
-              <div className="flex items-center gap-2">
+              <div className="mobile-inventory-pagination-buttons">
                 <button
                   type="button"
                   onClick={() =>
                     setCurrentPage((previous) => Math.max(previous - 1, 1))
                   }
                   disabled={currentPage === 1}
-                  className="flex h-10 w-10 items-center justify-center border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label="Previous page"
                 >
-                  <FaChevronLeft className="text-xs" />
+                  <FaChevronLeft aria-hidden="true" />
                 </button>
 
                 {visiblePageItems.map((item, index) =>
                   item === "..." ? (
                     <span
                       key={`ellipsis-${index}`}
-                      className="px-2 text-sm text-slate-400"
+                      className="mobile-inventory-pagination-ellipsis"
                     >
                       ...
                     </span>
@@ -3084,11 +3018,8 @@ const ViewMobiles = ({
                       key={item}
                       type="button"
                       onClick={() => setCurrentPage(Number(item))}
-                      className={`flex h-10 min-w-[2.5rem] items-center justify-center border px-3 text-sm font-semibold transition ${
-                        currentPage === item
-                          ? "border-[#345CFF] bg-[#345CFF] text-white"
-                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
+                      className={Number(item) === currentPage ? "is-active" : ""}
+                      aria-current={Number(item) === currentPage ? "page" : undefined}
                     >
                       {item}
                     </button>
@@ -3103,9 +3034,9 @@ const ViewMobiles = ({
                     )
                   }
                   disabled={currentPage === totalPages}
-                  className="flex h-10 w-10 items-center justify-center border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label="Next page"
                 >
-                  <FaChevronRight className="text-xs" />
+                  <FaChevronRight aria-hidden="true" />
                 </button>
               </div>
             </div>

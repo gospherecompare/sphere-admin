@@ -140,7 +140,7 @@ export const ToastProvider = ({ children }) => {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-3 top-4 z-[10000] flex flex-col items-stretch gap-3 sm:inset-x-auto sm:right-5 sm:w-[min(420px,calc(100vw-2rem))]"
+
         aria-live="polite"
         aria-atomic="true"
       >
@@ -152,21 +152,21 @@ export const ToastProvider = ({ children }) => {
             <div
               key={toast.id}
               role={toast.type === "error" ? "alert" : "status"}
-              className="pointer-events-auto flex min-h-[92px] overflow-hidden rounded-md border border-[#dfe3ff] bg-[linear-gradient(135deg,#ffffff_0%,#f7f8ff_62%,#fbf5ff_100%)] shadow-[0_18px_55px_rgba(52,88,255,0.22)]"
+
             >
-              <span className={`w-1 shrink-0 ${config.accent}`} />
-              <div className="flex min-w-0 flex-1 items-start gap-4 px-5 py-5">
+              <span  />
+              <div >
                 <span
-                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm ${config.icon}`}
+
                 >
                   <Icon />
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className={`text-base font-bold ${config.titleClass}`}>
+                <div >
+                  <p >
                     {toast.title}
                   </p>
                   {toast.message ? (
-                    <p className="mt-1 text-sm leading-5 text-[#596175]">
+                    <p >
                       {toast.message}
                     </p>
                   ) : null}
@@ -174,10 +174,10 @@ export const ToastProvider = ({ children }) => {
                 <button
                   type="button"
                   onClick={() => dismiss(toast.id)}
-                  className="mt-0.5 rounded p-1 text-[#98a1bd] transition hover:bg-[#eef2ff] hover:text-[#3458ff]"
+
                   aria-label="Dismiss notification"
                 >
-                  <FaTimes className="text-lg" />
+                  <FaTimes  />
                 </button>
               </div>
             </div>

@@ -1,498 +1,101 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   FaBolt,
-  FaCalendarAlt,
-  FaChartLine,
   FaCheckCircle,
-  FaCube,
+  FaChevronLeft,
+  FaChevronRight,
+  FaDownload,
   FaExclamationCircle,
-  FaFilter,
-  FaMedal,
   FaMobileAlt,
   FaSearch,
-  FaSpinner,
   FaStar,
   FaSyncAlt,
-  FaTimes,
-  FaTrophy,
 } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../../api";
-import {
-  formatDateTime,
-  formatScore,
-  normalizeDateValue,
-  sortRows,
-} from "./reportHelpers";
+import { formatScore, normalizeDateValue } from "./reportHelpers";
+import "./HookScoreReport.css";
 
-const SORT_OPTIONS = [
-  { value: "hook_score", label: "Hook Score", type: "number" },
-  { value: "buyer_intent", label: "Buyer Intent", type: "number" },
-  { value: "trend_velocity", label: "Trend Velocity", type: "number" },
-  { value: "freshness", label: "Freshness", type: "number" },
-  { value: "hook_calculated_at", label: "Latest Calculation", type: "date" },
-  { value: "created_at", label: "Latest Created", type: "date" },
-  { value: "launch_date", label: "Launch Date", type: "date" },
-  { value: "name", label: "Product Name", type: "text" },
+const REPORT_TABS = [
+  { label: "Product Categories", to: "/reports/productcategories" },
+  { label: "Publish Status", to: "/reports/productpublishstatus" },
+  { label: "Launch Timing", to: "/reports/launch-timing" },
+  { label: "User Activity", to: "/reports/useractivity" },
+  { label: "Recent Activity", to: "/reports/recentactivity" },
+  { label: "Trending", to: "/reports/trending" },
+  { label: "Analytics", to: "/reports/hook-score" },
+  { label: "Submissions", to: "/reports/contact-submissions" },
 ];
 
-const PUBLISHED_FILTERS = [
-  { value: "all", label: "All Status" },
-  { value: "published", label: "Published" },
-  { value: "draft", label: "Draft" },
-];
+const PAGE_SIZE = 5;
 
-const DEFAULT_TRACKED_TREND = [8, 12, 10, 15, 11, 14, 18];
-const DEFAULT_PUBLISHED_TREND = [5, 10, 8, 13, 10, 15, 17];
-
-const PAGE_CLASS =
-  "mx-auto w-full max-w-[1720px] space-y-4 bg-[radial-gradient(circle_at_top,rgba(76,53,242,0.035),transparent_28%),linear-gradient(180deg,#ffffff_0%,#fcfdff_100%)] px-2 py-3 sm:px-3 md:px-4";
-const CARD_CLASS =
-  "overflow-hidden rounded-md border border-slate-200 bg-white shadow-none";
-const SECTION_HEADER_CLASS =
-  "border-b border-slate-200 bg-white px-3 py-4 sm:px-4";
-const FLAT_FIELD_CLASS =
-  "h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#345CFF] focus:bg-white focus:ring-0";
-const GHOST_BUTTON_CLASS =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 shadow-none disabled:cursor-not-allowed disabled:opacity-60";
-const PRIMARY_BUTTON_CLASS =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-[#4C35F2] bg-[#4C35F2] px-4 text-sm font-semibold text-white transition hover:bg-[#3d2be3] shadow-none disabled:cursor-not-allowed disabled:opacity-60";
-
-const toNumber = (value) => {
+const toScore = (value) => {
+  if (value === null || value === undefined || value === "") return null;
   const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
+  return Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : null;
 };
 
-const clampScore = (value) => {
-  const parsed = toNumber(value);
-  if (parsed === null) return null;
-  return Math.max(0, Math.min(100, parsed));
+const formatCount = (value) =>
+  Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+
+const getCalculatedAt = (row) =>
+  row?.hook_calculated_at || row?.dynamic_calculated_at || row?.created_at;
+
+const getCategoryName = (row) =>
+  String(row?.category || row?.product_type || "Uncategorized").trim() ||
+  "Uncategorized";
+
+const getScoreStatus = (score) => {
+  if (score === null) return { label: "Not scored", tone: "neutral" };
+  if (score >= 75) return { label: "Strong", tone: "strong" };
+  if (score >= 55) return { label: "Good", tone: "good" };
+  return { label: "Review", tone: "review" };
 };
 
-const getPublished = (row) => Boolean(row?.is_published ?? row?.published);
-
-const getSortValue = (row, sortField) => {
-  switch (sortField) {
-    case "hook_score":
-      return row?.hook_score;
-    case "buyer_intent":
-      return row?.buyer_intent;
-    case "trend_velocity":
-      return row?.trend_velocity;
-    case "freshness":
-      return row?.freshness;
-    case "launch_date":
-      return row?.launch_date;
-    case "created_at":
-      return row?.created_at;
-    case "name":
-      return row?.name;
-    case "hook_calculated_at":
-    default:
-      return row?.hook_calculated_at;
-  }
+const makeCsvValue = (value) => {
+  const text = String(value ?? "");
+  const safeText = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safeText.replace(/"/g, '""')}"`;
 };
 
-const parseImageList = (value) => {
-  if (Array.isArray(value)) return value.filter(Boolean);
-  if (!value) return [];
-
-  if (typeof value === "string") {
-    const normalized = value.trim();
-    if (!normalized) return [];
-
-    if (normalized.startsWith("[")) {
-      try {
-        const parsed = JSON.parse(normalized);
-        return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
-      } catch {
-        return [];
-      }
-    }
-
-    return [normalized];
-  }
-
-  return [];
-};
-
-const getPrimaryImage = (row) =>
-  parseImageList(row?.images_json ?? row?.images ?? row?.image_urls)[0] || "";
-
-const formatDateOnly = (value) => {
-  const timestamp = normalizeDateValue(value);
-  if (timestamp === null) return "-";
-
-  return new Intl.DateTimeFormat(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(new Date(timestamp));
-};
-
-const formatTimeOnly = (value) => {
-  const timestamp = normalizeDateValue(value);
-  if (timestamp === null) return "-";
-
-  return new Intl.DateTimeFormat(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(timestamp));
-};
-
-const getScoreTone = (value) => {
-  const parsed = clampScore(value);
-  if (parsed === null) {
-    return {
-      valueClassName: "text-slate-400",
-      barClassName: "bg-slate-300",
-    };
-  }
-
-  if (parsed >= 90) {
-    return {
-      valueClassName: "text-[#1D4ED8]",
-      barClassName: "bg-[#2563EB]",
-    };
-  }
-
-  if (parsed >= 75) {
-    return {
-      valueClassName: "text-emerald-700",
-      barClassName: "bg-emerald-500",
-    };
-  }
-
-  if (parsed >= 55) {
-    return {
-      valueClassName: "text-amber-700",
-      barClassName: "bg-amber-400",
-    };
-  }
-
-  return {
-    valueClassName: "text-rose-700",
-    barClassName: "bg-rose-400",
-  };
-};
-
-const buildTrendSeries = (rows, predicate, fallback) => {
-  const buckets = new Map();
-
-  rows.forEach((row) => {
-    if (!predicate(row)) return;
-    const timestamp = normalizeDateValue(
-      row?.hook_calculated_at ?? row?.created_at ?? row?.launch_date,
-    );
-    if (timestamp === null) return;
-
-    const date = new Date(timestamp);
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
-      2,
-      "0",
-    )}`;
-    buckets.set(key, (buckets.get(key) || 0) + 1);
-  });
-
-  const values = Array.from(buckets.entries())
-    .sort((left, right) => left[0].localeCompare(right[0]))
-    .slice(-7)
-    .map((entry) => entry[1]);
-
-  return values.length ? values : fallback;
-};
-
-const buildSparklinePath = (values) => {
-  if (!Array.isArray(values) || values.length === 0) return "";
-
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const spread = max - min || 1;
-  const width = 128;
-  const height = 34;
-
-  return values
-    .map((value, index) => {
-      const x =
-        values.length === 1 ? width / 2 : (index / (values.length - 1)) * width;
-      const y = height - ((value - min) / spread) * (height - 6) - 3;
-      return `${index === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
-    })
-    .join(" ");
-};
-
-const getAverageDelta = (rows) => {
-  const ordered = sortRows(
-    rows,
-    (row) => row?.hook_calculated_at ?? row?.created_at ?? row?.launch_date,
-    { direction: "desc", type: "date" },
-  );
-
-  const recent = ordered
-    .slice(0, 8)
-    .map((row) => toNumber(row?.hook_score))
-    .filter(Number.isFinite);
-  const previous = ordered
-    .slice(8, 16)
-    .map((row) => toNumber(row?.hook_score))
-    .filter(Number.isFinite);
-
-  if (recent.length < 2 || previous.length < 2) return null;
-
-  const recentAverage =
-    recent.reduce((sum, value) => sum + value, 0) / recent.length;
-  const previousAverage =
-    previous.reduce((sum, value) => sum + value, 0) / previous.length;
-
-  return recentAverage - previousAverage;
-};
-
-const getRankMeta = (index) => {
-  if (index === 0) {
-    return {
-      icon: FaTrophy,
-      className: "bg-amber-50 text-amber-600 ring-1 ring-amber-100",
-      label: "1",
-    };
-  }
-
-  if (index === 1) {
-    return {
-      icon: FaMedal,
-      className: "bg-slate-100 text-slate-500 ring-1 ring-slate-200",
-      label: "2",
-    };
-  }
-
-  if (index === 2) {
-    return {
-      icon: FaMedal,
-      className: "bg-orange-50 text-orange-500 ring-1 ring-orange-100",
-      label: "3",
-    };
-  }
-
-  return {
-    icon: null,
-    className: "bg-slate-100 text-slate-600 ring-1 ring-slate-200",
-    label: String(index + 1),
-  };
-};
-
-const StatusBadge = ({ published }) => (
-  <span
-    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
-      published
-        ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"
-        : "bg-amber-50 text-amber-700 ring-1 ring-amber-100"
-    }`}
-  >
-    {published ? "Published" : "Draft"}
-  </span>
-);
-
-const RankBadge = ({ index }) => {
-  const meta = getRankMeta(index);
-  const Icon = meta.icon;
-
-  return (
-    <div
-      className={`inline-flex h-8 min-w-8 items-center justify-center rounded-2xl px-2 text-sm font-semibold ${meta.className}`}
-    >
-      {Icon ? <Icon className="text-sm" /> : meta.label}
-    </div>
-  );
-};
-
-const ScoreBar = ({ value, compact = false }) => {
-  const parsed = clampScore(value);
-  const tone = getScoreTone(value);
-
-  return (
-    <div className={compact ? "space-y-1" : "space-y-1.5"}>
-      <div className={`font-semibold ${tone.valueClassName}`}>
-        {formatScore(parsed, 2)}
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-        <div
-          className={`h-full rounded-full ${tone.barClassName}`}
-          style={{ width: `${parsed ?? 0}%` }}
-        />
-      </div>
-    </div>
-  );
-};
-
-const StateBanner = ({
-  icon: Icon,
-  iconClassName,
-  title,
-  description,
-  actionLabel,
-  onAction,
-  onDismiss,
-  className,
-}) => (
-  <section className={`border px-2 py-3 sm:px-3 ${className}`}>
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
-        <div
-          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center ${iconClassName}`}
-        >
-          <Icon />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-900">{title}</p>
-          <p className="text-sm text-slate-600">{description}</p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 self-end sm:self-auto">
-        {actionLabel && onAction ? (
-          <button
-            type="button"
-            onClick={onAction}
-            className="border border-current px-4 py-2 text-sm font-semibold text-inherit transition hover:bg-white/60"
-          >
-            {actionLabel}
-          </button>
-        ) : null}
-        {onDismiss ? (
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="p-2 text-slate-400 transition hover:bg-white/70 hover:text-slate-600"
-            aria-label="Dismiss message"
-          >
-            <FaTimes />
-          </button>
-        ) : null}
-      </div>
-    </div>
-  </section>
-);
-
-const HeroButton = ({
-  children,
-  onClick,
-  disabled,
-  tone = "secondary",
-  icon: Icon,
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    className={`${tone === "primary" ? PRIMARY_BUTTON_CLASS : GHOST_BUTTON_CLASS} w-full sm:w-auto`}
-  >
-    {Icon ? <Icon className={disabled ? "animate-spin" : ""} /> : null}
-    {children}
-  </button>
-);
-
-const SummaryCard = ({
-  icon: Icon,
-  iconClassName,
-  label,
-  value,
-  supporting,
-  secondary,
-  trend,
-  badge,
-  className = "",
-  valueClassName = "",
-}) => {
-  const trendPath = buildSparklinePath(trend || []);
-
-  return (
-    <article className={`${CARD_CLASS} px-4 py-4 sm:px-5 ${className}`.trim()}>
-      <div className="flex items-start justify-between gap-3">
-        <div
-          className={`flex h-12 w-12 items-center justify-center border border-current/10 text-lg ${iconClassName}`}
-        >
-          <Icon />
-        </div>
-        {badge ? <div>{badge}</div> : null}
-      </div>
-
-      <div className="mt-4 space-y-1">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        <div
-          className={`text-[1.8rem] font-bold tracking-tight text-slate-900 ${valueClassName}`}
-        >
-          {value}
-        </div>
-      </div>
-
-      <div className="mt-2 min-h-[42px] space-y-1">
-        {supporting ? (
-          <p className="text-xs font-medium text-slate-500">{supporting}</p>
-        ) : null}
-        {secondary ? (
-          <div className="text-xs font-semibold text-slate-700">
-            {secondary}
-          </div>
-        ) : null}
-      </div>
-
-      {trendPath ? (
-        <div className="mt-3">
-          <svg viewBox="0 0 128 34" className="h-8 w-full">
-            <path
-              d={trendPath}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.25"
-              className="text-[#356BFF]"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-      ) : null}
-    </article>
-  );
-};
+const formatDate = (date, options = { month: "short", day: "numeric" }) =>
+  new Intl.DateTimeFormat("en-US", options).format(date);
 
 const HookScoreReport = () => {
   const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [recomputing, setRecomputing] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [publishedFilter, setPublishedFilter] = useState("all");
-  const [sortField, setSortField] = useState("hook_score");
-  const [sortDirection, setSortDirection] = useState("desc");
-
-  const hasFetchedRef = useRef(false);
-  const searchInputRef = useRef(null);
+  const [dateRange, setDateRange] = useState(30);
+  const [category, setCategory] = useState("all");
+  const [page, setPage] = useState(1);
 
   const fetchReport = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setError("");
 
     try {
       const token = getAuthToken();
-      const res = await fetch(buildUrl("/api/smartphone"), {
+      const response = await fetch(buildUrl("/api/smartphone"), {
         method: "GET",
         headers: {
-          Authorization: token ? `Bearer ${token}` : "",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           "Content-Type": "application/json",
         },
       });
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setRows(Array.isArray(data?.smartphones) ? data.smartphones : []);
-    } catch (err) {
-      console.error("Failed to fetch hook score report:", err);
-      setError(err.message || "Failed to load hook score report");
-      setRows([]);
+      if (!response.ok) {
+        throw new Error(`Unable to load Hook Score report (HTTP ${response.status})`);
+      }
+
+      const data = await response.json();
+      if (!Array.isArray(data?.smartphones)) {
+        throw new Error("The Hook Score response did not contain smartphone data.");
+      }
+      setRows(data.smartphones);
+    } catch (requestError) {
+      setError(requestError?.message || "Failed to load Hook Score data.");
     } finally {
       setLoading(false);
     }
@@ -500,593 +103,580 @@ const HookScoreReport = () => {
 
   const recomputeReport = useCallback(async () => {
     setRecomputing(true);
-    setError(null);
+    setError("");
 
     try {
       const token = getAuthToken();
-      const res = await fetch(buildUrl("/api/admin/hook-score/recompute"), {
+      const response = await fetch(buildUrl("/api/admin/hook-score/recompute"), {
         method: "POST",
         headers: {
-          Authorization: token ? `Bearer ${token}` : "",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           "Content-Type": "application/json",
         },
       });
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await res.json();
+      if (!response.ok) {
+        throw new Error(`Unable to recompute Hook Scores (HTTP ${response.status})`);
+      }
+      await response.json();
       await fetchReport();
-    } catch (err) {
-      console.error("Failed to recompute hook score report:", err);
-      setError(err.message || "Failed to recompute hook scores");
+    } catch (requestError) {
+      setError(requestError?.message || "Failed to recompute Hook Scores.");
     } finally {
       setRecomputing(false);
     }
   }, [fetchReport]);
 
   useEffect(() => {
-    if (hasFetchedRef.current) return;
-    hasFetchedRef.current = true;
     fetchReport();
   }, [fetchReport]);
 
-  const filteredRows = useMemo(() => {
-    const normalizedQuery = String(query || "")
-      .trim()
-      .toLowerCase();
-
-    return rows.filter((row) => {
-      const published = getPublished(row);
-
-      if (publishedFilter === "published" && !published) return false;
-      if (publishedFilter === "draft" && published) return false;
-
-      if (!normalizedQuery) return true;
-
-      const haystacks = [
-        row?.product_id,
-        row?.name,
-        row?.brand_name,
-        row?.brand,
-        row?.model,
-        row?.product_type,
-      ];
-
-      return haystacks.some((value) =>
-        String(value ?? "")
-          .toLowerCase()
-          .includes(normalizedQuery),
-      );
-    });
-  }, [publishedFilter, query, rows]);
-
-  const sortMeta = useMemo(
+  const scoredRows = useMemo(
     () =>
-      SORT_OPTIONS.find((option) => option.value === sortField) ||
-      SORT_OPTIONS[0],
-    [sortField],
+      rows
+        .map((row) => ({ ...row, reportScore: toScore(row?.hook_score) }))
+        .filter((row) => row.reportScore !== null),
+    [rows],
+  );
+  const latestCalculation = useMemo(
+    () =>
+      rows.reduce((latest, row) => {
+        const timestamp = normalizeDateValue(getCalculatedAt(row));
+        return timestamp !== null && (latest === null || timestamp > latest)
+          ? timestamp
+          : latest;
+      }, null),
+    [rows],
+  );
+  const averageScore = scoredRows.length
+    ? scoredRows.reduce((sum, row) => sum + row.reportScore, 0) /
+      scoredRows.length
+    : null;
+  const needsReview = scoredRows.filter((row) => row.reportScore < 55).length;
+
+  const categories = useMemo(
+    () =>
+      [...new Set(rows.map(getCategoryName))].sort((left, right) =>
+        left.localeCompare(right),
+      ),
+    [rows],
   );
 
-  const sortedRows = useMemo(
+  const rangeStart = useMemo(() => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (dateRange - 1));
+    return date;
+  }, [dateRange]);
+
+  const rangeRows = useMemo(
     () =>
-      sortRows(filteredRows, (row) => getSortValue(row, sortField), {
-        direction: sortDirection,
-        type: sortMeta.type,
+      scoredRows.filter((row) => {
+        const timestamp = normalizeDateValue(getCalculatedAt(row));
+        return timestamp !== null && timestamp >= rangeStart.getTime();
       }),
-    [filteredRows, sortDirection, sortField, sortMeta.type],
+    [rangeStart, scoredRows],
   );
 
-  const summary = useMemo(() => {
-    const validHookScores = rows
-      .map((row) => toNumber(row?.hook_score))
-      .filter(Number.isFinite);
+  const categoryStats = useMemo(() => {
+    const grouped = new Map();
+    rangeRows.forEach((row) => {
+      const name = getCategoryName(row);
+      const current = grouped.get(name) || { total: 0, sum: 0 };
+      current.total += 1;
+      current.sum += row.reportScore;
+      grouped.set(name, current);
+    });
 
-    const topScoreRow = rows.reduce((currentTop, row) => {
-      const rowScore = toNumber(row?.hook_score);
-      if (rowScore === null) return currentTop;
+    return [...grouped.entries()]
+      .map(([name, value]) => ({
+        name,
+        total: value.total,
+        average: value.sum / value.total,
+      }))
+      .sort((left, right) => right.average - left.average);
+  }, [rangeRows]);
 
-      if (!currentTop) return row;
+  const trendPoints = useMemo(() => {
+    const grouped = new Map();
+    rangeRows.forEach((row) => {
+      const timestamp = normalizeDateValue(getCalculatedAt(row));
+      if (timestamp === null) return;
+      const date = new Date(timestamp);
+      date.setHours(0, 0, 0, 0);
+      const key = date.toISOString().slice(0, 10);
+      const current = grouped.get(key) || { date, count: 0, sum: 0 };
+      current.count += 1;
+      current.sum += row.reportScore;
+      grouped.set(key, current);
+    });
 
-      const currentScore = toNumber(currentTop?.hook_score);
-      return rowScore > (currentScore ?? -1) ? row : currentTop;
-    }, null);
+    const values = [...grouped.values()].sort(
+      (left, right) => left.date - right.date,
+    );
+    if (!values.length) return { line: "", area: "", values: [] };
 
-    const latestCalculatedAt = rows.reduce((latest, row) => {
-      const current = normalizeDateValue(row?.hook_calculated_at);
-      if (current === null) return latest;
-      return latest === null || current > latest ? current : latest;
-    }, null);
-
-    const publishedRows = rows.filter((row) => getPublished(row)).length;
-    const publishedPercent = rows.length
-      ? (publishedRows / rows.length) * 100
-      : null;
+    const width = 720;
+    const height = 152;
+    const maxScore = 100;
+    const spanMs = Math.max(
+      1,
+      new Date().setHours(23, 59, 59, 999) - rangeStart.getTime(),
+    );
+    const plotted = values.map((value) => ({
+      ...value,
+      x: Math.max(
+        0,
+        Math.min(
+          width,
+          ((value.date.getTime() - rangeStart.getTime()) / spanMs) * width,
+        ),
+      ),
+      y: height - (value.sum / value.count / maxScore) * (height - 16) - 8,
+    }));
+    const line = plotted.map(({ x, y }) => `${x},${y}`).join(" ");
 
     return {
-      totalRows: rows.length,
-      publishedRows,
-      publishedPercent,
-      averageHookScore: validHookScores.length
-        ? validHookScores.reduce((sum, value) => sum + value, 0) /
-          validHookScores.length
-        : null,
-      topHookScore: topScoreRow?.hook_score ?? null,
-      topScoreName: topScoreRow?.name || "No top device yet",
-      latestCalculatedAt,
-      averageDelta: getAverageDelta(rows),
-      trackedTrend: buildTrendSeries(rows, () => true, DEFAULT_TRACKED_TREND),
-      publishedTrend: buildTrendSeries(
-        rows,
-        (row) => getPublished(row),
-        DEFAULT_PUBLISHED_TREND,
-      ),
+      line,
+      area: `0,${height} ${line} ${width},${height}`,
+      points: plotted,
+      values,
     };
-  }, [rows]);
+  }, [rangeRows, rangeStart]);
 
-  const hasActiveFilters =
-    query.trim() ||
-    publishedFilter !== "all" ||
-    sortField !== "hook_score" ||
-    sortDirection !== "desc";
+  const filteredRows = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return rangeRows
+      .filter(
+        (row) => category === "all" || getCategoryName(row) === category,
+      )
+      .filter((row) => {
+        if (!normalizedQuery) return true;
+        return [
+          row?.name,
+          row?.brand_name,
+          row?.model,
+          row?.product_id,
+          getCategoryName(row),
+        ].some((value) =>
+          String(value ?? "").toLowerCase().includes(normalizedQuery),
+        );
+      })
+      .sort((left, right) => right.reportScore - left.reportScore);
+  }, [category, query, rangeRows]);
 
-  const handleFilterAction = useCallback(() => {
-    if (hasActiveFilters) {
-      setQuery("");
-      setPublishedFilter("all");
-      setSortField("hook_score");
-      setSortDirection("desc");
-      return;
-    }
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageRows = filteredRows.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+  const exportReport = () => {
+    const csvRows = [
+      ["Product", "Category", "Hook score", "Difference from average", "Review status", "Last calculated"],
+      ...filteredRows.map((row) => {
+        const status = getScoreStatus(row.reportScore);
+        const timestamp = normalizeDateValue(getCalculatedAt(row));
+        return [
+          row.name || "Untitled product",
+          getCategoryName(row),
+          row.reportScore.toFixed(2),
+          averageScore === null
+            ? ""
+            : (row.reportScore - averageScore).toFixed(2),
+          status.label,
+          timestamp === null ? "" : new Date(timestamp).toISOString(),
+        ];
+      }),
+    ];
+    const csv = csvRows
+      .map((row) => row.map(makeCsvValue).join(","))
+      .join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "hook-score-report.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
-    searchInputRef.current?.focus();
-  }, [hasActiveFilters]);
-
-  const visibleRangeLabel = useMemo(() => {
-    if (sortedRows.length === 0) return `Showing 0 of ${rows.length} devices`;
-    return `Showing 1 to ${sortedRows.length} of ${rows.length} devices`;
-  }, [rows.length, sortedRows.length]);
+  const gridLines = [0, 1, 2, 3].map((index) => 8 + index * 46);
+  const categoryMessage = rangeRows.length
+    ? "Average score · selected calculation period"
+    : "No scored products calculated in this period";
 
   return (
-    <div className={PAGE_CLASS}>
-      <div className="space-y-4 sm:space-y-5">
-        <section className="border-b border-slate-200 pb-4">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-                  Hook Score Report
-                </h1>
-                <div className="flex h-10 w-10 items-center justify-center rounded-md border border-violet-200 bg-violet-50 text-violet-600 shadow-none">
-                  <FaTrophy className="text-base" />
-                </div>
-              </div>
-              <p className="mt-2 max-w-[42rem] text-sm text-slate-500">
-                Track and analyze Hook Scores across all devices to measure
-                discovery potential, buyer intent, trend, and freshness.
-              </p>
-            </div>
+    <div className="hook-score-report">
+      <header className="hook-score-report__heading">
+        <div>
+          <h1>Hook score analytics</h1>
+          <p>Analyse product Hook Score performance and score distribution.</p>
+        </div>
+        <div className="hook-score-report__heading-actions">
+          <button
+            type="button"
+            className="hook-score-report__button"
+            onClick={exportReport}
+            disabled={filteredRows.length === 0}
+          >
+            <FaDownload aria-hidden="true" />
+            Export report
+          </button>
+          <button
+            type="button"
+            className="hook-score-report__button"
+            onClick={fetchReport}
+            disabled={loading}
+          >
+            <FaSyncAlt
+              className={loading ? "hook-score-report__spin" : ""}
+              aria-hidden="true"
+            />
+            Refresh
+          </button>
+          <button
+            type="button"
+            className="hook-score-report__button hook-score-report__button--primary"
+            onClick={recomputeReport}
+            disabled={recomputing}
+          >
+            <FaBolt
+              className={recomputing ? "hook-score-report__spin" : ""}
+              aria-hidden="true"
+            />
+            {recomputing ? "Recomputing…" : "Recompute scores"}
+          </button>
+        </div>
+      </header>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <HeroButton
-                onClick={fetchReport}
-                disabled={loading}
-                icon={loading ? FaSpinner : FaSyncAlt}
-              >
-                Refresh
-              </HeroButton>
-              <HeroButton
-                onClick={recomputeReport}
-                disabled={recomputing}
-                icon={recomputing ? FaSpinner : FaBolt}
-                tone="primary"
-              >
-                Recompute Scores
-              </HeroButton>
-            </div>
+      <nav className="hook-score-report__tabs" aria-label="Reports">
+        {REPORT_TABS.map((tab) => (
+          <Link
+            key={tab.to}
+            className={`hook-score-report__tab${tab.to === "/reports/hook-score" ? " is-active" : ""}`}
+            to={tab.to}
+            aria-current={tab.to === "/reports/hook-score" ? "page" : undefined}
+          >
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
+
+      <section className="hook-score-report__metrics" aria-label="Hook Score summary">
+        <article className="hook-score-report__metric">
+          <span className="hook-score-report__metric-icon hook-score-report__metric-icon--blue">
+            <FaStar aria-hidden="true" />
+          </span>
+          <div className="hook-score-report__metric-copy">
+            <strong>{averageScore === null ? "—" : formatScore(averageScore, 1)}</strong>
+            <span>Average hook score</span>
           </div>
-        </section>
+          <small>
+            {latestCalculation === null
+              ? "No calculation date"
+              : `Updated ${formatDate(new Date(latestCalculation), {
+                  month: "short",
+                  day: "numeric",
+                })}`}
+          </small>
+        </article>
+        <article className="hook-score-report__metric">
+          <span className="hook-score-report__metric-icon hook-score-report__metric-icon--green">
+            <FaCheckCircle aria-hidden="true" />
+          </span>
+          <div className="hook-score-report__metric-copy">
+            <strong>{formatCount(scoredRows.length)}</strong>
+            <span>Scored products</span>
+          </div>
+          <small>{formatCount(rows.length)} tracked</small>
+        </article>
+        <article className="hook-score-report__metric">
+          <span className="hook-score-report__metric-icon hook-score-report__metric-icon--amber">
+            <FaExclamationCircle aria-hidden="true" />
+          </span>
+          <div className="hook-score-report__metric-copy">
+            <strong>{formatCount(needsReview)}</strong>
+            <span>Needs review</span>
+          </div>
+          <small>Score below 55</small>
+        </article>
+      </section>
 
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <SummaryCard
-            icon={FaCube}
-            iconClassName="bg-[#EEF3FF] text-[#2F66F6]"
-            label="Tracked Devices"
-            value={rows.length.toLocaleString()}
-            supporting="100% of catalog"
-            trend={summary.trackedTrend}
-            className="col-span-1"
-          />
-          <SummaryCard
-            icon={FaCheckCircle}
-            iconClassName="bg-emerald-50 text-emerald-600"
-            label="Published Devices"
-            value={summary.publishedRows.toLocaleString()}
-            supporting={
-              summary.publishedPercent === null
-                ? "-"
-                : `${formatScore(summary.publishedPercent, 1)}% published`
-            }
-            trend={summary.publishedTrend}
-            className="col-span-1"
-          />
-          <SummaryCard
-            icon={FaChartLine}
-            iconClassName="bg-violet-50 text-violet-600"
-            label="Average Hook Score"
-            value={formatScore(summary.averageHookScore, 2)}
-            supporting="vs last calc"
-            secondary={
-              summary.averageDelta === null ? (
-                <span className="text-slate-400">Not enough history</span>
-              ) : (
-                <span
-                  className={
-                    summary.averageDelta >= 0
-                      ? "text-emerald-600"
-                      : "text-rose-600"
-                  }
+      {error ? (
+        <div className="hook-score-report__error" role="alert">
+          <FaExclamationCircle aria-hidden="true" />
+          <span>{error}</span>
+          <button type="button" onClick={fetchReport} disabled={loading}>
+            Try again
+          </button>
+        </div>
+      ) : null}
+
+      <section className="hook-score-report__charts">
+        <article className="hook-score-report__panel hook-score-report__trend-panel">
+          <div className="hook-score-report__panel-heading">
+            <div>
+              <h2>Hook score trend</h2>
+              <p>Current product scores grouped by latest calculation date</p>
+            </div>
+            <span className="hook-score-report__panel-tag">
+              Last {dateRange} days
+            </span>
+          </div>
+          {loading && rows.length === 0 ? (
+            <div className="hook-score-report__empty" role="status">
+              <FaSyncAlt className="hook-score-report__spin" aria-hidden="true" />
+              Loading Hook Score data…
+            </div>
+          ) : trendPoints.values.length === 0 ? (
+            <div className="hook-score-report__empty">
+              No score calculations in the selected date range.
+            </div>
+          ) : (
+            <div className="hook-score-report__chart">
+              <div className="hook-score-report__chart-plot">
+                <svg
+                  viewBox="0 0 720 152"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label="Average current Hook Score by calculation date"
                 >
-                  {summary.averageDelta >= 0 ? "+" : ""}
-                  {formatScore(summary.averageDelta, 2)}
+                  <defs>
+                    <linearGradient id="hook-score-chart-fill" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor="#3874fa" stopOpacity="0.18" />
+                      <stop offset="100%" stopColor="#3874fa" stopOpacity="0.015" />
+                    </linearGradient>
+                  </defs>
+                  {gridLines.map((y) => (
+                    <line key={y} x1="0" y1={y} x2="720" y2={y} />
+                  ))}
+                  <polygon points={trendPoints.area} />
+                  <polyline points={trendPoints.line} />
+                  {trendPoints.points.map((point) => (
+                    <circle
+                      key={point.date.toISOString()}
+                      cx={point.x}
+                      cy={point.y}
+                      r="3.5"
+                    />
+                  ))}
+                </svg>
+                <span className="hook-score-report__chart-scale hook-score-report__chart-scale--top">
+                  100
                 </span>
-              )
-            }
-          />
-          <SummaryCard
-            icon={FaStar}
-            iconClassName="bg-amber-50 text-amber-500"
-            label="Top Hook Score"
-            value={formatScore(summary.topHookScore, 2)}
-            supporting={summary.topScoreName}
-          />
-          <SummaryCard
-            icon={FaCalendarAlt}
-            iconClassName="bg-[#EEF3FF] text-[#2F66F6]"
-            label="Latest Calculation"
-            value={formatDateOnly(summary.latestCalculatedAt)}
-            supporting={formatTimeOnly(summary.latestCalculatedAt)}
-            badge={
-              summary.latestCalculatedAt ? (
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-100">
-                  Success
+                <span className="hook-score-report__chart-scale hook-score-report__chart-scale--bottom">
+                  0
                 </span>
-              ) : null
-            }
-            className="col-span-2 xl:col-span-1"
-            valueClassName="text-[1.2rem] sm:text-[1.35rem]"
-          />
-        </section>
-
-        <section className={`${CARD_CLASS} px-2 py-3 sm:px-3 lg:px-4`}>
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-[1.55fr_repeat(3,minmax(0,0.92fr))_auto]">
-            <div className="col-span-2 xl:col-span-1">
-              <label className="mb-2 hidden text-sm font-semibold text-slate-700 sm:block">
-                Search
-              </label>
-              <div className="relative">
-                <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
-                <input
-                  ref={searchInputRef}
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search by product or model..."
-                  className={`${FLAT_FIELD_CLASS} pl-10`}
-                />
+              </div>
+              <div className="hook-score-report__chart-dates">
+                <span>{formatDate(rangeStart)}</span>
+                <span>{formatDate(new Date())}</span>
               </div>
             </div>
-
-            <div>
-              <label className="mb-2 hidden text-sm font-semibold text-slate-700 sm:block">
-                Status
-              </label>
-              <select
-                value={publishedFilter}
-                onChange={(event) => setPublishedFilter(event.target.value)}
-                className={FLAT_FIELD_CLASS}
-              >
-                {PUBLISHED_FILTERS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-2 hidden text-sm font-semibold text-slate-700 sm:block">
-                Sort By
-              </label>
-              <select
-                value={sortField}
-                onChange={(event) => setSortField(event.target.value)}
-                className={FLAT_FIELD_CLASS}
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-2 hidden text-sm font-semibold text-slate-700 sm:block">
-                Sort Direction
-              </label>
-              <select
-                value={sortDirection}
-                onChange={(event) => setSortDirection(event.target.value)}
-                className={FLAT_FIELD_CLASS}
-              >
-                <option value="desc">Descending</option>
-                <option value="asc">Ascending</option>
-              </select>
-            </div>
-
-            <div className="col-span-2 xl:col-span-1 xl:self-end">
-              <button
-                type="button"
-                onClick={handleFilterAction}
-                className={`${GHOST_BUTTON_CLASS} w-full xl:min-w-[130px]`}
-              >
-                <FaFilter className="text-sm" />
-                Filters
-              </button>
-            </div>
+          )}
+          <div className="hook-score-report__legend">
+            <i aria-hidden="true" />
+            Average Hook Score
+            <span>{categoryMessage}</span>
           </div>
+        </article>
 
-          <div className="mt-4 text-sm font-medium text-slate-600">
-            {visibleRangeLabel}
+        <article className="hook-score-report__panel hook-score-report__category-panel">
+          <div className="hook-score-report__panel-heading">
+            <div>
+              <h2>Average score by category</h2>
+              <p>Current period · {formatCount(rangeRows.length)} scored products</p>
+            </div>
+            <span className="hook-score-report__panel-tag">By category</span>
           </div>
-        </section>
-
-        {error ? (
-          <StateBanner
-            icon={FaExclamationCircle}
-            iconClassName="bg-rose-100 text-rose-600"
-            title="Failed to load Hook Score data."
-            description={error || "Please try again."}
-            actionLabel="Try Again"
-            onAction={fetchReport}
-            onDismiss={() => setError(null)}
-            className="border-rose-200 bg-rose-50 text-rose-600"
-          />
-        ) : null}
-
-        {loading ? (
-          <StateBanner
-            icon={FaSpinner}
-            iconClassName="bg-[#EEF3FF] text-[#2F66F6]"
-            title="Loading Hook Score data..."
-            description="Please wait while we fetch the latest information."
-            className="border-[#DCE5FF] bg-white text-[#2F66F6]"
-          />
-        ) : null}
-
-        {!loading && sortedRows.length === 0 ? (
-          <StateBanner
-            icon={FaCube}
-            iconClassName="bg-[#EEF3FF] text-[#2F66F6]"
-            title="No devices found"
-            description="Try adjusting your search or filter to find what you are looking for."
-            className="border-[#DCE5FF] bg-white text-[#2F66F6]"
-          />
-        ) : null}
-
-        <section className={`${CARD_CLASS} lg:hidden`}>
-          {sortedRows.map((row, index) => {
-            const productImage = getPrimaryImage(row);
-            const published = getPublished(row);
-
-            return (
-              <article
-                key={row?.product_id ?? `${row?.name}-${index}`}
-                className="border-b border-slate-200 last:border-b-0"
-              >
-                <div className="px-2 py-3 sm:px-3">
-                  <div className="flex items-start gap-3">
-                    <RankBadge index={index} />
-
-                    <div className="flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden border border-slate-200 bg-slate-50">
-                      {productImage ? (
-                        <img
-                          src={productImage}
-                          alt={row?.name || "Device"}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <FaMobileAlt className="text-xl text-slate-300" />
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="border-b border-slate-200 pb-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <h2 className="truncate text-base font-semibold text-slate-900">
-                              {row?.name || "Untitled device"}
-                            </h2>
-                            <p className="mt-1 truncate text-sm text-slate-500">
-                              {[row?.brand_name || row?.brand, row?.model]
-                                .filter(Boolean)
-                                .join(" / ") || "No brand details"}
-                            </p>
-                          </div>
-                          <StatusBadge published={published} />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-px border border-slate-200 bg-slate-200">
-                        {[
-                          { label: "Hook", value: row?.hook_score },
-                          { label: "Intent", value: row?.buyer_intent },
-                          { label: "Trend", value: row?.trend_velocity },
-                          { label: "Freshness", value: row?.freshness },
-                        ].map((metric) => {
-                          const tone = getScoreTone(metric.value);
-                          return (
-                            <div
-                              key={metric.label}
-                              className="bg-white px-3 py-2.5"
-                            >
-                              <div
-                                className={`text-base font-semibold ${tone.valueClassName}`}
-                              >
-                                {formatScore(metric.value, 2)}
-                              </div>
-                              <div className="mt-0.5 text-xs font-medium text-slate-500">
-                                {metric.label}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="space-y-2 border-t border-slate-200 py-3 text-sm">
-                        {[
-                          {
-                            label: "Latest Calculated",
-                            value: formatDateTime(row?.hook_calculated_at),
-                          },
-                          {
-                            label: "Created",
-                            value: formatDateOnly(row?.created_at),
-                          },
-                          {
-                            label: "Launch Date",
-                            value: formatDateOnly(row?.launch_date),
-                          },
-                          {
-                            label: "Product ID",
-                            value: row?.product_id ?? "-",
-                          },
-                        ].map((entry) => (
-                          <div
-                            key={entry.label}
-                            className="flex items-center justify-between gap-3"
-                          >
-                            <span className="text-slate-500">
-                              {entry.label}
-                            </span>
-                            <span className="text-right font-medium text-slate-900">
-                              {entry.value}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+          {categoryStats.length === 0 ? (
+            <div className="hook-score-report__empty">
+              No category scores are available for this period.
+            </div>
+          ) : (
+            <div className="hook-score-report__category-bars">
+              {categoryStats.slice(0, 6).map((item) => (
+                <div className="hook-score-report__category-row" key={item.name}>
+                  <span>{item.name}</span>
+                  <div
+                    className="hook-score-report__bar-track"
+                    aria-label={`${item.name}: average score ${formatScore(item.average, 1)}`}
+                  >
+                    <i style={{ width: `${(item.average / 100) * 100}%` }} />
                   </div>
+                  <strong>{formatScore(item.average, 1)}</strong>
                 </div>
-              </article>
-            );
-          })}
-        </section>
+              ))}
+            </div>
+          )}
+        </article>
+      </section>
 
-        <section className={`${CARD_CLASS} hidden lg:block`}>
-          <div className="overflow-x-auto">
-            <table className="min-w-[1260px] w-full text-sm">
-              <thead className="bg-slate-50/90">
-                <tr className="border-b border-slate-200">
-                  {[
-                    "Rank",
-                    "Product",
-                    "Brand / Model",
-                    "Hook",
-                    "Intent",
-                    "Trend",
-                    "Freshness",
-                    "Status",
-                    "Calculated",
-                    "Created",
-                    "Launch",
-                  ].map((heading) => (
-                    <th
-                      key={heading}
-                      className="whitespace-nowrap px-4 py-4 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500"
-                    >
-                      {heading}
-                    </th>
-                  ))}
+      <section className="hook-score-report__records" aria-labelledby="hook-score-table-title">
+        <div className="hook-score-report__filters">
+          <label className="hook-score-report__search">
+            <FaSearch aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search report data…"
+              aria-label="Search products"
+            />
+          </label>
+          <label>
+            <span className="sr-only">Date range</span>
+            <select
+              value={dateRange}
+              onChange={(event) => {
+                setDateRange(Number(event.target.value));
+                setPage(1);
+              }}
+            >
+              <option value="30">Date range: Last 30 days</option>
+              <option value="90">Date range: Last 90 days</option>
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">Category</span>
+            <select
+              value={category}
+              onChange={(event) => {
+                setCategory(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">Category: All</option>
+              {categories.map((name) => (
+                <option key={name} value={name}>Category: {name}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="hook-score-report__button hook-score-report__refresh"
+            type="button"
+            onClick={fetchReport}
+            disabled={loading}
+          >
+            <FaSyncAlt
+              className={loading ? "hook-score-report__spin" : ""}
+              aria-hidden="true"
+            />
+            {loading ? "Refreshing…" : "Refresh"}
+          </button>
+        </div>
+
+        <div className="hook-score-report__table-wrap">
+          <div className="hook-score-report__table-heading">
+            <div>
+              <h2 id="hook-score-table-title">Hook score by product</h2>
+              <p>Scores and review status for tracked smartphones</p>
+            </div>
+            <span>{formatCount(filteredRows.length)} products</span>
+          </div>
+          <div className="hook-score-report__table-scroll">
+            <table className="hook-score-report__table">
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Hook score</th>
+                  <th scope="col">vs average</th>
+                  <th scope="col">Review status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {sortedRows.map((row, index) => {
-                  const productImage = getPrimaryImage(row);
-                  const published = getPublished(row);
-
+              <tbody>
+                {pageRows.map((row) => {
+                  const score = row.reportScore;
+                  const difference =
+                    averageScore === null ? null : score - averageScore;
+                  const status = getScoreStatus(score);
                   return (
-                    <tr
-                      key={row?.product_id ?? `${row?.name}-${index}`}
-                      className="align-top transition hover:bg-[#F8FAFF]"
-                    >
-                      <td className="px-4 py-4">
-                        <RankBadge index={index} />
+                    <tr key={row.product_id || row.id || row.name}>
+                      <td>
+                        <span className="hook-score-report__product">
+                          <span className="hook-score-report__product-icon">
+                            <FaMobileAlt aria-hidden="true" />
+                          </span>
+                          <span>
+                            <strong>{row.name || "Untitled product"}</strong>
+                            <small>{row.brand_name || row.model || "Smartphone"}</small>
+                          </span>
+                        </span>
                       </td>
-                      <td className="min-w-[260px] px-4 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-                            {productImage ? (
-                              <img
-                                src={productImage}
-                                alt={row?.name || "Device"}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <FaMobileAlt className="text-xl text-slate-300" />
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-semibold text-slate-900">
-                              {row?.name || "-"}
-                            </div>
-                            <div className="mt-1 text-xs font-medium text-slate-500">
-                              ID: {row?.product_id ?? "-"}
-                            </div>
-                          </div>
-                        </div>
+                      <td>{getCategoryName(row)}</td>
+                      <td>
+                        <span className="hook-score-report__score">
+                          {formatScore(score, 1)}
+                        </span>
                       </td>
-                      <td className="min-w-[180px] px-4 py-4">
-                        <div className="font-medium text-slate-700">
-                          {row?.brand_name || row?.brand || "-"}
-                        </div>
-                        <div className="mt-1 text-xs text-slate-500">
-                          {row?.model || "-"}
-                        </div>
+                      <td>
+                        <span
+                          className={`hook-score-report__difference${difference !== null && difference >= 0 ? " is-positive" : " is-negative"}`}
+                        >
+                          {difference === null
+                            ? "—"
+                            : `${difference >= 0 ? "+" : ""}${formatScore(difference, 1)}`}
+                        </span>
                       </td>
-                      <td className="min-w-[90px] px-4 py-4">
-                        <ScoreBar value={row?.hook_score} />
-                      </td>
-                      <td className="min-w-[90px] px-4 py-4">
-                        <ScoreBar value={row?.buyer_intent} />
-                      </td>
-                      <td className="min-w-[90px] px-4 py-4">
-                        <ScoreBar value={row?.trend_velocity} />
-                      </td>
-                      <td className="min-w-[90px] px-4 py-4">
-                        <ScoreBar value={row?.freshness} />
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4">
-                        <StatusBadge published={published} />
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                        <div>{formatDateOnly(row?.hook_calculated_at)}</div>
-                        <div className="mt-1 text-xs text-slate-500">
-                          {formatTimeOnly(row?.hook_calculated_at)}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                        {formatDateOnly(row?.created_at)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                        {formatDateOnly(row?.launch_date)}
+                      <td>
+                        <span className={`hook-score-report__status is-${status.tone}`}>
+                          {status.label}
+                        </span>
                       </td>
                     </tr>
                   );
                 })}
+                {!loading && pageRows.length === 0 ? (
+                  <tr>
+                    <td className="hook-score-report__empty-cell" colSpan="5">
+                      {error
+                        ? "Hook Score data could not be loaded."
+                        : "No products match the selected filters."}
+                    </td>
+                  </tr>
+                ) : null}
+                {loading && rows.length === 0 ? (
+                  <tr>
+                    <td className="hook-score-report__empty-cell" colSpan="5">
+                      Loading Hook Score data…
+                    </td>
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           </div>
-        </section>
-      </div>
+          <footer className="hook-score-report__table-footer">
+            <span>
+              Showing {filteredRows.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}–
+              {Math.min(currentPage * PAGE_SIZE, filteredRows.length)} of{" "}
+              {filteredRows.length} products
+            </span>
+            <div className="hook-score-report__pagination">
+              <button
+                type="button"
+                aria-label="Previous page"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((value) => Math.max(1, value - 1))}
+              >
+                <FaChevronLeft aria-hidden="true" />
+              </button>
+              <span>Page {currentPage} of {pageCount}</span>
+              <button
+                type="button"
+                aria-label="Next page"
+                disabled={currentPage >= pageCount}
+                onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
+              >
+                <FaChevronRight aria-hidden="true" />
+              </button>
+            </div>
+          </footer>
+        </div>
+      </section>
     </div>
   );
 };

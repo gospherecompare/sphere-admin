@@ -109,88 +109,88 @@ const GlobalSearchResults = () => {
   );
 
   return (
-    <div className="space-y-5">
-      <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-        <p className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
+    <div >
+      <div >
+        <p >
           Global Search
         </p>
-        <h1 className="text-xl font-bold text-gray-900 mt-1">Search Results</h1>
-        <form onSubmit={handleSearchSubmit} className="mt-4">
-          <div className="relative w-full md:max-w-lg">
-            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+        <h1 >Search Results</h1>
+        <form onSubmit={handleSearchSubmit} >
+          <div >
+            <FaSearch  />
             <input
               type="text"
               value={inputValue}
               onChange={(event) => setInputValue(event.target.value)}
               placeholder="Search products or brands"
-              className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+
             />
           </div>
         </form>
       </div>
 
       {!query && (
-        <div className="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center text-gray-500">
+        <div >
           Enter a keyword to find products and brands.
         </div>
       )}
 
       {query && loading && (
-        <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500">
-          <FaSpinner className="animate-spin mx-auto text-lg" />
-          <p className="mt-2 text-sm">Searching for "{query}"...</p>
+        <div >
+          <FaSpinner  />
+          <p >Searching for "{query}"...</p>
         </div>
       )}
 
       {query && !loading && error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
+        <div >
           {error}
         </div>
       )}
 
       {query && !loading && !error && results.length === 0 && (
-        <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500">
+        <div >
           No results found for "{query}".
         </div>
       )}
 
       {query && !loading && !error && results.length > 0 && (
-        <div className="space-y-5">
+        <div >
           {productResults.length > 0 && (
-            <section className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
+            <section >
+              <h2 >
                 Products ({productResults.length})
               </h2>
-              <div className="space-y-2">
+              <div >
                 {productResults.map((item) => (
                   <button
                     key={`product-${item.id}`}
                     type="button"
                     onClick={() => openResult(item)}
-                    className="w-full text-left border border-gray-200 hover:border-blue-300 rounded-lg p-3 transition-colors"
+
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-lg bg-gray-100 overflow-hidden flex items-center justify-center flex-shrink-0">
+                    <div >
+                      <div >
                         {item.image_url ? (
                           <img
                             src={item.image_url}
                             alt={item.name}
-                            className="w-full h-full object-cover"
+
                           />
                         ) : (
-                          <FaMobileAlt className="text-gray-400" />
+                          <FaMobileAlt  />
                         )}
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-gray-900 truncate">
+                      <div >
+                        <p >
                           {item.name}
                         </p>
-                        <p className="text-xs text-gray-500 mt-0.5 truncate">
+                        <p >
                           {item.brand_name || "Unknown brand"} |{" "}
                           {formatProductType(item.product_type)}
                         </p>
                       </div>
-                      <FaArrowRight className="text-gray-400 text-xs flex-shrink-0" />
+                      <FaArrowRight  />
                     </div>
                   </button>
                 ))}
@@ -199,31 +199,31 @@ const GlobalSearchResults = () => {
           )}
 
           {brandResults.length > 0 && (
-            <section className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
+            <section >
+              <h2 >
                 Brands ({brandResults.length})
               </h2>
-              <div className="space-y-2">
+              <div >
                 {brandResults.map((item) => (
                   <button
                     key={`brand-${item.id}`}
                     type="button"
                     onClick={() => openResult(item)}
-                    className="w-full text-left border border-gray-200 hover:border-blue-300 rounded-lg p-3 transition-colors"
+
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center flex-shrink-0">
-                        <FaBuilding className="text-sm" />
+                    <div >
+                      <div >
+                        <FaBuilding  />
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-gray-900 truncate">
+                      <div >
+                        <p >
                           {item.name}
                         </p>
-                        <p className="text-xs text-gray-500 mt-0.5">
+                        <p >
                           Open brand management
                         </p>
                       </div>
-                      <FaArrowRight className="text-gray-400 text-xs flex-shrink-0" />
+                      <FaArrowRight  />
                     </div>
                   </button>
                 ))}

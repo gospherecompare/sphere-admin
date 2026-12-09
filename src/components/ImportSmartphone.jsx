@@ -69,17 +69,17 @@ const ImportSmartphones = ({
         type="file"
         accept=".xlsx,.xls,.csv"
         onChange={handleFile}
-        style={{ display: "none" }}
+
       />
 
       <button
         type="button"
         onClick={handleClick}
         disabled={isUploading}
-        className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold transition-all duration-150"
+
         title="Import Smartphones from Excel or CSV"
       >
-        {isUploading ? <FaSpinner className="animate-spin" /> : <FaUpload />}
+        {isUploading ? <FaSpinner  /> : <FaUpload />}
         <span>{isUploading ? "Importing..." : buttonLabel}</span>
       </button>
     </div>

@@ -3,6 +3,7 @@ import { Link, matchPath, useLocation } from "react-router-dom";
 import { FaChevronRight } from "react-icons/fa";
 
 const DASHBOARD_CRUMB = { label: "Dashboard", to: "/dashboard" };
+const ADMIN_CRUMB = { label: "Admin", to: "/dashboard" };
 
 const ROUTE_TRAILS = [
   {
@@ -170,16 +171,16 @@ const ROUTE_TRAILS = [
       DASHBOARD_CRUMB,
       { label: "Specifications", to: "/specifications/brands" },
       { label: "Categories", to: "/specifications/categories" },
-      { label: "Create Category" },
+      { label: "Create" },
     ],
   },
   {
     path: "/specifications/categories/edit/:categoryId",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Specifications", to: "/specifications/brands" },
       { label: "Categories", to: "/specifications/categories" },
-      { label: "Edit Category" },
+      { label: "Edit" },
     ],
   },
   {
@@ -200,7 +201,7 @@ const ROUTE_TRAILS = [
   },
   {
     path: "/specifications-manager",
-    trail: [DASHBOARD_CRUMB, { label: "Specifications Manager" }],
+    trail: [{ label: "Admin", to: "/dashboard" }, { label: "Specifications manager" }],
   },
   {
     path: "/smartphonesrating",
@@ -210,7 +211,11 @@ const ROUTE_TRAILS = [
   { path: "/user-management", trail: [DASHBOARD_CRUMB, { label: "Users" }] },
   {
     path: "/account-management",
-    trail: [DASHBOARD_CRUMB, { label: "My Account" }],
+    trail: [
+      ADMIN_CRUMB,
+      { label: "Settings", to: "/settings/compare-pages" },
+      { label: "Account management" },
+    ],
   },
   {
     path: "/permission-management",
@@ -218,7 +223,11 @@ const ROUTE_TRAILS = [
   },
   {
     path: "/change-password",
-    trail: [DASHBOARD_CRUMB, { label: "Change Password" }],
+    trail: [
+      DASHBOARD_CRUMB,
+      { label: "Settings", to: "/settings/compare-pages" },
+      { label: "Change password" },
+    ],
   },
 
   {
@@ -227,6 +236,24 @@ const ROUTE_TRAILS = [
       DASHBOARD_CRUMB,
       { label: "Settings", to: "/settings/compare-pages" },
       { label: "Compare Pages" },
+    ],
+  },
+  {
+    path: "/settings/gemini/generations/:id/edit",
+    trail: [
+      ADMIN_CRUMB,
+      { label: "Settings", to: "/settings/compare-pages" },
+      { label: "Gemini", to: "/settings/gemini" },
+      { label: "Edit generation" },
+    ],
+  },
+  {
+    path: "/settings/gemini/generations/:id",
+    trail: [
+      ADMIN_CRUMB,
+      { label: "Settings", to: "/settings/compare-pages" },
+      { label: "Gemini", to: "/settings/gemini" },
+      { label: "Generation details" },
     ],
   },
   {
@@ -240,9 +267,9 @@ const ROUTE_TRAILS = [
   {
     path: "/settings/spec-score-algorithms",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Settings", to: "/settings/compare-pages" },
-      { label: "Spec Score Algorithms" },
+      { label: "Spec score algorithms" },
     ],
   },
   {
@@ -256,32 +283,23 @@ const ROUTE_TRAILS = [
   {
     path: "/content/news-articles",
     trail: [
-      DASHBOARD_CRUMB,
-      { label: "Blog", to: "/content/news-articles" },
-      { label: "All Posts" },
+      ADMIN_CRUMB,
+      { label: "Content", to: "/content/news-articles" },
+      { label: "News articles" },
     ],
   },
   {
     path: "/content/blogs",
     trail: [
-      DASHBOARD_CRUMB,
-      { label: "Blog", to: "/content/news-articles" },
-      { label: "All Posts" },
+      ADMIN_CRUMB,
+      { label: "Content", to: "/content/news-articles" },
+      { label: "News articles" },
     ],
   },
-  {
-    path: "/marketing/affiliate-links",
-    trail: [
-      DASHBOARD_CRUMB,
-      { label: "Marketing", to: "/marketing/banners" },
-      { label: "Affiliate Links" },
-    ],
-  },
-
   {
     path: "/reports/productcategories",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
       { label: "Product Categories" },
     ],
@@ -289,7 +307,7 @@ const ROUTE_TRAILS = [
   {
     path: "/reports/productpublishstatus",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
       { label: "Product Publish Status" },
     ],
@@ -297,7 +315,7 @@ const ROUTE_TRAILS = [
   {
     path: "/reports/launch-timing",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
       { label: "Launch Timing" },
     ],
@@ -305,7 +323,7 @@ const ROUTE_TRAILS = [
   {
     path: "/reports/useractivity",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
       { label: "User Activity" },
     ],
@@ -313,7 +331,7 @@ const ROUTE_TRAILS = [
   {
     path: "/reports/recentactivity",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
       { label: "Recent Publish Activity" },
     ],
@@ -321,7 +339,7 @@ const ROUTE_TRAILS = [
   {
     path: "/reports/trending",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
       { label: "Trending Manager" },
     ],
@@ -329,7 +347,7 @@ const ROUTE_TRAILS = [
   {
     path: "/reports/hook-score",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
       { label: "Hook Score Report" },
     ],
@@ -337,15 +355,15 @@ const ROUTE_TRAILS = [
   {
     path: "/reports/feature-clicks",
     trail: [
-      DASHBOARD_CRUMB,
-      { label: "Feature Clicks", to: "/reports/feature-clicks" },
-      { label: "Reports" },
+      ADMIN_CRUMB,
+      { label: "Reports", to: "/reports/useractivity" },
+      { label: "Feature Click Analytics" },
     ],
   },
   {
     path: "/reports/search-popularity",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
       { label: "Search Popularity Report" },
     ],
@@ -353,15 +371,15 @@ const ROUTE_TRAILS = [
   {
     path: "/reports/compare-analytics",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
-      { label: "User Compare Manager" },
+      { label: "Compare Analytics" },
     ],
   },
   {
     path: "/reports/career-submissions",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
       { label: "Career Submissions" },
     ],
@@ -369,7 +387,7 @@ const ROUTE_TRAILS = [
   {
     path: "/reports/contact-submissions",
     trail: [
-      DASHBOARD_CRUMB,
+      ADMIN_CRUMB,
       { label: "Reports", to: "/reports/useractivity" },
       { label: "Contact Inbox" },
     ],
@@ -428,31 +446,24 @@ const Breadcrumbs = () => {
   if (!trail || trail.length === 0) return null;
 
   return (
-    <div className="hidden lg:block">
-      <nav aria-label="Breadcrumb" className="text-sm">
-        <ol className="flex flex-wrap items-center gap-y-1 text-slate-500">
+    <div className="admin-route-breadcrumbs">
+      <nav aria-label="Breadcrumb">
+        <ol>
           {trail.map((item, idx) => {
             const isLast = idx === trail.length - 1;
             const key = `${item.label}-${idx}`;
 
             return (
-              <li key={key} className="inline-flex items-center">
+              <li key={key}>
                 {isLast || !item.to ? (
-                  <span className="font-medium text-slate-400">
-                    {item.label}
-                  </span>
+                  <span>{item.label}</span>
                 ) : (
-                  <Link
-                    to={item.to}
-                    className="font-medium text-slate-600 transition-colors hover:text-slate-900"
-                  >
-                    {item.label}
-                  </Link>
+                  <Link to={item.to}>{item.label}</Link>
                 )}
 
                 {!isLast && (
-                  <span className="mx-2 text-slate-300" aria-hidden="true">
-                    <FaChevronRight className="text-[9px]" />
+                  <span aria-hidden="true">
+                    <FaChevronRight />
                   </span>
                 )}
               </li>

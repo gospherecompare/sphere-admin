@@ -1,3 +1,4 @@
+import CommonTable from "./CommonTable";
 import React, { useState } from "react";
 import {
   ChevronDown,
@@ -87,18 +88,18 @@ export const AdvancedDataTable = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div >
       {/* Header */}
       {(title || filterable || exportable) && (
-        <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+        <div >
           {title && (
-            <h3 className="text-xl font-semibold text-gray-900">{title}</h3>
+            <h3 >{title}</h3>
           )}
-          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <div >
             {filterable && (
-              <div className="relative flex-1 sm:flex-none">
+              <div >
                 <Filter
-                  className="absolute left-3 top-3 text-gray-400"
+
                   size={16}
                 />
                 <input
@@ -109,12 +110,12 @@ export const AdvancedDataTable = ({
                     setFilterText(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg w-full focus-ring"
+
                 />
               </div>
             )}
             {exportable && (
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+              <button >
                 <Download size={16} />
                 <span>Export</span>
               </button>
@@ -125,23 +126,23 @@ export const AdvancedDataTable = ({
 
       {/* Bulk Actions */}
       {selectable && selectedRows.size > 0 && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 flex items-center justify-between">
-          <p className="text-blue-900 font-medium">
+        <div >
+          <p >
             {selectedRows.size} selected
           </p>
-          <button className="text-red-600 hover:text-red-700 font-medium">
+          <button >
             Delete Selected
           </button>
         </div>
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
-        <table className="w-full">
-          <thead className="bg-gray-50 border-b border-gray-200">
+      <div >
+        <CommonTable >
+          <thead>
             <tr>
               {selectable && (
-                <th className="px-4 py-3 text-left">
+                <th>
                   <input
                     type="checkbox"
                     checked={
@@ -149,19 +150,17 @@ export const AdvancedDataTable = ({
                       displayedData.length > 0
                     }
                     onChange={handleSelectAll}
-                    className="w-4 h-4 rounded border-gray-300"
+
                   />
                 </th>
               )}
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3 text-left font-semibold text-gray-700 text-sm ${
-                    sortable ? "cursor-pointer hover:bg-gray-100" : ""
-                  }`}
+
                   onClick={() => sortable && handleSort(col.key)}
                 >
-                  <div className="flex items-center gap-2">
+                  <div >
                     {col.label}
                     {sortable &&
                       sortConfig.key === col.key &&
@@ -174,7 +173,7 @@ export const AdvancedDataTable = ({
                 </th>
               ))}
               {(onEdit || onDelete) && (
-                <th className="px-4 py-3 text-right font-semibold text-gray-700 text-sm">
+                <th>
                   Actions
                 </th>
               )}
@@ -184,37 +183,37 @@ export const AdvancedDataTable = ({
             {displayedData.map((row, idx) => (
               <tr
                 key={idx}
-                className="border-b border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer"
+
                 onClick={() => onRowClick?.(row)}
               >
                 {selectable && (
                   <td
-                    className="px-4 py-3"
+
                     onClick={(e) => e.stopPropagation()}
                   >
                     <input
                       type="checkbox"
                       checked={selectedRows.has(startIdx + idx)}
                       onChange={() => handleSelectRow(startIdx + idx)}
-                      className="w-4 h-4 rounded border-gray-300"
+
                     />
                   </td>
                 )}
                 {columns.map((col) => (
-                  <td key={col.key} className="px-4 py-3 text-sm text-gray-900">
+                  <td key={col.key}>
                     {col.render ? col.render(row[col.key], row) : row[col.key]}
                   </td>
                 ))}
                 {(onEdit || onDelete) && (
                   <td
-                    className="px-4 py-3 text-right"
+
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="flex items-center justify-end gap-2">
+                    <div >
                       {onEdit && (
                         <button
                           onClick={() => onEdit(row)}
-                          className="text-blue-600 hover:text-blue-700 p-2 hover:bg-blue-50 rounded"
+
                         >
                           <Edit2 size={16} />
                         </button>
@@ -222,7 +221,7 @@ export const AdvancedDataTable = ({
                       {onDelete && (
                         <button
                           onClick={() => onDelete(row)}
-                          className="text-red-600 hover:text-red-700 p-2 hover:bg-red-50 rounded"
+
                         >
                           <Trash2 size={16} />
                         </button>
@@ -233,27 +232,23 @@ export const AdvancedDataTable = ({
               </tr>
             ))}
           </tbody>
-        </table>
+        </CommonTable>
       </div>
 
       {/* Pagination */}
       {pagination && totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-gray-600">
+        <div >
+          <p >
             Showing {startIdx + 1} to{" "}
             {Math.min(startIdx + pageSize, sortedData.length)} of{" "}
             {sortedData.length}
           </p>
-          <div className="flex gap-2">
+          <div >
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
               <button
                 key={page}
                 onClick={() => setCurrentPage(page)}
-                className={`px-3 py-2 rounded-lg font-medium transition-colors ${
-                  page === currentPage
-                    ? "bg-purple-600 text-white"
-                    : "border border-gray-300 text-gray-700 hover:bg-gray-50"
-                }`}
+
               >
                 {page}
               </button>
@@ -286,7 +281,7 @@ export const Form = ({
         e.preventDefault();
         onSubmit?.();
       }}
-      className={`${layoutClass} ${gap} ${className}`}
+
     >
       {children}
     </form>
@@ -316,17 +311,17 @@ export const Modal = ({
   }[size];
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div >
       <div
-        className={`bg-white rounded-xl shadow-xl ${sizeClass} w-full max-h-screen overflow-y-auto`}
+
       >
         {/* Header */}
         {title && (
-          <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+          <div >
+            <h2 >{title}</h2>
             <button
               onClick={onClose}
-              className="text-gray-500 hover:text-gray-700 p-1"
+
               aria-label="Close"
             >
               ✕
@@ -335,11 +330,11 @@ export const Modal = ({
         )}
 
         {/* Body */}
-        <div className={`p-6 ${className}`}>{children}</div>
+        <div >{children}</div>
 
         {/* Footer */}
         {footer && (
-          <div className="px-6 py-4 border-t border-gray-200 flex gap-3 justify-end">
+          <div >
             {footer}
           </div>
         )}
@@ -370,22 +365,14 @@ export const Tabs = ({
   }[variant];
 
   return (
-    <div className="w-full">
+    <div >
       {/* Tab buttons */}
-      <div className={`flex gap-1 ${variantClass}`}>
+      <div >
         {tabs.map((tab, idx) => (
           <button
             key={idx}
             onClick={() => handleChange(idx)}
-            className={`px-4 py-2 font-medium text-sm transition-colors rounded-t-lg ${
-              activeTab === idx
-                ? variant === "pills"
-                  ? "bg-white text-purple-600 shadow"
-                  : "text-purple-600 border-b-2 border-purple-600"
-                : variant === "pills"
-                  ? "text-gray-600"
-                  : "text-gray-600 hover:text-gray-900"
-            }`}
+
           >
             {tab.label}
           </button>
@@ -393,7 +380,7 @@ export const Tabs = ({
       </div>
 
       {/* Tab content */}
-      <div className="mt-6">{tabs[activeTab]?.content}</div>
+      <div >{tabs[activeTab]?.content}</div>
     </div>
   );
 };
@@ -416,26 +403,24 @@ export const Accordion = ({ items = [], allowMultiple = false }) => {
   };
 
   return (
-    <div className="space-y-2">
+    <div >
       {items.map((item, idx) => (
         <div
           key={idx}
-          className="border border-gray-200 rounded-lg overflow-hidden"
+
         >
           <button
             onClick={() => toggleItem(idx)}
-            className="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-50 transition-colors"
+
           >
-            <span className="font-medium text-gray-900">{item.title}</span>
+            <span >{item.title}</span>
             <ChevronDown
               size={20}
-              className={`text-gray-500 transition-transform ${
-                openItems.has(idx) ? "rotate-180" : ""
-              }`}
+
             />
           </button>
           {openItems.has(idx) && (
-            <div className="px-4 py-3 border-t border-gray-200 text-gray-700">
+            <div >
               {item.content}
             </div>
           )}
