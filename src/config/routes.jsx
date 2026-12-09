@@ -21,7 +21,7 @@ const PermissionManagement = lazy(
 );
 const SpecificationsManager = lazy(() => import("../components/SpecMangement"));
 const MobileRatingCard = lazy(() => import("../components/Rating"));
-const ChangePasswordModal = lazy(() => import("../components/Changepassword"));
+const ChangePasswordPage = lazy(() => import("../components/Changepassword"));
 const AccountManagement = lazy(() => import("../components/AccountManagement"));
 const CreateLaptop = lazy(() => import("../components/CreateLaptop"));
 const CreateHomeAppliance = lazy(() => import("../components/CreateAppliance"));
@@ -68,7 +68,6 @@ const CareerSubmissions = lazy(
 const ContactSubmissions = lazy(
   () => import("../components/Reports/ContactSubmissions"),
 );
-const BannerManager = lazy(() => import("../components/BannerManager"));
 const EditLaptop = lazy(() => import("../components/EditLaptop"));
 const EditHomeAppliance = lazy(() => import("../components/EditAppliance"));
 const CompareScoring = lazy(
@@ -211,7 +210,7 @@ export const ROUTE_CONFIG = {
   },
   changePassword: {
     path: "/change-password",
-    component: ChangePasswordModal,
+    component: ChangePasswordPage,
     label: "Change Password",
   },
 
@@ -278,16 +277,10 @@ export const ROUTE_CONFIG = {
     label: "News Articles",
   },
 
-  // Marketing
   onlineStoreManagement: {
     path: "/specifications/store",
     component: OnlineStoreManagement,
     label: "Online Store Management",
-  },
-  bannerManagement: {
-    path: "/marketing/banners",
-    component: BannerManager,
-    label: "Banner Management",
   },
 
   // Reports & Analytics
@@ -329,7 +322,7 @@ export const ROUTE_CONFIG = {
   featureClicksReport: {
     path: "/reports/feature-clicks",
     component: FeatureClicksReport,
-    label: "Feature Clicks Report",
+    label: "Feature Click Analytics",
   },
   searchPopularityReport: {
     path: "/reports/search-popularity",
@@ -339,12 +332,12 @@ export const ROUTE_CONFIG = {
   compareAnalyticsReport: {
     path: "/reports/compare-analytics",
     component: CompareAnalytics,
-    label: "User Compare Manager",
+    label: "Compare Analytics",
   },
   careerSubmissionsReport: {
     path: "/reports/career-submissions",
     component: CareerSubmissions,
-    label: "Career Submissions Report",
+    label: "Career Submissions",
   },
   contactSubmissionsReport: {
     path: "/reports/contact-submissions",

@@ -23,7 +23,7 @@ import UserManagement from "./components/Usermanagment";
 import PermissionManagement from "./components/Permissionmangement";
 import SpecificationsManager from "./components/SpecMangement";
 import MobileRatingCard from "./components/Rating";
-import ChangePasswordModal from "./components/Changepassword";
+import ChangePasswordPage from "./components/Changepassword";
 import AccountManagement from "./components/AccountManagement";
 import CreateLaptop from "./components/CreateLaptop";
 import CreateHomeAppliance from "./components/CreateAppliance";
@@ -48,8 +48,6 @@ import CompareAnalytics from "./components/Reports/CompareAnalytics";
 import CareerSubmissions from "./components/Reports/CareerSubmissions";
 import ContactSubmissions from "./components/Reports/ContactSubmissions";
 import EmailSubscribers from "./components/Reports/EmailSubscribers";
-import BannerManager from "./components/BannerManager";
-import AffiliatePlacementManager from "./components/AffiliatePlacementManager";
 import EditLaptop from "./components/EditLaptop";
 import EditHomeAppliance from "./components/EditAppliance";
 import CompareScoring from "./components/Settings/CompareScoring";
@@ -185,46 +183,24 @@ const GlobalLoadingExperience = () => {
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-[9998] h-1 overflow-hidden bg-indigo-50/70">
-        <div className="hooks-admin-route-progress h-full rounded-r-full bg-gradient-to-r from-[#4C35F2] via-sky-400 to-emerald-400" />
-      </div>
-
       {showPanel ? (
         <div
+          className="hooks-global-sync-panel"
           role="status"
           aria-live="polite"
-          className="hooks-admin-loader-panel pointer-events-none fixed bottom-5 left-4 right-4 z-[9997] mx-auto max-w-sm rounded-2xl border border-indigo-100/80 bg-white/95 p-4 shadow-[0_18px_55px_rgba(15,23,42,0.16)] backdrop-blur-md sm:left-auto sm:right-6 sm:mx-0"
         >
-          <div className="flex items-center gap-3">
-            <div
-              className="hooks-admin-loader-bot relative h-12 w-12 shrink-0"
-              aria-hidden="true"
-            >
-              <span className="hooks-admin-loader-bot-antenna" />
-              <span className="hooks-admin-loader-bot-face">
-                <span className="hooks-admin-loader-bot-eyes">
-                  <span />
-                  <span />
-                </span>
-                <span className="hooks-admin-loader-bot-mouth" />
-              </span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-950">
-                Syncing workspace data
-              </p>
-              <p className="mt-0.5 text-xs leading-5 text-slate-500">
-                Fetching the latest products, reports, and publishing signals.
-              </p>
-            </div>
+          <div className="hooks-global-sync-spinner" aria-hidden="true">
+            <span />
           </div>
-          <div className="mt-3 grid grid-cols-4 gap-1.5">
-            {[0, 1, 2, 3].map((index) => (
-              <span
-                key={index}
-                className="hooks-admin-loader-pill h-1.5 rounded-full bg-indigo-100"
-                style={{ animationDelay: `${index * 120}ms` }}
-              />
+          <div className="hooks-global-sync-copy">
+            <p className="hooks-global-sync-title">Syncing workspace data</p>
+            <p className="hooks-global-sync-description">
+              Fetching the latest products, reports, and publishing signals.
+            </p>
+          </div>
+          <div className="hooks-global-sync-indicator" aria-hidden="true">
+            {[0, 1, 2].map((index) => (
+              <span key={index} />
             ))}
           </div>
         </div>
@@ -262,6 +238,7 @@ const MainLayout = ({
   clearAuth,
 }) => {
   const location = useLocation();
+  const [breadcrumbTail, setBreadcrumbTail] = useState(null);
   useEffect(() => {
     if (isMobile) {
       setSidebarOpen(false);
@@ -289,40 +266,40 @@ const MainLayout = ({
 
   if (isApiTesterWorkspace) {
     return (
-      <div className="relative isolate min-h-screen bg-[#F5F7FF]">
-        {isMobile ? (
-          <Sidebar
-            collapsed={false}
-            isMobile
-            mobileOpen={sidebarOpen}
-            setMobileOpen={setSidebarOpen}
-            onLogout={() => clearAuth("logout")}
-          />
-        ) : null}
+      <div className="hooks-admin-shell">
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          setCollapsed={setSidebarCollapsed}
+          isMobile={isMobile}
+          mobileOpen={sidebarOpen}
+          setMobileOpen={setSidebarOpen}
+          onLogout={() => clearAuth("logout")}
+        />
 
-        <div className="flex min-h-screen min-w-0 flex-col bg-[#F5F7FF]">
+        <div className="hooks-admin-main">
           <Navbar
-            onToggleSidebar={isMobile ? toggleSidebar : () => {}}
+            onToggleSidebar={toggleSidebar}
             sidebarOpen={sidebarOpen}
             isMobile={isMobile}
+            breadcrumbTail={breadcrumbTail}
             onLogout={() => clearAuth("logout")}
           />
 
-
-
-          <div
-            key={`${location.pathname}${location.search}${location.hash}`}
-            className="min-h-0 flex-1"
-          >
-            <Outlet />
-          </div>
+          <main className="hooks-admin-main-content">
+            <div
+              className="hooks-admin-content"
+              key={`${location.pathname}${location.search}${location.hash}`}
+            >
+              <Outlet />
+            </div>
+          </main>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="hooks-admin-shell relative isolate flex h-screen overflow-hidden bg-[#F6F8FF]">
+    <div className="hooks-admin-shell">
       <Sidebar
         collapsed={sidebarCollapsed}
         isMobile={isMobile}
@@ -331,28 +308,30 @@ const MainLayout = ({
         onLogout={() => clearAuth("logout")}
       />
 
-      <div className="hooks-admin-main flex min-w-0 flex-1 flex-col bg-[#F6F8FF]">
+      <div className="hooks-admin-main">
         <Navbar
           onToggleSidebar={toggleSidebar}
           sidebarOpen={sidebarOpen}
           isMobile={isMobile}
+          breadcrumbTail={breadcrumbTail}
           onLogout={() => clearAuth("logout")}
         />
-        <main className="hooks-admin-content flex-1 overflow-x-hidden overflow-y-auto bg-[#F6F8FF] p-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:h-0 [&::-webkit-scrollbar]:w-0">
-
-
-          <div
-            className={`mx-auto flex w-full max-w-[1720px] flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-6 lg:py-6 ${
-              isMobile ? "gap-3 px-2 py-3 sm:px-2 sm:py-3" : ""
-            }`}
-          >
-            {isMobile ? null : <Breadcrumbs />}
+        <main className="hooks-admin-main-content">
+          <div className="hooks-admin-content hooks-admin-content-with-footer">
+            {isMobile &&
+            ["/products/tvs/import", "/specifications-manager"].includes(
+              location.pathname,
+            ) ? (
+              <Breadcrumbs />
+            ) : null}
             <WorkspacePageHeader />
             <div key={`${location.pathname}${location.search}${location.hash}`}>
-              <Outlet />
+              <Outlet context={setBreadcrumbTail} />
             </div>
-            <footer className="mt-8 border-t border-slate-200 py-4 text-center text-sm text-gray-500">
-              &copy; {new Date().getFullYear()} MobilesX. All rights reserved.
+            <footer className="hooks-admin-footer">
+              <span>
+                &copy; {new Date().getFullYear()} MobilesX. All rights reserved.
+              </span>
             </footer>
           </div>
         </main>
@@ -368,7 +347,7 @@ function App() {
 
   useEffect(() => {
     const checkMobile = () => {
-      const mobileViewport = window.innerWidth < 1024;
+      const mobileViewport = window.innerWidth <= 760;
       setIsMobile((previous) => {
         if (previous && !mobileViewport) {
           setSidebarOpen(false);
@@ -780,7 +759,7 @@ function App() {
             path="change-password"
             element={
               <RouteAccessGate path="/change-password">
-                <ChangePasswordModal />
+                <ChangePasswordPage />
               </RouteAccessGate>
             }
           />
@@ -917,30 +896,6 @@ function App() {
                 message="You need product or settings access to open this page."
               >
                 <OnlineStoreManagement />
-              </RouteAccessGate>
-            }
-          />
-          <Route
-            path="marketing/banners"
-            element={
-              <RouteAccessGate
-                path="/marketing/banners"
-                title="Marketing access required"
-                message="You need marketing access to open this page."
-              >
-                <BannerManager />
-              </RouteAccessGate>
-            }
-          />
-          <Route
-            path="marketing/affiliate-links"
-            element={
-              <RouteAccessGate
-                path="/marketing/affiliate-links"
-                title="Marketing access required"
-                message="You need marketing access to open affiliate link controls."
-              >
-                <AffiliatePlacementManager />
               </RouteAccessGate>
             }
           />
@@ -1103,10 +1058,6 @@ function App() {
           <Route
             path="content"
             element={<Navigate to="/content/news-articles" replace />}
-          />
-          <Route
-            path="marketing"
-            element={<Navigate to="/marketing/banners" replace />}
           />
           <Route
             path="reports"

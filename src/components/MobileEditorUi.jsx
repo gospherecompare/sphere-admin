@@ -1,4 +1,5 @@
 import React from "react";
+import "./MobileEditorUi.css";
 
 export const editorFieldClassName =
   "h-11 w-full border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#345CFF] focus:bg-white focus:ring-0";
@@ -22,24 +23,6 @@ export const editorSectionBodyClassName =
   "px-2 py-3 sm:px-3 sm:py-4 lg:px-4";
 export const editorSectionButtonClassName =
   "w-full border-b border-slate-200 px-2 py-3 text-left transition hover:bg-slate-50 sm:px-3 lg:px-4";
-
-const STATUS_TONE_CLASSES = {
-  neutral: "border-slate-200 bg-slate-50 text-slate-700",
-  success: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  warning: "border-amber-200 bg-amber-50 text-amber-700",
-  danger: "border-rose-200 bg-rose-50 text-rose-700",
-  info: "border-blue-200 bg-blue-50 text-blue-700",
-  indigo: "border-indigo-200 bg-indigo-50 text-indigo-700",
-};
-
-const SCORE_TONE_CLASSES = {
-  emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  blue: "border-blue-200 bg-blue-50 text-blue-700",
-  indigo: "border-indigo-200 bg-indigo-50 text-indigo-700",
-  violet: "border-violet-200 bg-violet-50 text-violet-700",
-  amber: "border-amber-200 bg-amber-50 text-amber-700",
-  slate: "border-slate-200 bg-slate-50 text-slate-700",
-};
 
 export const normalizeScoreValue = (value) => {
   if (value === null || value === undefined || value === "") return null;
@@ -103,9 +86,11 @@ export const summarizeVariants = (variants = []) => {
 };
 
 export function EditorStatusChip({ label, tone = "neutral", className = "" }) {
-  const toneClass = STATUS_TONE_CLASSES[tone] || STATUS_TONE_CLASSES.neutral;
   return (
-    <span className={`inline-flex items-center border px-2 py-1 text-xs font-semibold ${toneClass} ${className}`}>
+    <span
+      className={`mobile-editor-status-chip ${className}`.trim()}
+      data-tone={tone}
+    >
       {label}
     </span>
   );
@@ -113,8 +98,8 @@ export function EditorStatusChip({ label, tone = "neutral", className = "" }) {
 
 export function EditorTabBar({ tabs, activeTab, onSelect }) {
   return (
-    <div className="min-w-0 bg-transparent">
-      <div className="flex min-w-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <nav className="mobile-editor-tabbar" aria-label="Product editor sections">
+      <div className="mobile-editor-tablist" role="tablist">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           const Icon = tab.icon;
@@ -123,66 +108,106 @@ export function EditorTabBar({ tabs, activeTab, onSelect }) {
               key={tab.id}
               type="button"
               onClick={() => onSelect(tab.id)}
-              className={`inline-flex min-h-12 shrink-0 items-center justify-center gap-2 border-b-2 px-3 py-3 text-center text-sm font-semibold transition ${
-                active
-                  ? "border-[#345CFF] text-[#345CFF]"
-                  : "border-transparent text-slate-600 hover:text-slate-950"
-              }`}
+              className={`mobile-editor-tab${active ? " is-active" : ""}`}
+              role="tab"
+              aria-selected={active}
             >
-              {Icon ? <Icon className="text-sm" /> : null}
-              <span className="truncate">{tab.label}</span>
+              {Icon ? <Icon aria-hidden="true" /> : null}
+              <span>{tab.label}</span>
             </button>
           );
         })}
       </div>
-    </div>
+    </nav>
+  );
+}
+
+export function EditorStepper({ steps, activeStep, onSelect }) {
+  const activeIndex = steps.findIndex((step) => step.id === activeStep);
+
+  return (
+    <nav className="mobile-editor-stepper" aria-label="Product editing steps">
+      {steps.map((step, index) => {
+        const complete = index < activeIndex;
+        const active = step.id === activeStep;
+        return (
+          <React.Fragment key={step.id}>
+            {index > 0 ? (
+              <span
+                className={`mobile-editor-step-connector${complete ? " is-complete" : ""}`}
+                aria-hidden="true"
+              />
+            ) : null}
+            <button
+              type="button"
+              className={`mobile-editor-step${active ? " is-active" : ""}${complete ? " is-complete" : ""}`}
+              onClick={() => onSelect(step.id)}
+              aria-current={active ? "step" : undefined}
+            >
+              <span className="mobile-editor-step-marker">
+                {complete ? "✓" : index + 1}
+              </span>
+              <span>{step.label}</span>
+            </button>
+          </React.Fragment>
+        );
+      })}
+    </nav>
   );
 }
 
 export function EditorSidebarCard({
   title,
+  description,
   actionLabel,
   onAction,
   actionDisabled = false,
   children,
   footer,
+  className = "",
 }) {
   return (
-    <section className={editorCardClassName}>
-      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-2 py-3 sm:px-3">
-        <h2 className="text-sm font-semibold text-slate-950">{title}</h2>
+    <section className={`mobile-editor-sidebar-card ${className}`.trim()}>
+      <div className="mobile-editor-sidebar-heading">
+        <div>
+          <h2>{title}</h2>
+          {description ? <p>{description}</p> : null}
+        </div>
         {actionLabel ? (
           <button
             type="button"
             onClick={onAction}
             disabled={actionDisabled}
-            className="text-xs font-semibold text-[#345CFF] transition hover:text-[#274eef] disabled:cursor-not-allowed disabled:opacity-50"
+            className="mobile-editor-sidebar-heading-action"
           >
             {actionLabel}
           </button>
         ) : null}
       </div>
-      <div className="px-2 py-3 sm:px-3">{children}</div>
-      {footer ? <div className="border-t border-slate-200 px-2 py-3 sm:px-3">{footer}</div> : null}
+      <div className="mobile-editor-sidebar-body">{children}</div>
+      {footer ? (
+        <div className="mobile-editor-sidebar-footer">{footer}</div>
+      ) : null}
     </section>
   );
 }
 
 export function EditorSidebarRow({ label, value, valueClassName = "" }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-slate-200 py-2 last:border-b-0">
-      <p className="text-sm text-slate-500">{label}</p>
-      <div className={`text-right text-sm font-medium text-slate-700 ${valueClassName}`}>{value}</div>
+    <div className="mobile-editor-sidebar-row">
+      <p>{label}</p>
+      <div className={`mobile-editor-sidebar-value ${valueClassName}`.trim()}>
+        {value}
+      </div>
     </div>
   );
 }
 
 export function EditorScorePill({ label, value, tone = "slate" }) {
-  const toneClass = SCORE_TONE_CLASSES[tone] || SCORE_TONE_CLASSES.slate;
   return (
-    <div className="border border-slate-200 bg-white px-2 py-2">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{label}</p>
-      <span className={`mt-2 inline-flex min-w-[2.5rem] items-center justify-center border px-2 py-1 text-sm font-semibold ${toneClass}`}>
+    <div className="mobile-editor-score-pill" data-tone={tone}>
+      <p>{label}</p>
+      <span>
         {value}
       </span>
     </div>

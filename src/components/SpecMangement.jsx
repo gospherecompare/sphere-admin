@@ -1,195 +1,163 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
+  FaCheckCircle,
   FaCog,
+  FaDownload,
+  FaEdit,
+  FaExclamationTriangle,
+  FaMicrochip,
   FaPlus,
   FaSearch,
-  FaSyncAlt,
-  FaEdit,
   FaTrash,
-  FaCheckCircle,
-  FaExclamationTriangle,
-  FaInfoCircle,
-  FaMicrochip,
-  FaHdd,
-  FaRulerCombined,
 } from "react-icons/fa";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
 import { requestDeleteApproval } from "../utils/deleteApproval";
+import CommonTable from "./Ui/CommonTable";
+import "./SpecMangement.css";
+
+const FIELD_KEYS = ["ram", "storage", "product_type"];
+const CATEGORY_TABS = [
+  { label: "All groups", value: "all" },
+  { label: "Smartphones", value: "smartphone" },
+  { label: "Laptops", value: "desktop/laptop" },
+  { label: "TVs", value: "tv" },
+  { label: "Audio", value: "audio" },
+];
+
+const categoryKey = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (!normalized) return "unassigned";
+  if (normalized.includes("phone")) return "smartphone";
+  if (normalized.includes("laptop") || normalized.includes("desktop")) {
+    return "desktop/laptop";
+  }
+  if (normalized.includes("tv") || normalized.includes("television")) return "tv";
+  if (normalized.includes("audio")) return "audio";
+  return normalized;
+};
+
+const categoryLabel = (value) => {
+  const key = categoryKey(value);
+  if (key === "smartphone") return "Smartphones";
+  if (key === "desktop/laptop") return "Laptops";
+  if (key === "tv") return "TVs";
+  if (key === "audio") return "Audio";
+  if (key === "unassigned") return "Unassigned";
+  return String(value || "").replace(/\b\w/g, (letter) => letter.toUpperCase());
+};
+
+const rowStatus = (spec) => {
+  const status = String(spec.status || "").toLowerCase();
+  if (["review", "needs review", "pending"].includes(status)) return "review";
+  if (!spec.ram || !spec.storage) return "review";
+  return "active";
+};
+
+const formatUpdatedDate = (spec) => {
+  const value = spec.updated_at || spec.updatedAt || spec.created_at || spec.createdAt;
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+};
 
 const SpecificationsManager = () => {
-  // State management
   const [specs, setSpecs] = useState([]);
-  const [filteredSpecs, setFilteredSpecs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [fieldFilter, setFieldFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [toast, setToast] = useState(null);
-  const [formData, setFormData] = useState({
-    id: "",
-    ram: "",
-    storage: "",
-    long: "",
-  });
+  const [formData, setFormData] = useState({ id: "", ram: "", storage: "", long: "" });
   const [deleteId, setDeleteId] = useState(null);
+  const itemsPerPage = 5;
 
-  const itemsPerPage = 10;
-
-  // Fetch specifications on component mount
-  useEffect(() => {
-    fetchSpecs();
-  }, []);
-
-  // Filter specs when search term changes
-  useEffect(() => {
-    if (searchTerm) {
-      const filtered = specs.filter(
-        (spec) =>
-          (spec.ram && spec.ram.toString().includes(searchTerm)) ||
-          (spec.storage && spec.storage.toString().includes(searchTerm)) ||
-          (spec.long && spec.long.toString().includes(searchTerm)) ||
-          spec.id.toString().includes(searchTerm),
-      );
-      setFilteredSpecs(filtered);
-      setCurrentPage(1);
-    } else {
-      setFilteredSpecs(specs);
-    }
-  }, [searchTerm, specs]);
-
-  // Calculate statistics
-  const stats = {
-    ramCount: specs.filter((spec) => spec.ram).length,
-    storageCount: specs.filter((spec) => spec.storage).length,
-    longCount: specs.filter((spec) => spec.long).length,
+  const showToast = (title, message, type = "success") => {
+    setToast({ title, message, type });
+    window.setTimeout(() => setToast(null), 3000);
   };
 
-  // Pagination calculations
-  const totalPages = Math.ceil(filteredSpecs.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = Math.min(startIndex + itemsPerPage, filteredSpecs.length);
-  const currentItems = filteredSpecs.slice(startIndex, endIndex);
-
-  // API Functions
   const fetchSpecs = async () => {
     setLoading(true);
     try {
-      const response = await fetch(buildUrl("/api/specs"), {
+      const token = Cookies.get("authToken");
+      const response = await fetch(buildUrl("/api/ram-storage-config"), {
         headers: {
-          Authorization: `Bearer ${Cookies.get("authToken") || "demo-token"}`,
+          Authorization: token ? `Bearer ${token}` : "",
           "Content-Type": "application/json",
         },
       });
-
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
-
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
-      setSpecs(data.data || []);
-      setFilteredSpecs(data.data || []);
-      showToast("Success", "Specifications loaded successfully", "success");
+      const rows = Array.isArray(data.data) ? data.data : [];
+      setSpecs(rows);
     } catch (error) {
-      console.error("Error fetching specs:", error);
+      console.error("Error fetching specifications:", error);
       showToast("Error", "Failed to load specifications", "error");
     } finally {
       setLoading(false);
     }
   };
 
-  const createSpec = async () => {
-    const { ram, storage, long } = formData;
+  useEffect(() => {
+    fetchSpecs();
+  }, []);
 
-    if (!ram && !storage && !long) {
-      showToast("Validation Error", "At least one field is required", "error");
-      return;
-    }
-
-    const specData = {
-      ram: ram || null,
-      storage: storage || null,
-      long: long || null,
-    };
-
-    try {
-      const response = await fetch(buildUrl("/api/specs"), {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${Cookies.get("authToken") || "demo-token"}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(specData),
-      });
-
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
-
-      showToast("Success", "Specification created successfully", "success");
-      setShowModal(false);
-      resetForm();
-      fetchSpecs();
-    } catch (error) {
-      console.error("Error creating spec:", error);
-      showToast("Error", "Failed to create specification", "error");
-    }
-  };
-
-  const deleteSpec = async () => {
-    if (!deleteId) return;
-    const deleteApproval = requestDeleteApproval({
-      itemName: `specification ${deleteId}`,
-      itemLabel: "specification",
+  const filteredSpecs = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+    return specs.filter((spec) => {
+      const matchesQuery = !query || [spec.id, spec.ram, spec.storage, spec.long, spec.product_type]
+        .some((value) => String(value || "").toLowerCase().includes(query));
+      const matchesCategory = categoryFilter === "all" || categoryKey(spec.product_type || spec.long) === categoryFilter;
+      const matchesField = fieldFilter === "all" || Boolean(spec[fieldFilter] || (fieldFilter === "product_type" && spec.long));
+      const matchesStatus = statusFilter === "all" || rowStatus(spec) === statusFilter;
+      return matchesQuery && matchesCategory && matchesField && matchesStatus;
     });
-    if (!deleteApproval) return;
-    if (deleteApproval.error) {
-      showToast("Delete Blocked", deleteApproval.error, "error");
-      return;
-    }
+  }, [specs, searchTerm, categoryFilter, fieldFilter, statusFilter]);
 
-    try {
-      const response = await fetch(buildUrl(`/api/specs/${deleteId}`), {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${Cookies.get("authToken") || "demo-token"}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(deleteApproval),
-      });
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, categoryFilter, fieldFilter, statusFilter]);
 
-      if (!response.ok) {
-        const errorBody = await response.json().catch(() => ({}));
-        throw new Error(
-          errorBody.message ||
-            errorBody.error ||
-            `HTTP error! status: ${response.status}`,
-        );
-      }
+  const fieldCount = specs.reduce(
+    (total, spec) => total + FIELD_KEYS.filter((key) => spec[key] || (key === "product_type" && spec.long)).length,
+    0,
+  );
+  const categoryCount = new Set(
+    specs.map((spec) => categoryKey(spec.product_type || spec.long)).filter((category) => category !== "unassigned"),
+  ).size;
+  const reviewCount = specs.filter((spec) => rowStatus(spec) === "review").length;
+  const stats = [
+    { label: "Spec groups", value: specs.length, icon: <FaMicrochip />, tone: "blue", trend: "—" },
+    { label: "Fields", value: fieldCount, icon: <FaCheckCircle />, tone: "green", trend: "—" },
+    { label: "Categories", value: categoryCount, icon: <FaCog />, tone: "orange", trend: "—" },
+    { label: "Needs review", value: reviewCount, icon: <FaExclamationTriangle />, tone: "purple", trend: "—" },
+  ];
 
-      showToast("Success", "Specification deleted successfully", "success");
-      setShowDeleteModal(false);
-      setDeleteId(null);
-      fetchSpecs();
-    } catch (error) {
-      console.error("Error deleting spec:", error);
-      showToast("Error", "Failed to delete specification", "error");
-    }
-  };
+  const totalPages = Math.max(1, Math.ceil(filteredSpecs.length / itemsPerPage));
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = Math.min(startIndex + itemsPerPage, filteredSpecs.length);
+  const currentItems = filteredSpecs.slice(startIndex, endIndex);
+  const visiblePageStart = Math.min(Math.max(currentPage - 1, 1), Math.max(totalPages - 3, 1));
+  const visiblePages = Array.from({ length: Math.min(4, totalPages) }, (_, index) => visiblePageStart + index);
+  const categoryOptions = Array.from(new Map(
+    specs.map((spec) => {
+      const value = categoryKey(spec.product_type || spec.long);
+      return [value, { value, label: categoryLabel(spec.product_type || spec.long) }];
+    }),
+  ).values());
 
-  // Helper Functions
-  const showToast = (title, message, type = "success") => {
-    setToast({ title, message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
-
-  const resetForm = () => {
-    setFormData({
-      id: "",
-      ram: "",
-      storage: "",
-      long: "",
-    });
-  };
+  const resetForm = () => setFormData({ id: "", ram: "", storage: "", long: "" });
 
   const openAddModal = () => {
     resetForm();
@@ -201,9 +169,48 @@ const SpecificationsManager = () => {
       id: spec.id,
       ram: spec.ram || "",
       storage: spec.storage || "",
-      long: spec.long || "",
+      long: spec.product_type || spec.long || "",
     });
     setShowModal(true);
+  };
+
+  const handleFormChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((previous) => ({ ...previous, [name]: value }));
+  };
+
+  const saveSpec = async () => {
+    const ram = formData.ram.trim();
+    const storage = formData.storage.trim();
+    if (!ram || !storage) {
+      showToast("Validation error", "RAM and storage are required.", "error");
+      return;
+    }
+
+    const editing = Boolean(formData.id);
+    const token = Cookies.get("authToken");
+    try {
+      const response = await fetch(
+        buildUrl(editing ? `/api/ram-storage-config/${formData.id}` : "/api/ram-storage-config"),
+        {
+          method: editing ? "PUT" : "POST",
+          headers: {
+            Authorization: token ? `Bearer ${token}` : "",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ ram, storage, product_type: formData.long.trim() || null }),
+        },
+      );
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || result.error || `HTTP error! status: ${response.status}`);
+      showToast("Success", editing ? "Specification updated successfully" : "Specification created successfully");
+      setShowModal(false);
+      resetForm();
+      await fetchSpecs();
+    } catch (error) {
+      console.error("Error saving specification:", error);
+      showToast("Error", error.message || "Failed to save specification", "error");
+    }
   };
 
   const openDeleteModal = (id) => {
@@ -211,548 +218,256 @@ const SpecificationsManager = () => {
     setShowDeleteModal(true);
   };
 
-  const handleFormChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
+  const deleteSpec = async () => {
+    if (!deleteId) return;
+    const approval = requestDeleteApproval({
+      itemName: `specification ${deleteId}`,
+      itemLabel: "specification",
+    });
+    if (!approval) return;
+    if (approval.error) {
+      showToast("Delete blocked", approval.error, "error");
+      return;
+    }
 
-  const handlePageChange = (newPage) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
+    try {
+      const token = Cookies.get("authToken");
+      const response = await fetch(buildUrl(`/api/specs/${deleteId}`), {
+        method: "DELETE",
+        headers: {
+          Authorization: token ? `Bearer ${token}` : "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(approval),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || result.error || `HTTP error! status: ${response.status}`);
+      showToast("Success", "Specification deleted successfully");
+      setShowDeleteModal(false);
+      setDeleteId(null);
+      await fetchSpecs();
+    } catch (error) {
+      console.error("Error deleting specification:", error);
+      showToast("Error", error.message || "Failed to delete specification", "error");
     }
   };
 
-  const formatDate = () => {
-    return new Date().toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+  const exportSpecs = () => {
+    const cell = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csvRows = [
+      ["Specification group", "Category", "RAM", "Storage", "Product type", "Fields", "Required fields", "Status"],
+      ...filteredSpecs.map((spec) => [
+        `${spec.ram || ""} RAM / ${spec.storage || ""} Storage`,
+        categoryLabel(spec.product_type || spec.long),
+        spec.ram,
+        spec.storage,
+        spec.product_type || spec.long,
+        FIELD_KEYS.filter((key) => spec[key] || (key === "product_type" && spec.long)).length,
+        Number(Boolean(spec.ram)) + Number(Boolean(spec.storage)),
+        rowStatus(spec) === "review" ? "Needs review" : "Active",
+      ]),
+    ];
+    const blob = new Blob([csvRows.map((row) => row.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = window.URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "MobilesX_Specifications.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.URL.revokeObjectURL(url);
   };
 
-  // Toast component
-  const Toast = ({ toast }) => {
+  const Toast = () => {
     if (!toast) return null;
-
-    const bgColor = {
-      success: "bg-green-50 border-green-200",
-      error: "bg-red-50 border-red-200",
-      warning: "bg-yellow-50 border-yellow-200",
-      info: "bg-blue-50 border-blue-200",
-    };
-
-    const iconColor = {
-      success: "text-green-500",
-      error: "text-red-500",
-      warning: "text-yellow-500",
-      info: "text-blue-500",
-    };
-
-    const icon = {
-      success: <FaCheckCircle className="text-green-500 text-xl" />,
-      error: <FaExclamationTriangle className="text-red-500 text-xl" />,
-      warning: <FaExclamationTriangle className="text-yellow-500 text-xl" />,
-      info: <FaInfoCircle className="text-blue-500 text-xl" />,
-    };
-
+    const icon = toast.type === "success" ? <FaCheckCircle /> : <FaExclamationTriangle />;
     return (
-      <div
-        className={`fixed top-4 right-4 z-50 max-w-sm w-full bg-white rounded-lg shadow-lg border ${
-          bgColor[toast.type]
-        } overflow-hidden animate-slideIn`}
-      >
-        <div className="flex p-4">
-          <div className="flex-shrink-0">{icon[toast.type]}</div>
-          <div className="ml-3">
-            <p className="text-sm font-medium text-gray-900">{toast.title}</p>
-            <p className="mt-1 text-sm text-gray-500">{toast.message}</p>
-          </div>
-        </div>
-        <div
-          className={`h-1 ${
-            toast.type === "success"
-              ? "bg-green-500"
-              : toast.type === "error"
-                ? "bg-red-500"
-                : toast.type === "warning"
-                  ? "bg-yellow-500"
-                  : "bg-blue-500"
-          }`}
-        />
+      <div className={`spec-manager-toast is-${toast.type}`} role="status" aria-live="polite">
+        <span>{icon}</span>
+        <div><strong>{toast.title}</strong><small>{toast.message}</small></div>
       </div>
     );
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1720px] flex flex-col gap-6 py-2 sm:py-3">
-      {/* Toast Notification */}
-      <Toast toast={toast} />
+    <div className="admin-inventory-page spec-manager-page">
+      <Toast />
 
-      {/* Main Content */}
-      <div className="p-6">
-        {/* Header */}
-        <div className="pb-5 border-b border-gray-200">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">
-                RAM/Storage Specifications
-              </h2>
-              <p className="mt-1 text-sm text-gray-600">
-                Manage server specifications including RAM, Storage, and Long
-                values
-              </p>
-            </div>
-            <div className="mt-4 md:mt-0">
-              <button
-                onClick={openAddModal}
-                className="bg-gradient-to-r from-blue-700 to-blue-500 text-white px-4 py-2 rounded-lg font-medium flex items-center shadow-sm hover:from-blue-800 hover:to-blue-600"
-              >
-                <FaPlus className="mr-2" /> Add New Spec
-              </button>
-            </div>
-          </div>
+      <header className="admin-inventory-heading spec-manager-heading">
+        <div className="admin-inventory-heading-copy">
+          <h1>Specifications manager</h1>
+          <p>Maintain reusable specification groups and field definitions for product categories.</p>
         </div>
+        <button className="admin-inventory-primary-button" type="button" onClick={openAddModal}>
+          <FaPlus aria-hidden="true" /> Create specification
+        </button>
+      </header>
 
-        {/* Stats Cards */}
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-3">
-          <div className="rounded-[24px] border border-slate-200/80 bg-white/95 p-5 shadow-[0_14px_40px_rgba(15,23,42,0.08)] backdrop-blur-sm hover:-translate-y-0.5 transition-transform">
-            <div className="p-5">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <FaMicrochip className="text-blue-500 text-2xl" />
-                </div>
-                <div className="ml-5 w-0 flex-1">
-                  <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
-                      Total RAM Entries
-                    </dt>
-                    <dd className="text-lg font-medium text-gray-900">
-                      {stats.ramCount}
-                    </dd>
-                  </dl>
-                </div>
-              </div>
-            </div>
-          </div>
+      <section className="admin-inventory-stat-grid spec-manager-stats" aria-label="Specification summary">
+        {stats.map((stat) => (
+          <article className="admin-inventory-stat-card spec-manager-stat-card" key={stat.label}>
+            <span className={`admin-inventory-stat-icon is-${stat.tone}`}>{stat.icon}</span>
+            <span className="admin-inventory-stat-copy">
+              <span>{stat.value.toLocaleString()}</span>
+              <small>{stat.label}</small>
+            </span>
+            <small className="spec-manager-stat-trend">{stat.trend}</small>
+          </article>
+        ))}
+      </section>
 
-          <div className="rounded-[24px] border border-slate-200/80 bg-white/95 p-5 shadow-[0_14px_40px_rgba(15,23,42,0.08)] backdrop-blur-sm hover:-translate-y-0.5 transition-transform">
-            <div className="p-5">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <FaHdd className="text-green-500 text-2xl" />
-                </div>
-                <div className="ml-5 w-0 flex-1">
-                  <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
-                      Storage Entries
-                    </dt>
-                    <dd className="text-lg font-medium text-gray-900">
-                      {stats.storageCount}
-                    </dd>
-                  </dl>
-                </div>
-              </div>
-            </div>
-          </div>
+      <nav className="admin-inventory-tools-nav spec-manager-tools-nav" aria-label="Specification management">
+        <Link className="is-active" to="/specifications-manager" aria-current="page">Specification Manager</Link>
+        <Link to="/specifications/categories">Categories</Link>
+        <Link to="/specifications/memory-storage/configurations">Memory &amp; Storage</Link>
+        <Link to="/specifications/brands">Brands</Link>
+        <Link to="/specifications/store">Stores</Link>
+      </nav>
 
-          <div className="rounded-[24px] border border-slate-200/80 bg-white/95 p-5 shadow-[0_14px_40px_rgba(15,23,42,0.08)] backdrop-blur-sm hover:-translate-y-0.5 transition-transform">
-            <div className="p-5">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <FaRulerCombined className="text-purple-500 text-2xl" />
-                </div>
-                <div className="ml-5 w-0 flex-1">
-                  <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
-                      Long Values
-                    </dt>
-                    <dd className="text-lg font-medium text-gray-900">
-                      {stats.longCount}
-                    </dd>
-                  </dl>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <nav className="admin-inventory-status-nav spec-manager-category-nav" aria-label="Filter by product category">
+        {CATEGORY_TABS.map((category) => (
+          <button
+            key={category.value}
+            className={categoryFilter === category.value ? "is-active" : ""}
+            type="button"
+            aria-pressed={categoryFilter === category.value}
+            onClick={() => setCategoryFilter(category.value)}
+          >
+            {category.label}
+          </button>
+        ))}
+      </nav>
 
-        {/* Table Section */}
-        <div className="rounded-[28px] border border-slate-200/80 bg-white/95 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-sm mt-8">
-          <div className="border-b border-slate-200/70 bg-gradient-to-r from-blue-50/90 via-white to-purple-50/80 px-4 py-5 sm:px-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-              <h3 className="text-lg font-medium text-gray-900 mb-4 sm:mb-0">
-                All Specifications
-              </h3>
-              <div className="flex items-center">
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Search specs..."
-                    className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm"
-                  />
-                  <div className="absolute left-3 top-2.5">
-                    <FaSearch className="text-gray-400" />
-                  </div>
-                </div>
-                <button
-                  onClick={fetchSpecs}
-                  className="ml-3 p-2 text-gray-600 hover:text-blue-600"
-                  disabled={loading}
-                >
-                  <FaSyncAlt className={loading ? "animate-spin" : ""} />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Loading State */}
-          {loading && (
-            <div className="p-8 text-center">
-              <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-200 border-t-blue-600"></div>
-              <p className="mt-2 text-gray-600">Loading specifications...</p>
-            </div>
-          )}
-
-          {/* Empty State */}
-          {!loading && filteredSpecs.length === 0 && (
-            <div className="p-8 text-center">
-              <div className="text-gray-300 text-5xl mb-4">
-                <FaHdd />
-              </div>
-              <h3 className="text-lg font-medium text-gray-900">
-                No specifications found
-              </h3>
-              <p className="mt-1 text-gray-600">
-                Get started by creating a new specification entry.
-              </p>
-              <button
-                onClick={openAddModal}
-                className="mt-4 bg-gradient-to-r from-blue-700 to-blue-500 text-white px-4 py-2 rounded-lg font-medium"
-              >
-                Add New Specification
-              </button>
-            </div>
-          )}
-
-          {/* Table */}
-          {!loading && filteredSpecs.length > 0 && (
-            <>
-              <div className="overflow-x-auto">
-                <table className="text-sm text-slate-700 min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        ID
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        RAM
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Storage
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Long
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Created
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {currentItems.map((spec) => (
-                      <tr key={spec.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          #{spec.id}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                          {spec.ram ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                              {spec.ram} GB
-                            </span>
-                          ) : (
-                            <span className="text-gray-400">-</span>
-                          )}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                          {spec.storage ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                              {spec.storage} GB
-                            </span>
-                          ) : (
-                            <span className="text-gray-400">-</span>
-                          )}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                          {spec.long ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                              {spec.long}
-                            </span>
-                          ) : (
-                            <span className="text-gray-400">-</span>
-                          )}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {formatDate()}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <button
-                            onClick={() => openEditModal(spec)}
-                            className="text-blue-600 hover:text-blue-900 mr-3"
-                          >
-                            <FaEdit />
-                          </button>
-                          <button
-                            onClick={() => openDeleteModal(spec.id)}
-                            className="text-red-600 hover:text-red-900"
-                          >
-                            <FaTrash />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Pagination */}
-              <div className="px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
-                <div className="flex-1 flex justify-between sm:hidden">
-                  <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Next
-                  </button>
-                </div>
-                <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm text-gray-700">
-                      Showing{" "}
-                      <span className="font-medium">{startIndex + 1}</span> to{" "}
-                      <span className="font-medium">{endIndex}</span> of{" "}
-                      <span className="font-medium">
-                        {filteredSpecs.length}
-                      </span>{" "}
-                      results
-                    </p>
-                  </div>
-                  <div>
-                    <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
-                      <button
-                        onClick={() => handlePageChange(currentPage - 1)}
-                        disabled={currentPage === 1}
-                        className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <span className="sr-only">Previous</span>
-                        <svg
-                          className="h-5 w-5"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      </button>
-                      <button
-                        onClick={() => handlePageChange(currentPage + 1)}
-                        disabled={currentPage === totalPages}
-                        className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <span className="sr-only">Next</span>
-                        <svg
-                          className="h-5 w-5"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      </button>
-                    </nav>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Add/Edit Modal */}
-      {showModal && (
-        <div className="fixed inset-0 overflow-y-auto z-50">
-          <div className="flex items-center justify-center min-h-screen px-4">
-            <div
-              className="fixed inset-0 bg-gray-900 bg-opacity-50 z-40"
-              aria-hidden="true"
+      <section className="admin-inventory-controls spec-manager-controls">
+        <div className="admin-inventory-filter-row">
+          <label className="admin-inventory-search">
+            <FaSearch aria-hidden="true" />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Search by specification or field..."
+              aria-label="Search specifications"
             />
+          </label>
+          <select className="admin-inventory-select" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} aria-label="Filter by category">
+            <option value="all">Category: All</option>
+            {categoryOptions.map((category) => <option key={category.value} value={category.value}>{category.label}</option>)}
+          </select>
+          <select className="admin-inventory-select" value={fieldFilter} onChange={(event) => setFieldFilter(event.target.value)} aria-label="Filter by field type">
+            <option value="all">Field type: All</option>
+            <option value="ram">RAM</option>
+            <option value="storage">Storage</option>
+            <option value="product_type">Product type</option>
+          </select>
+          <select className="admin-inventory-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter by status">
+            <option value="all">Status: All</option>
+            <option value="active">Active</option>
+            <option value="review">Needs review</option>
+          </select>
+          <button className="admin-inventory-export-button" type="button" onClick={exportSpecs}>
+            <FaDownload aria-hidden="true" /> Export
+          </button>
+        </div>
+      </section>
 
-            <div className="relative z-50 bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:max-w-lg sm:w-full w-full mx-2">
-              <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                <div className="sm:flex sm:items-start">
-                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 sm:mx-0 sm:h-10 sm:w-10">
-                    <FaCog className="text-blue-600" />
-                  </div>
-                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-                    <h3 className="text-lg leading-6 font-medium text-gray-900">
-                      {formData.id
-                        ? "Edit Specification"
-                        : "Add New Specification"}
-                    </h3>
-                    <div className="mt-4">
-                      <div className="space-y-4">
-                        <div>
-                          <label
-                            htmlFor="ram"
-                            className="block text-sm font-medium text-gray-700"
-                          >
-                            RAM (GB)
-                          </label>
-                          <input
-                            type="number"
-                            id="ram"
-                            name="ram"
-                            value={formData.ram}
-                            onChange={handleFormChange}
-                            className="mt-1 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md p-2 border"
-                          />
-                          <p className="mt-1 text-xs text-gray-500">
-                            Enter RAM in gigabytes
-                          </p>
-                        </div>
-                        <div>
-                          <label
-                            htmlFor="storage"
-                            className="block text-sm font-medium text-gray-700"
-                          >
-                            Storage (GB)
-                          </label>
-                          <input
-                            type="number"
-                            id="storage"
-                            name="storage"
-                            value={formData.storage}
-                            onChange={handleFormChange}
-                            className="mt-1 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md p-2 border"
-                          />
-                          <p className="mt-1 text-xs text-gray-500">
-                            Enter storage capacity in gigabytes
-                          </p>
-                        </div>
-                        <div>
-                          <label
-                            htmlFor="long"
-                            className="block text-sm font-medium text-gray-700"
-                          >
-                            Long Value
-                          </label>
-                          <input
-                            type="number"
-                            id="long"
-                            name="long"
-                            value={formData.long}
-                            onChange={handleFormChange}
-                            className="mt-1 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md p-2 border"
-                          />
-                          <p className="mt-1 text-xs text-gray-500">
-                            Enter the long measurement value
-                          </p>
-                        </div>
+      <section className="admin-inventory-table-panel spec-manager-table-panel" aria-label="Specification groups">
+        <div className="admin-inventory-table-scroll spec-manager-table-scroll">
+          <CommonTable className="hooks-table-compact">
+            <thead>
+              <tr>
+                <th scope="col">Specification group</th>
+                <th scope="col">Category</th>
+                <th scope="col">Fields</th>
+                <th scope="col">Required fields</th>
+                <th scope="col">Last updated</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan="7"><div className="admin-inventory-empty"><span>Loading specifications...</span></div></td></tr>
+              ) : currentItems.length ? currentItems.map((spec) => {
+                const fields = FIELD_KEYS.filter((key) => spec[key] || (key === "product_type" && spec.long)).length;
+                const status = rowStatus(spec);
+                return (
+                  <tr key={spec.id}>
+                    <td>
+                      <div className="spec-manager-group-cell">
+                        <strong>{spec.ram || "—"} RAM / {spec.storage || "—"} Storage</strong>
+                        <small>{spec.product_type || spec.long || `Specification #${spec.id}`}</small>
                       </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                <button
-                  onClick={createSpec}
-                  className="bg-gradient-to-r from-blue-700 to-blue-500 text-white px-4 py-2 rounded-lg font-medium sm:ml-3 sm:w-auto sm:text-sm hover:from-blue-800 hover:to-blue-600"
-                >
-                  {formData.id ? "Update Specification" : "Save Specification"}
-                </button>
-                <button
-                  onClick={() => setShowModal(false)}
-                  className="mt-3 sm:mt-0 bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 sm:w-auto sm:text-sm"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
+                    </td>
+                    <td><span className="hooks-table-badge hooks-table-badge-blue">{categoryLabel(spec.product_type || spec.long)}</span></td>
+                    <td>{fields}</td>
+                    <td>{Number(Boolean(spec.ram)) + Number(Boolean(spec.storage))}</td>
+                    <td>{formatUpdatedDate(spec)}</td>
+                    <td><span className={`spec-manager-status ${status === "review" ? "is-review" : "is-active"}`}>{status === "review" ? "Needs review" : "Active"}</span></td>
+                    <td>
+                      <div className="hooks-table-actions">
+                        <button type="button" title="Edit specification" aria-label={`Edit specification ${spec.id}`} onClick={() => openEditModal(spec)}><FaEdit /></button>
+                        <button type="button" className="hooks-table-action-danger" title="Delete specification" aria-label={`Delete specification ${spec.id}`} onClick={() => openDeleteModal(spec.id)}><FaTrash /></button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              }) : (
+                <tr><td colSpan="7"><div className="admin-inventory-empty"><strong>No specifications found</strong><span>Try changing the filters or create a specification.</span></div></td></tr>
+              )}
+            </tbody>
+          </CommonTable>
         </div>
-      )}
 
-      {/* Delete Confirmation Modal */}
-      {showDeleteModal && (
-        <div className="fixed inset-0 overflow-y-auto z-50">
-          <div className="flex items-center justify-center min-h-screen px-4">
-            <div
-              className="fixed inset-0 bg-gray-900 bg-opacity-50 z-40"
-              aria-hidden="true"
-            />
-
-            <div className="relative z-50 bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:max-w-lg sm:w-full w-full mx-2">
-              <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                <div className="sm:flex sm:items-start">
-                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
-                    <FaExclamationTriangle className="text-red-600" />
-                  </div>
-                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                    <h3 className="text-lg leading-6 font-medium text-gray-900">
-                      Delete Specification
-                    </h3>
-                    <div className="mt-2">
-                      <p className="text-sm text-gray-500">
-                        Are you sure you want to delete this specification? This
-                        action cannot be undone.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                <button
-                  onClick={deleteSpec}
-                  className="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 sm:ml-3 sm:w-auto sm:text-sm"
-                >
-                  Delete
-                </button>
-                <button
-                  onClick={() => setShowDeleteModal(false)}
-                  className="mt-3 sm:mt-0 bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 sm:w-auto sm:text-sm"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
+        <footer className="admin-inventory-table-footer">
+          <span>Showing {filteredSpecs.length ? startIndex + 1 : 0}–{endIndex} of {filteredSpecs.length.toLocaleString()} records</span>
+          <div className="admin-inventory-pagination-buttons">
+            <button type="button" onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))} disabled={currentPage === 1} aria-label="Previous page">‹</button>
+            {visiblePages.map((page) => (
+              <button key={page} type="button" className={currentPage === page ? "is-active" : ""} aria-current={currentPage === page ? "page" : undefined} onClick={() => setCurrentPage(page)}>{page}</button>
+            ))}
+            {totalPages > 4 ? <><span>…</span><button type="button" onClick={() => setCurrentPage(totalPages)}>{totalPages}</button></> : null}
+            <button type="button" onClick={() => setCurrentPage((page) => Math.min(page + 1, totalPages))} disabled={currentPage === totalPages} aria-label="Next page">›</button>
           </div>
+        </footer>
+      </section>
+
+      {showModal ? (
+        <div className="spec-manager-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowModal(false); }}>
+          <section className="spec-manager-modal" role="dialog" aria-modal="true" aria-labelledby="spec-manager-modal-title">
+            <header>
+              <span className="spec-manager-modal-icon"><FaCog /></span>
+              <div><h2 id="spec-manager-modal-title">{formData.id ? "Edit specification" : "Create specification"}</h2><p>Set the RAM, storage, and product category values.</p></div>
+            </header>
+            <div className="spec-manager-form-grid">
+              <label>RAM (GB)<input type="text" name="ram" value={formData.ram} onChange={handleFormChange} placeholder="e.g. 8 GB" /></label>
+              <label>Storage (GB)<input type="text" name="storage" value={formData.storage} onChange={handleFormChange} placeholder="e.g. 256 GB" /></label>
+              <label className="spec-manager-form-wide">Product category<input type="text" name="long" value={formData.long} onChange={handleFormChange} placeholder="e.g. Smartphones" /></label>
+            </div>
+            <footer>
+              <button className="admin-inventory-secondary-button" type="button" onClick={() => setShowModal(false)}>Cancel</button>
+              <button className="admin-inventory-primary-button" type="button" onClick={saveSpec}>{formData.id ? "Save changes" : "Create specification"}</button>
+            </footer>
+          </section>
         </div>
-      )}
+      ) : null}
+
+      {showDeleteModal ? (
+        <div className="spec-manager-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowDeleteModal(false); }}>
+          <section className="spec-manager-modal spec-manager-delete-modal" role="dialog" aria-modal="true" aria-labelledby="spec-manager-delete-title">
+            <header>
+              <span className="spec-manager-modal-icon is-warning"><FaExclamationTriangle /></span>
+              <div><h2 id="spec-manager-delete-title">Delete specification</h2><p>This action cannot be undone.</p></div>
+            </header>
+            <footer>
+              <button className="admin-inventory-secondary-button" type="button" onClick={() => setShowDeleteModal(false)}>Cancel</button>
+              <button className="spec-manager-delete-button" type="button" onClick={deleteSpec}><FaTrash /> Delete specification</button>
+            </footer>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 };
 
 export default SpecificationsManager;
-
-

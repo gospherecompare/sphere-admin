@@ -39,11 +39,11 @@ const MainLayout = ({
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-purple-50 via-white to-indigo-50 dark:from-gray-900 dark:to-gray-800">
+    <div >
       {/* Mobile Overlay */}
       {isMobile && sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 md:hidden transition-opacity duration-300"
+
           onClick={() => setSidebarOpen(false)}
           role="presentation"
           aria-label="Close sidebar overlay"
@@ -52,14 +52,7 @@ const MainLayout = ({
 
       {/* Sidebar */}
       <div
-        className={`
-          ${isMobile ? "fixed left-0 top-0 bottom-0" : "relative"}
-          ${isMobile && !sidebarOpen ? "-translate-x-full" : "translate-x-0"}
-          md:translate-x-0 md:static
-          z-40 transform transition-transform duration-300 ease-in-out
-          h-full
-          flex-shrink-0
-        `}
+
       >
         <Sidebar
           collapsed={isMobile ? false : sidebarCollapsed}
@@ -73,13 +66,10 @@ const MainLayout = ({
 
       {/* Main Content Area */}
       <div
-        className={`
-          flex-1 flex flex-col w-full min-w-0 overflow-hidden
-          transition-all duration-300
-        `}
+
       >
         {/* Navbar */}
-        <nav className="sticky top-0 z-20 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm">
+        <nav >
           <Navbar
             onToggleSidebar={() => {
               if (isMobile) {
@@ -96,13 +86,13 @@ const MainLayout = ({
 
         {/* Main Content */}
         <main
-          className="flex-1 overflow-auto p-0"
+
           onClick={
             isMobile && sidebarOpen ? () => setSidebarOpen(false) : undefined
           }
           role="main"
         >
-          <div className="w-full h-full">
+          <div >
             <Breadcrumbs />
 
             {/* Routes with Suspense Boundary */}
@@ -308,14 +298,9 @@ const MainLayout = ({
                   element={<Navigate to="/content/news-articles" replace />}
                 />
 
-                {/* Marketing */}
                 <Route
                   path="/specifications/store"
                   element={<ROUTE_CONFIG.onlineStoreManagement.component />}
-                />
-                <Route
-                  path="/marketing/banners"
-                  element={<ROUTE_CONFIG.bannerManagement.component />}
                 />
 
                 {/* Reports & Analytics */}
@@ -375,23 +360,23 @@ const MainLayout = ({
             </Suspense>
 
             {/* Footer */}
-            <footer className="mt-8 md:mt-12 px-4 md:px-8 py-6 md:py-8 text-center border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-              <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400">
+            <footer >
+              <p >
                 &copy; {new Date().getFullYear()}{" "}
-                <span className="font-semibold text-purple-600 dark:text-purple-400">
+                <span >
                   Hook
                 </span>
                 . All rights reserved. |{" "}
                 <a
                   href="#"
-                  className="hover:text-purple-600 dark:hover:text-purple-400"
+
                 >
                   Privacy
                 </a>{" "}
                 |{" "}
                 <a
                   href="#"
-                  className="hover:text-purple-600 dark:hover:text-purple-400"
+
                 >
                   Terms
                 </a>

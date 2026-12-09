@@ -47,26 +47,26 @@ export const ResponsiveDashboardHeader = ({
   backButton,
 }) => {
   return (
-    <div className="border-b border-slate-200/80 bg-white/90 py-6 backdrop-blur md:py-8">
+    <div >
       <ResponsiveContainer>
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0 flex-1">
+        <div >
+          <div >
             {backButton && (
-              <button className="mb-2 text-sm font-semibold text-purple-600 transition hover:text-purple-700">
+              <button >
                 {backButton}
               </button>
             )}
-            <h1 className="text-3xl font-semibold tracking-[-0.03em] text-slate-950 md:text-4xl">
+            <h1 >
               {title}
             </h1>
             {subtitle && (
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 md:text-base">
+              <p >
                 {subtitle}
               </p>
             )}
           </div>
           {actions && (
-            <div className="flex w-full flex-col gap-3 sm:flex-row md:w-auto">
+            <div >
               {actions}
             </div>
           )}
@@ -81,7 +81,7 @@ export const ResponsiveDashboardHeader = ({
  */
 export const ResponsiveDashboardContent = ({ children, className = "" }) => {
   return (
-    <div className={`py-6 md:py-8 ${className}`.trim()}>
+    <div >
       <ResponsiveContainer>{children}</ResponsiveContainer>
     </div>
   );
@@ -103,20 +103,18 @@ export const ResponsiveStatGrid = ({
   ].join(" ");
 
   return (
-    <div className={`grid gap-4 md:gap-6 ${colClasses}`}>
+    <div >
       {stats.map((stat, idx) => (
-        <div key={idx} className={`${shellClass} p-4 md:p-6`}>
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-slate-500">{stat.label}</p>
-              <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-slate-950 md:text-3xl">
+        <div key={idx} >
+          <div >
+            <div >
+              <p >{stat.label}</p>
+              <p >
                 {stat.value}
               </p>
               {stat.change && (
                 <p
-                  className={`mt-2 text-sm font-semibold ${
-                    stat.change.positive ? "text-emerald-600" : "text-rose-600"
-                  }`}
+
                 >
                   {stat.change.positive ? "+ " : "- "}
                   {stat.change.value}
@@ -124,7 +122,7 @@ export const ResponsiveStatGrid = ({
               )}
             </div>
             {stat.icon && (
-              <div className="shrink-0 rounded-2xl bg-purple-50 p-3 text-2xl text-purple-600">
+              <div >
                 {stat.icon}
               </div>
             )}
@@ -147,29 +145,29 @@ export const ResponsiveContentCard = ({
   loading,
 }) => {
   return (
-    <div className={`${shellClass} overflow-hidden`}>
+    <div >
       {(title || actions) && (
-        <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 md:px-6 md:py-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1">
+        <div >
+          <div >
             {title && (
-              <h2 className="text-lg font-semibold tracking-[-0.03em] text-slate-950 md:text-xl">
+              <h2 >
                 {title}
               </h2>
             )}
             {subtitle && (
-              <p className="mt-1 text-sm leading-6 text-slate-600">{subtitle}</p>
+              <p >{subtitle}</p>
             )}
           </div>
-          {actions && <div className="flex gap-2 sm:flex-shrink-0">{actions}</div>}
+          {actions && <div >{actions}</div>}
         </div>
       )}
 
-      <div className="px-4 py-4 md:px-6 md:py-6">
+      <div >
         {loading ? (
-          <div className="py-12 text-center">
-            <div className="inline-flex flex-col items-center gap-3">
-              <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-r-transparent" />
-              <p className="text-sm text-slate-500">Loading...</p>
+          <div >
+            <div >
+              <span  />
+              <p >Loading...</p>
             </div>
           </div>
         ) : (
@@ -195,13 +193,13 @@ export const ResponsiveFormSection = ({
   ].join(" ");
 
   return (
-    <div className="space-y-6">
+    <div >
       {title && (
-        <h3 className="text-xl font-semibold tracking-[-0.03em] text-slate-950">
+        <h3 >
           {title}
         </h3>
       )}
-      <div className={`grid gap-4 md:gap-6 ${colClasses}`}>{children}</div>
+      <div >{children}</div>
     </div>
   );
 };
@@ -216,24 +214,24 @@ export const ResponsiveTableSection = ({
   children,
 }) => {
   return (
-    <div className={`${shellClass} overflow-hidden`}>
+    <div >
       {(title || actions) && (
-        <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 md:px-6 md:py-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1">
+        <div >
+          <div >
             {title && (
-              <h2 className="text-lg font-semibold tracking-[-0.03em] text-slate-950 md:text-xl">
+              <h2 >
                 {title}
               </h2>
             )}
             {subtitle && (
-              <p className="mt-1 text-sm leading-6 text-slate-600">{subtitle}</p>
+              <p >{subtitle}</p>
             )}
           </div>
-          {actions && <div className="flex gap-2 sm:flex-shrink-0">{actions}</div>}
+          {actions && <div >{actions}</div>}
         </div>
       )}
 
-      <div className="overflow-x-auto">{children}</div>
+      <div >{children}</div>
     </div>
   );
 };
@@ -244,7 +242,7 @@ export const ResponsiveTableSection = ({
 export const ResponsiveDashboardSidebar = ({ children }) => {
   return (
     <aside
-      className={`sticky top-24 hidden max-h-[calc(100vh-120px)] w-80 space-y-6 overflow-y-auto p-6 lg:block ${shellClass}`}
+
     >
       {children}
     </aside>
@@ -260,12 +258,12 @@ export const ResponsiveDashboardMain = ({
   spacing = true,
 }) => {
   const layout = sidebar ? (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
-      <div className="space-y-6 lg:col-span-2">{children}</div>
+    <div >
+      <div >{children}</div>
       <div>{sidebar}</div>
     </div>
   ) : (
-    <div className="space-y-6">{children}</div>
+    <div >{children}</div>
   );
 
   return spacing ? (
@@ -280,7 +278,7 @@ export const ResponsiveDashboardMain = ({
  */
 export const ResponsiveActionBar = ({ children }) => {
   return (
-    <div className="flex flex-col gap-3 rounded-[24px] border border-slate-200/80 bg-slate-50/80 p-4 sm:flex-row md:p-6">
+    <div >
       {children}
     </div>
   );

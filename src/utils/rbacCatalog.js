@@ -192,13 +192,6 @@ export const RBAC_MODULES = [
     actions: ["view", "create", "edit", "delete"],
   },
   {
-    key: "marketing",
-    label: "Marketing",
-    actions: ["view", "create", "edit", "delete", "manage", "export"],
-  },
-  { key: "marketing.banners", label: "Banners", actions: ["view", "create", "edit", "delete", "manage"] },
-  { key: "marketing.affiliate_links", label: "Affiliate Links", actions: ["view", "create", "edit", "delete", "manage", "export"] },
-  {
     key: "seo",
     label: "SEO",
     actions: ["view", "edit", "manage"],

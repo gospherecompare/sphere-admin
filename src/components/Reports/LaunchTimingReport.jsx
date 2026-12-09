@@ -1,3 +1,4 @@
+import CommonTable from "../Ui/CommonTable";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import CountUp from "react-countup";
 import {
@@ -258,7 +259,7 @@ const SelectionGroup = ({
   activeClass = "border-violet-500 bg-violet-50 text-violet-700",
   inactiveClass = "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50",
 }) => (
-  <div className="flex flex-wrap gap-2">
+  <div >
     {options.map((option) => {
       const Icon = option.icon;
       const isActive = option.value === value;
@@ -268,11 +269,9 @@ const SelectionGroup = ({
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
-          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-            isActive ? activeClass : inactiveClass
-          }`}
+
         >
-          {Icon ? <Icon className="text-sm" /> : null}
+          {Icon ? <Icon  /> : null}
           {option.label}
         </button>
       );
@@ -307,17 +306,17 @@ const StatCard = ({
   const canAnimate = Number.isFinite(numericValue);
 
   return (
-    <div className={REPORT_SURFACE_CLASS}>
-      <div className="flex items-start gap-4 p-4">
+    <div >
+      <div >
         <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${toneClasses}`}
+
         >
-          <Icon className="text-lg" />
+          <Icon  />
         </div>
 
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-slate-500">{label}</p>
-          <p className="mt-1 truncate text-[1.65rem] font-bold tracking-tight text-slate-900">
+        <div >
+          <p >{label}</p>
+          <p >
             {canAnimate ? (
               <CountUp
                 end={numericValue}
@@ -328,10 +327,10 @@ const StatCard = ({
               value
             )}
             {canAnimate && suffix ? (
-              <span className="ml-1 text-base text-slate-500">{suffix}</span>
+              <span >{suffix}</span>
             ) : null}
           </p>
-          <p className="mt-1 text-xs text-slate-500">{helper}</p>
+          <p >{helper}</p>
         </div>
       </div>
     </div>
@@ -341,11 +340,11 @@ const StatCard = ({
 const TimelineChart = ({ series, maxValue, view }) => {
   if (!series.length) {
     return (
-      <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
-        <p className="font-medium text-slate-700">
+      <div >
+        <p >
           No launch dates found for this filter
         </p>
-        <p className="mt-1 text-sm text-slate-500">
+        <p >
           Adjust the date range or add launch dates to unlock the timeline view.
         </p>
       </div>
@@ -354,27 +353,25 @@ const TimelineChart = ({ series, maxValue, view }) => {
 
   if (view === "bars") {
     return (
-      <div className="overflow-x-auto pb-2">
+      <div >
         <div
-          className="flex items-end gap-4"
-          style={{ minWidth: `${Math.max(series.length * 82, 680)}px` }}
+
+
         >
           {series.map((item) => (
             <div
               key={item.key}
-              className="flex min-w-[72px] flex-1 flex-col items-center gap-3"
+
             >
-              <div className="flex h-56 w-full items-end rounded-t-lg bg-slate-50/60 px-1">
+              <div >
                 <div
-                  className="w-full rounded-t-lg bg-gradient-to-b from-violet-400 via-violet-500 to-indigo-600"
-                  style={{
-                    height: `${Math.max((item.count / maxValue) * 100, 8)}%`,
-                  }}
+
+
                 />
               </div>
 
-              <div className="text-center">
-                <p className="text-[11px] text-slate-500">{item.shortLabel}</p>
+              <div >
+                <p >{item.shortLabel}</p>
               </div>
             </div>
           ))}
@@ -404,13 +401,13 @@ const TimelineChart = ({ series, maxValue, view }) => {
     : "";
 
   return (
-    <div className="overflow-x-auto pb-2">
-      <div style={{ minWidth: `${width}px` }}>
+    <div >
+      <div >
         <svg
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full"
+
           role="img"
           aria-label="Launch timing chart"
         >
@@ -463,7 +460,7 @@ const TimelineChart = ({ series, maxValue, view }) => {
                 x={point.x}
                 y={point.y - 12}
                 textAnchor="middle"
-                className="fill-slate-500 text-[11px] font-semibold"
+
               >
                 {point.count}
               </text>
@@ -472,15 +469,13 @@ const TimelineChart = ({ series, maxValue, view }) => {
         </svg>
 
         <div
-          className="mt-4 grid gap-3"
-          style={{
-            gridTemplateColumns: `repeat(${series.length}, minmax(0, 1fr))`,
-          }}
+
+
         >
           {series.map((item) => (
-            <div key={item.key} className="text-center">
-              <p className="text-sm font-semibold text-slate-900">{item.count}</p>
-              <p className="text-[11px] text-slate-500">{item.shortLabel}</p>
+            <div key={item.key} >
+              <p >{item.count}</p>
+              <p >{item.shortLabel}</p>
             </div>
           ))}
         </div>
@@ -894,9 +889,9 @@ const LaunchTimingReport = () => {
   const renderBreakdownContent = () => {
     if (!breakdownRows.length) {
       return (
-        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
-          <p className="font-medium text-slate-700">No breakdown data found</p>
-          <p className="mt-1 text-sm text-slate-500">
+        <div >
+          <p >No breakdown data found</p>
+          <p >
             Add more tagged devices to populate this section.
           </p>
         </div>
@@ -905,44 +900,42 @@ const LaunchTimingReport = () => {
 
     if (breakdownView === "cards") {
       return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div >
           {breakdownRows.map((row, index) => (
             <div
               key={row.key}
-              className="rounded-2xl border border-slate-200 bg-white p-4"
+
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">
+              <div >
+                <div >
+                  <p >
                     {row.label}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p >
                     Sale coverage {row.saleCoverage}%
                   </p>
                 </div>
                 <span
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white ${
-                    BREAKDOWN_SOLID[index % BREAKDOWN_SOLID.length]
-                  }`}
+
                 >
                   {index + 1}
                 </span>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+              <div >
+                <div >
+                  <p >
                     Count
                   </p>
-                  <p className="mt-2 text-xl font-bold text-slate-900">
+                  <p >
                     {row.count}
                   </p>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                <div >
+                  <p >
                     Avg gap
                   </p>
-                  <p className="mt-2 text-xl font-bold text-slate-900">
+                  <p >
                     {row.avgGapDays === null
                       ? "N/A"
                       : `${formatMetricValue(row.avgGapDays)}d`}
@@ -958,44 +951,37 @@ const LaunchTimingReport = () => {
     if (breakdownView === "share") {
       return (
         <div>
-          <div className="flex h-3 overflow-hidden rounded-full bg-slate-100">
+          <div >
             {breakdownRows.map((row, index) => (
               <div
                 key={row.key}
-                className={BREAKDOWN_SOLID[index % BREAKDOWN_SOLID.length]}
-                style={{
-                  width: `${Math.max(
-                    (row.count / totalBreakdownCount) * 100,
-                    row.count ? 4 : 0,
-                  )}%`,
-                }}
+
+
               />
             ))}
           </div>
 
-          <div className="mt-5 space-y-4">
+          <div >
             {breakdownRows.map((row, index) => {
               const share = totalBreakdownCount
                 ? Math.round((row.count / totalBreakdownCount) * 100)
                 : 0;
 
               return (
-                <div key={row.key} className="flex items-start gap-3">
+                <div key={row.key} >
                   <span
-                    className={`mt-1 inline-flex h-3 w-3 rounded-full ${
-                      BREAKDOWN_SOLID[index % BREAKDOWN_SOLID.length]
-                    }`}
+
                   />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="truncate text-sm font-semibold text-slate-900">
+                  <div >
+                    <div >
+                      <p >
                         {row.label}
                       </p>
-                      <p className="text-sm font-semibold text-slate-900">
+                      <p >
                         {share}%
                       </p>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p >
                       {row.count} devices | Sale coverage {row.saleCoverage}% |
                       Avg gap{" "}
                       {row.avgGapDays === null
@@ -1012,44 +998,37 @@ const LaunchTimingReport = () => {
     }
 
     return (
-      <div className="overflow-hidden rounded-xl border border-slate-200">
-        <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(160px,1fr)_84px_108px_108px] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+      <div >
+        <div >
           <span>{breakdownMeta.label}</span>
-          <span className="hidden sm:block">Visual</span>
-          <span className="text-right">Devices</span>
-          <span className="text-right">Sale coverage</span>
-          <span className="text-right">Avg. gap</span>
+          <span >Visual</span>
+          <span >Devices</span>
+          <span >Sale coverage</span>
+          <span >Avg. gap</span>
         </div>
 
-        <div className="divide-y divide-slate-200">
+        <div >
           {breakdownRows.map((row, index) => (
             <div
               key={row.key}
-              className="grid grid-cols-[minmax(0,1.4fr)_minmax(160px,1fr)_84px_108px_108px] items-center gap-3 px-4 py-3 text-sm"
+
             >
-              <div className="min-w-0">
-                <p className="truncate font-medium text-slate-800">{row.label}</p>
+              <div >
+                <p >{row.label}</p>
               </div>
-              <div className="hidden sm:block">
-                <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+              <div >
+                <div >
                   <div
-                    className={`h-full rounded-full ${
-                      BREAKDOWN_GRADIENTS[index % BREAKDOWN_GRADIENTS.length]
-                    }`}
-                    style={{
-                      width: `${Math.max(
-                        (row.count / maxBreakdownCount) * 100,
-                        10,
-                      )}%`,
-                    }}
+
+
                   />
                 </div>
               </div>
-              <span className="text-right font-semibold text-slate-900">
+              <span >
                 {row.count}
               </span>
-              <span className="text-right text-slate-600">{row.saleCoverage}%</span>
-              <span className="text-right text-slate-600">
+              <span >{row.saleCoverage}%</span>
+              <span >
                 {row.avgGapDays === null
                   ? "N/A"
                   : `${formatMetricValue(row.avgGapDays)}d`}
@@ -1062,48 +1041,44 @@ const LaunchTimingReport = () => {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1720px] flex flex-col gap-6 py-2 sm:py-3">
-      <div className="fixed right-4 top-4 z-50 space-y-2">
+    <div >
+      <div >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`flex w-full max-w-sm items-start gap-3 rounded-lg border bg-white p-4 shadow-lg ${
-              toast.type === "success"
-                ? "border-emerald-200 bg-emerald-50"
-                : "border-rose-200 bg-rose-50"
-            }`}
+
           >
             {toast.type === "success" ? (
-              <FaCheckCircle className="mt-0.5 text-emerald-500" />
+              <FaCheckCircle  />
             ) : (
-              <FaExclamationCircle className="mt-0.5 text-rose-500" />
+              <FaExclamationCircle  />
             )}
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-900">{toast.title}</p>
-              <p className="mt-1 text-sm text-slate-600">{toast.message}</p>
+            <div >
+              <p >{toast.title}</p>
+              <p >{toast.message}</p>
             </div>
             <button
               type="button"
               onClick={() => removeToast(toast.id)}
-              className="text-slate-400 transition hover:text-slate-600"
+
             >
-              <FaTimes className="text-sm" />
+              <FaTimes  />
             </button>
           </div>
         ))}
       </div>
 
-      <section className={`${REPORT_SURFACE_CLASS} border-violet-100/80`}>
-        <div className="bg-[radial-gradient(circle_at_top_left,_rgba(124,58,237,0.08),_transparent_36%),radial-gradient(circle_at_top_right,_rgba(99,102,241,0.06),_transparent_28%),linear-gradient(180deg,#ffffff_0%,#fbfaff_100%)] px-4 py-5 sm:px-6">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-            <div className="max-w-3xl">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-700">
+      <section >
+        <div >
+          <div >
+            <div >
+              <p >
                 Reports
               </p>
-              <h1 className="mt-2 text-[2rem] font-semibold tracking-[-0.03em] text-slate-950">
+              <h1 >
                 Launch Timing Report
               </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
+              <p >
                 Track how long it takes for products to move from launch to sale
                 start across smartphones, laptops, TVs and all devices. Compare
                 brands, analyze timing distribution, export reports and monitor
@@ -1111,36 +1086,36 @@ const LaunchTimingReport = () => {
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <div >
               <button
                 type="button"
                 onClick={handleExport}
                 disabled={!filteredDevices.length}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+
               >
-                <FaDownload className="text-sm" />
+                <FaDownload  />
                 Export CSV
               </button>
               <button
                 type="button"
                 onClick={fetchReportData}
                 disabled={loading}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-violet-600 bg-violet-600 px-4 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
+
               >
-                <FaSyncAlt className={loading ? "animate-spin" : ""} />
+                <FaSyncAlt  />
                 {loading ? "Refreshing..." : "Refresh"}
               </button>
             </div>
           </div>
 
-          <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_230px]">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-              <div className="grid gap-5 lg:grid-cols-2">
+          <div >
+            <div >
+              <div >
                 <div>
-                  <p className="mb-3 text-sm font-medium text-slate-500">
+                  <p >
                     Device family
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div >
                     {PRODUCT_TYPE_OPTIONS.map((option) => {
                       const meta = PRODUCT_META[option.value] || PRODUCT_META.all;
                       const Icon = meta.icon;
@@ -1151,13 +1126,9 @@ const LaunchTimingReport = () => {
                           key={option.value}
                           type="button"
                           onClick={() => setDeviceType(option.value)}
-                          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                            isActive
-                              ? "border-violet-500 bg-violet-50 text-violet-700"
-                              : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-                          }`}
+
                         >
-                          <Icon className="text-sm" />
+                          <Icon  />
                           {option.label}
                         </button>
                       );
@@ -1166,7 +1137,7 @@ const LaunchTimingReport = () => {
                 </div>
 
                 <div>
-                  <p className="mb-3 text-sm font-medium text-slate-500">
+                  <p >
                     Launch date range
                   </p>
                   <SelectionGroup
@@ -1177,16 +1148,16 @@ const LaunchTimingReport = () => {
                 </div>
               </div>
 
-              <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_180px_180px]">
-                <label className="block">
-                  <span className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-slate-500">
-                    <FaFilter className="text-xs" />
+              <div >
+                <label >
+                  <span >
+                    <FaFilter  />
                     Brand
                   </span>
                   <select
                     value={brandFilter}
                     onChange={(event) => setBrandFilter(event.target.value)}
-                    className={REPORT_INPUT_CLASS}
+
                   >
                     <option value="all">All brands</option>
                     {brandOptions.map((option) => (
@@ -1197,8 +1168,8 @@ const LaunchTimingReport = () => {
                   </select>
                 </label>
 
-                <label className="block">
-                  <span className="mb-2 inline-block text-sm font-medium text-slate-500">
+                <label >
+                  <span >
                     Start date
                   </span>
                   <input
@@ -1212,12 +1183,12 @@ const LaunchTimingReport = () => {
                       setDatePreset("custom");
                       setCustomStartDate(event.target.value);
                     }}
-                    className={REPORT_INPUT_CLASS}
+
                   />
                 </label>
 
-                <label className="block">
-                  <span className="mb-2 inline-block text-sm font-medium text-slate-500">
+                <label >
+                  <span >
                     End date
                   </span>
                   <input
@@ -1231,53 +1202,53 @@ const LaunchTimingReport = () => {
                       setDatePreset("custom");
                       setCustomEndDate(event.target.value);
                     }}
-                    className={REPORT_INPUT_CLASS}
+
                   />
                 </label>
               </div>
             </div>
 
-            <aside className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-sm font-semibold text-slate-900">Current scope</p>
-              <div className="mt-4 space-y-4 text-sm text-slate-600">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
-                    <FaLayerGroup className="text-xs" />
+            <aside >
+              <p >Current scope</p>
+              <div >
+                <div >
+                  <span >
+                    <FaLayerGroup  />
                   </span>
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+                    <p >
                       Device family
                     </p>
-                    <p className="mt-1 font-semibold text-slate-900">
+                    <p >
                       {PRODUCT_TYPE_OPTIONS.find((option) => option.value === deviceType)
                         ?.label || "All devices"}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
-                    <FaIndustry className="text-xs" />
+                <div >
+                  <span >
+                    <FaIndustry  />
                   </span>
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+                    <p >
                       Brand
                     </p>
-                    <p className="mt-1 font-semibold text-slate-900">
+                    <p >
                       {brandFilter === "all" ? "All brands" : brandFilter}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
-                    <FaCalendarAlt className="text-xs" />
+                <div >
+                  <span >
+                    <FaCalendarAlt  />
                   </span>
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+                    <p >
                       Date range
                     </p>
-                    <p className="mt-1 font-semibold text-slate-900">
+                    <p >
                       {formatDateRangeLabel(
                         datePreset,
                         resolvedDateRange.start,
@@ -1287,15 +1258,15 @@ const LaunchTimingReport = () => {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
-                    <FaSignal className="text-xs" />
+                <div >
+                  <span >
+                    <FaSignal  />
                   </span>
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+                    <p >
                       Visible devices
                     </p>
-                    <p className="mt-1 font-semibold text-slate-900">
+                    <p >
                       {summary.totalDevices.toLocaleString()} devices
                     </p>
                   </div>
@@ -1307,19 +1278,19 @@ const LaunchTimingReport = () => {
       </section>
 
       {error ? (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div >
           {error}
         </div>
       ) : null}
 
       {loading ? (
-        <div className={`${REPORT_SURFACE_CLASS} px-4 py-14 text-center sm:px-6`}>
-          <div className="flex flex-col items-center justify-center">
-            <FaSpinner className="mb-4 animate-spin text-3xl text-blue-500" />
-            <p className="font-semibold text-slate-800">
+        <div >
+          <div >
+            <FaSpinner  />
+            <p >
               Loading launch timing analytics...
             </p>
-            <p className="mt-1 text-sm text-slate-500">
+            <p >
               Pulling launch dates, sale dates, brand data, and historical timing
               windows.
             </p>
@@ -1327,7 +1298,7 @@ const LaunchTimingReport = () => {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
+          <div >
             <StatCard
               icon={FaLayerGroup}
               label="Tracked devices"
@@ -1393,25 +1364,25 @@ const LaunchTimingReport = () => {
             />
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[1.7fr_1fr]">
-            <section className={REPORT_SURFACE_CLASS}>
-              <div className={REPORT_SURFACE_HEADER_CLASS}>
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div >
+            <section >
+              <div >
+                <div >
+                  <div >
                     <div>
-                      <h2 className="text-lg font-semibold text-slate-900">
+                      <h2 >
                         4. Launch volume by year/month/week
                       </h2>
-                      <p className="mt-1 text-sm text-slate-500">
+                      <p >
                         How many devices were launched in each selected time bucket.
                       </p>
                     </div>
-                    <span className={REPORT_PILL_BADGE_CLASS}>
+                    <span >
                       {launchSeries.length} periods
                     </span>
                   </div>
 
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div >
                     <SelectionGroup
                       options={TIMELINE_VIEW_OPTIONS}
                       value={timelineView}
@@ -1426,7 +1397,7 @@ const LaunchTimingReport = () => {
                 </div>
               </div>
 
-              <div className="px-4 py-5 sm:px-6">
+              <div >
                 <TimelineChart
                   series={launchSeries}
                   maxValue={maxLaunchCount}
@@ -1435,24 +1406,24 @@ const LaunchTimingReport = () => {
               </div>
             </section>
 
-            <section className={REPORT_SURFACE_CLASS}>
-              <div className={REPORT_SURFACE_HEADER_CLASS}>
-                <div className="flex items-center justify-between gap-3">
+            <section >
+              <div >
+                <div >
                   <div>
-                    <h2 className="text-lg font-semibold text-slate-900">
+                    <h2 >
                       5. Prediction window
                     </h2>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p >
                       Historical probability that sale starts by a target window.
                     </p>
                   </div>
-                  <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-500">
+                  <span >
                     Sample {prediction?.sampleSize || 0}
                   </span>
                 </div>
               </div>
 
-              <div className="space-y-5 px-4 py-5 sm:px-6">
+              <div >
                 {prediction ? (
                   <>
                     {[
@@ -1478,37 +1449,37 @@ const LaunchTimingReport = () => {
                       },
                     ].map((row) => (
                       <div key={row.label}>
-                        <div className="mb-2 flex items-center justify-between text-sm">
-                          <span className="font-medium text-slate-700">
+                        <div >
+                          <span >
                             {row.label}
                           </span>
-                          <span className="font-semibold text-slate-900">
+                          <span >
                             {row.value}%
                           </span>
                         </div>
-                        <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                        <div >
                           <div
-                            className={`h-full rounded-full ${row.color}`}
-                            style={{ width: `${row.value}%` }}
+
+
                           />
                         </div>
                       </div>
                     ))}
 
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                      <p className={`text-sm font-semibold ${activeMeta.accent}`}>
+                    <div >
+                      <p >
                         Most common timing window
                       </p>
-                      <p className="mt-2 text-xl font-bold text-slate-900">
+                      <p >
                         {prediction.strongestBucket?.label || "N/A"}
                       </p>
-                      <p className="mt-2 text-sm text-slate-600">
+                      <p >
                         Median launch-to-sale gap is{" "}
-                        <span className="font-semibold text-slate-900">
+                        <span >
                           {formatMetricValue(prediction.medianGapDays)}
                         </span>{" "}
                         days, and 75% of the sample lands within{" "}
-                        <span className="font-semibold text-slate-900">
+                        <span >
                           {formatMetricValue(prediction.upperQuartileGapDays)}
                         </span>{" "}
                         days.
@@ -1516,11 +1487,11 @@ const LaunchTimingReport = () => {
                     </div>
                   </>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
-                    <p className="font-medium text-slate-700">
+                  <div >
+                    <p >
                       Not enough launch-to-sale pairs yet
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p >
                       Add sale start dates to devices to generate probability ranges.
                     </p>
                   </div>
@@ -1529,46 +1500,39 @@ const LaunchTimingReport = () => {
             </section>
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
-            <section className={REPORT_SURFACE_CLASS}>
-              <div className={REPORT_SURFACE_HEADER_CLASS}>
-                <div className="flex items-center justify-between gap-3">
+          <div >
+            <section >
+              <div >
+                <div >
                   <div>
-                    <h2 className="text-lg font-semibold text-slate-900">
+                    <h2 >
                       6. Launch to sale distribution
                     </h2>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p >
                       Frequency of devices grouped by launch-to-sale delay bucket.
                     </p>
                   </div>
-                  <span className={REPORT_PILL_BADGE_CLASS}>
+                  <span >
                     {summary.comparableDevices} comparable devices
                   </span>
                 </div>
               </div>
 
-              <div className="space-y-4 px-4 py-5 sm:px-6">
+              <div >
                 {gapHistogram.map((bucket, index) => (
                   <div key={bucket.key}>
-                    <div className="mb-2 flex items-center justify-between text-sm">
-                      <span className="font-medium text-slate-700">
+                    <div >
+                      <span >
                         {bucket.label}
                       </span>
-                      <span className="font-semibold text-slate-900">
+                      <span >
                         {bucket.count}
                       </span>
                     </div>
-                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                    <div >
                       <div
-                        className={`h-full rounded-full ${
-                          BREAKDOWN_GRADIENTS[index % BREAKDOWN_GRADIENTS.length]
-                        }`}
-                        style={{
-                          width: `${Math.max(
-                            (bucket.count / maxHistogramCount) * 100,
-                            bucket.count ? 8 : 0,
-                          )}%`,
-                        }}
+
+
                       />
                     </div>
                   </div>
@@ -1576,33 +1540,33 @@ const LaunchTimingReport = () => {
               </div>
             </section>
 
-            <section className={REPORT_SURFACE_CLASS}>
-              <div className={REPORT_SURFACE_HEADER_CLASS}>
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <section >
+              <div >
+                <div >
+                  <div >
                     <div>
-                      <h2 className="text-lg font-semibold text-slate-900">
+                      <h2 >
                         7. Statistical breakdown
                       </h2>
-                      <p className="mt-1 text-sm text-slate-500">
+                      <p >
                         Switch between brand-wise, category-wise, and device-type
                         comparisons with different graph styles.
                       </p>
                     </div>
-                    <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-500">
+                    <span >
                       {breakdownRows.length} rows
                     </span>
                   </div>
 
-                  <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                  <div >
                     <div>
-                      <p className="mb-2 text-sm font-medium text-slate-500">
+                      <p >
                         Breakdown by
                       </p>
                       <select
                         value={breakdownDimension}
                         onChange={(event) => setBreakdownDimension(event.target.value)}
-                        className={REPORT_INPUT_CLASS}
+
                       >
                         {BREAKDOWN_DIMENSION_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
@@ -1613,7 +1577,7 @@ const LaunchTimingReport = () => {
                     </div>
 
                     <div>
-                      <p className="mb-2 text-sm font-medium text-slate-500">
+                      <p >
                         Graph style
                       </p>
                       <SelectionGroup
@@ -1626,21 +1590,21 @@ const LaunchTimingReport = () => {
                 </div>
               </div>
 
-              <div className="px-4 py-5 sm:px-6">
-                <div className="mb-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <p className={`text-sm font-semibold ${activeMeta.accent}`}>
+              <div >
+                <div >
+                  <p >
                     Active breakdown
                   </p>
-                  <p className="mt-2 text-lg font-bold text-slate-900">
+                  <p >
                     {breakdownMeta.label}
                   </p>
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p >
                     The current scope includes{" "}
-                    <span className="font-semibold text-slate-900">
+                    <span >
                       {summary.totalDevices}
                     </span>{" "}
                     devices across{" "}
-                    <span className="font-semibold text-slate-900">
+                    <span >
                       {breakdownRows.length}
                     </span>{" "}
                     visible {breakdownMeta.label.toLowerCase()} rows.
@@ -1652,26 +1616,26 @@ const LaunchTimingReport = () => {
             </section>
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[1.1fr_1fr]">
-            <section className={REPORT_SURFACE_CLASS}>
-              <div className={REPORT_SURFACE_HEADER_CLASS}>
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div >
+            <section >
+              <div >
+                <div >
+                  <div >
                     <div>
-                      <h2 className="text-lg font-semibold text-slate-900">
+                      <h2 >
                         8. Brand compare mode
                       </h2>
-                      <p className="mt-1 text-sm text-slate-500">
+                      <p >
                         Compare up to {COMPARE_LIMIT} brands inside the current
                         device family and date range.
                       </p>
                     </div>
-                    <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-500">
+                    <span >
                       {compareBrands.length} selected
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div >
                     {compareBrandOptions.length ? (
                       compareBrandOptions.map((brand) => {
                         const active = compareBrands.includes(brand);
@@ -1680,18 +1644,14 @@ const LaunchTimingReport = () => {
                             key={brand}
                             type="button"
                             onClick={() => handleCompareBrandToggle(brand)}
-                            className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                              active
-                                ? "border-violet-500 bg-violet-50 text-violet-700"
-                                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-                            }`}
+
                           >
                             {brand}
                           </button>
                         );
                       })
                     ) : (
-                      <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+                      <div >
                         No brand options available for this date scope.
                       </div>
                     )}
@@ -1699,29 +1659,27 @@ const LaunchTimingReport = () => {
                 </div>
               </div>
 
-              <div className="space-y-4 px-4 py-5 sm:px-6">
+              <div >
                 {brandCompareRows.length ? (
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
-                    <table className="min-w-full text-sm">
-                      <thead className="bg-slate-50">
+                  <div >
+                    <CommonTable >
+                      <thead>
                         <tr>
-                          <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                          <th>
                             Metric
                           </th>
                           {brandCompareRows.map((row, index) => (
                             <th
                               key={row.brand}
-                              className="min-w-[120px] px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+
                             >
-                              <div className="flex items-center gap-2">
+                              <div >
                                 <span
-                                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white ${
-                                    BREAKDOWN_SOLID[index % BREAKDOWN_SOLID.length]
-                                  }`}
+
                                 >
                                   {index + 1}
                                 </span>
-                                <span className="truncate text-slate-700 normal-case">
+                                <span >
                                   {row.brand}
                                 </span>
                               </div>
@@ -1729,16 +1687,16 @@ const LaunchTimingReport = () => {
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white">
+                      <tbody>
                         {comparisonMatrixRows.map((metric) => (
                           <tr key={metric.label}>
-                            <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700">
+                            <td>
                               {metric.label}
                             </td>
                             {metric.values.map((value, valueIndex) => (
                               <td
                                 key={`${metric.label}-${valueIndex}`}
-                                className="px-4 py-3 text-slate-600"
+
                               >
                                 {value}
                               </td>
@@ -1746,14 +1704,14 @@ const LaunchTimingReport = () => {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </CommonTable>
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
-                    <p className="font-medium text-slate-700">
+                  <div >
+                    <p >
                       Select brands to compare
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p >
                       Compare mode uses the current device family and date range,
                       but it stays independent from the single brand filter above.
                     </p>
@@ -1762,34 +1720,34 @@ const LaunchTimingReport = () => {
               </div>
             </section>
 
-            <section className={REPORT_SURFACE_CLASS}>
-              <div className={REPORT_SURFACE_HEADER_CLASS}>
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <section >
+              <div >
+                <div >
                   <div>
-                    <h2 className="text-lg font-semibold text-slate-900">
+                    <h2 >
                       9. Data quality panel
                     </h2>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p >
                       Quality checks stay on the selected device family and brand
                       scope, even when the date filter hides rows with missing launch dates.
                     </p>
                   </div>
-                  <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-500">
+                  <span >
                     {dataQuality.flaggedDevicesCount} flagged
                   </span>
                 </div>
               </div>
 
-              <div className="space-y-5 px-4 py-5 sm:px-6">
-                <div className="grid gap-3 md:grid-cols-5">
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-rose-600">
+              <div >
+                <div >
+                  <div >
+                    <p >
                       Flagged devices
                     </p>
-                    <p className="mt-2 text-2xl font-bold text-rose-700">
+                    <p >
                       {dataQuality.flaggedDevicesCount}
                     </p>
-                    <p className="mt-1 text-xs text-rose-600">
+                    <p >
                       {dataQuality.totalDevices
                         ? `${((dataQuality.flaggedDevicesCount / dataQuality.totalDevices) * 100).toFixed(1)}% of total`
                         : "0% of total"}
@@ -1799,23 +1757,23 @@ const LaunchTimingReport = () => {
                   {dataQuality.issueCards.slice(0, 4).map((item, index) => (
                     <div
                       key={item.key}
-                      className="rounded-xl border border-slate-200 bg-white p-4"
+
                     >
-                      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">
+                      <p >
                         {item.label}
                       </p>
-                      <p className="mt-2 text-2xl font-bold text-slate-900">
+                      <p >
                         {item.count}
                       </p>
-                      <p className="mt-1 text-xs text-slate-500">{item.helper}</p>
+                      <p >{item.helper}</p>
                     </div>
                   ))}
                 </div>
 
                 {highlightedFlaggedRows.length ? (
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
-                    <table className="min-w-full text-sm">
-                      <thead className="bg-slate-50">
+                  <div >
+                    <CommonTable >
+                      <thead>
                         <tr>
                           {[
                             "Product name",
@@ -1828,66 +1786,64 @@ const LaunchTimingReport = () => {
                           ].map((label) => (
                             <th
                               key={label}
-                              className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+
                             >
                               {label}
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white">
+                      <tbody>
                         {highlightedFlaggedRows.map((device) => (
                           <tr key={`${device.product_type}-${device.product_id}`}>
-                            <td className="px-4 py-3 font-medium text-slate-800">
+                            <td>
                               {device.product_name}
                             </td>
-                            <td className="px-4 py-3 text-slate-600">
+                            <td>
                               {device.brand_name || "Unknown"}
                             </td>
-                            <td className="px-4 py-3 text-slate-600">
+                            <td>
                               {device.category || "Uncategorized"}
                             </td>
-                            <td className="px-4 py-3 text-slate-600">
+                            <td>
                               {device.product_type || "Unknown"}
                             </td>
-                            <td className="px-4 py-3">
-                              <div className="flex flex-wrap gap-2">
+                            <td>
+                              <div >
                                 {device.issues.map((issue) => (
                                   <span
                                     key={`${device.product_id}-${issue}`}
-                                    className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${getIssueTone(
-                                      issue,
-                                    )}`}
+
                                   >
                                     {issue}
                                   </span>
                                 ))}
                               </div>
                             </td>
-                            <td className="px-4 py-3 text-slate-600">
+                            <td>
                               {formatShortDate(device.launch_date)}
                             </td>
-                            <td className="px-4 py-3 text-slate-600">
+                            <td>
                               {formatShortDate(device.sale_start_date)}
                             </td>
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </CommonTable>
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
-                    <p className="font-medium text-slate-700">
+                  <div >
+                    <p >
                       No major quality issues detected
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p >
                       The selected device and brand scope looks clean right now.
                     </p>
                   </div>
                 )}
 
                 {highlightedFlaggedRows.length ? (
-                  <div className="text-sm font-semibold text-violet-700">
+                  <div >
                     View all flagged devices -&gt;
                   </div>
                 ) : null}
@@ -1895,25 +1851,25 @@ const LaunchTimingReport = () => {
             </section>
           </div>
 
-          <section className={REPORT_SURFACE_CLASS}>
-            <div className={REPORT_SURFACE_HEADER_CLASS}>
-              <div className="flex items-center justify-between gap-3">
+          <section >
+            <div >
+              <div >
                 <div>
-                  <h2 className="text-lg font-semibold text-slate-900">
+                  <h2 >
                     10. Launch to sale tracker
                   </h2>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p >
                     Latest devices in the selected filter with their launch and sale timing.
                   </p>
                 </div>
-                <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-500">
+                <span >
                   Showing {trackerDevices.length}
                 </span>
               </div>
             </div>
 
-            <div className="space-y-4 px-4 py-5 sm:px-6">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+            <div >
+              <div >
                 {trackerDevices.length ? (
                   trackerDevices.map((device) => {
                   const meta = PRODUCT_META[device.product_type] || PRODUCT_META.all;
@@ -1923,22 +1879,22 @@ const LaunchTimingReport = () => {
                   return (
                     <article
                       key={`${device.product_type}-${device.product_id}`}
-                      className="rounded-xl border border-slate-200 bg-white p-3"
+
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50">
-                          <Icon className={`text-lg ${meta.accent}`} />
+                      <div >
+                        <div >
+                          <Icon  />
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">
+                        <div >
+                          <p >
                             {PRODUCT_TYPE_OPTIONS.find(
                               (option) => option.value === device.product_type,
                             )?.label || "Device"}
                           </p>
-                          <p className="mt-1 min-h-[2.5rem] text-sm font-semibold text-slate-900">
+                          <p >
                             {device.product_name}
                           </p>
-                          <p className="mt-1 truncate text-xs text-slate-500">
+                          <p >
                             {[device.brand_name, device.category]
                               .filter(Boolean)
                               .join(" - ")}
@@ -1946,35 +1902,35 @@ const LaunchTimingReport = () => {
                         </div>
                       </div>
 
-                      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                        <div className="rounded-lg bg-slate-50 p-2.5">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                      <div >
+                        <div >
+                          <p >
                             Launch
                           </p>
-                          <p className="mt-1 text-xs font-semibold text-slate-900">
+                          <p >
                             {formatShortDate(device.launch_date)}
                           </p>
                         </div>
-                        <div className="rounded-lg bg-slate-50 p-2.5">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                        <div >
+                          <p >
                             Available
                           </p>
-                          <p className="mt-1 text-xs font-semibold text-slate-900">
+                          <p >
                             {formatShortDate(
                               device.available_date ||
                                 device.predicted_available_date ||
                                 device.sale_start_date,
                             )}
                           </p>
-                          <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                          <p >
                             {device.available_date_label || (device.predicted_available_date ? "Predicted" : "Confirmed")}
                           </p>
                         </div>
-                        <div className="rounded-lg bg-slate-50 p-2.5">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                        <div >
+                          <p >
                             Best Price
                           </p>
-                          <p className="mt-1 text-xs font-semibold text-slate-900">
+                          <p >
                             {device.best_price != null
                               ? `Rs ${Number(device.best_price).toLocaleString("en-IN")}`
                               : "N/A"}
@@ -1982,16 +1938,14 @@ const LaunchTimingReport = () => {
                         </div>
                       </div>
 
-                      <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div >
                         <span
-                          className={`inline-flex items-center justify-center rounded-lg border px-2 py-2 text-xs font-semibold ${getGapTone(
-                            device.sale_gap_days,
-                          )}`}
+
                         >
                           {formatGapLabel(device.sale_gap_days)}
                         </span>
                         <span
-                          className={`inline-flex items-center justify-center rounded-lg border px-2 py-2 text-xs font-semibold ${paceMeta.className}`}
+
                         >
                           {paceMeta.label}
                         </span>
@@ -2000,11 +1954,11 @@ const LaunchTimingReport = () => {
                   );
                   })
                 ) : (
-                  <div className="col-span-full rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
-                    <p className="font-medium text-slate-700">
+                  <div >
+                    <p >
                       No device timing rows found
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p >
                       Change the filters or widen the date range to populate this tracker.
                     </p>
                   </div>
@@ -2012,7 +1966,7 @@ const LaunchTimingReport = () => {
               </div>
 
               {latestDevices.length > trackerDevices.length ? (
-                <div className="text-center text-sm font-semibold text-violet-700">
+                <div >
                   View all devices -&gt;
                 </div>
               ) : null}

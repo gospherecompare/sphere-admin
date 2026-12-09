@@ -108,13 +108,13 @@ const PANEL_CLASS =
   "overflow-hidden rounded-md border border-slate-200 bg-white shadow-none";
 const PANEL_HEADER_CLASS = "border-b border-slate-200 px-3 py-3 sm:px-4";
 const INPUT_CLASS =
-  "h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#4C35F2] focus:ring-0";
+  "h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#2563EB] focus:ring-0";
 const TEXTAREA_CLASS =
   "w-full rounded-md border border-slate-200 bg-white px-3 py-3 font-mono text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#4C35F2] focus:ring-0";
 const GHOST_BUTTON_CLASS =
   "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60";
 const PRIMARY_BUTTON_CLASS =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-[#4C35F2] bg-[#4C35F2] px-4 text-sm font-semibold text-white transition hover:bg-[#3d2be3] disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-[#2563EB] bg-[#2563EB] px-4 text-sm font-semibold text-white transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60";
 const ICON_BUTTON_CLASS =
   "inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50";
 const TAB_BUTTON_BASE =
@@ -2300,7 +2300,7 @@ export default function ApiTester() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F5F7FF]">
+    <div className="min-h-screen bg-[#F5F7FB]">
       {showImportPanel ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4">
           <div className="w-full max-w-2xl overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_30px_70px_rgba(15,23,42,0.18)]">

@@ -1,0 +1,92 @@
+:root {
+  --admin-type-page-title: var(--mx-font-size-page);
+  --admin-type-page-title-compact: var(--mx-font-size-page-mobile);
+  --admin-type-section-title: var(--mx-font-size-section);
+  --admin-type-card-title: var(--mx-font-size-section);
+  --admin-type-description: var(--mx-font-size-body);
+  --admin-type-body: var(--mx-font-size-body);
+  --admin-type-control: var(--mx-font-size-button);
+  --admin-type-label: var(--mx-font-size-label);
+  --admin-type-table-body: var(--mx-font-size-table);
+  --admin-type-table-heading: var(--mx-font-size-table-heading);
+  --admin-type-caption: var(--mx-font-size-xs);
+}
+
+.hooks-admin-content {
+  font-size: var(--admin-type-body);
+}
+
+.hooks-admin-content :where(p, li, dd, dt, td) {
+  font-size: var(--admin-type-body) !important;
+}
+
+.hooks-admin-content :where(button, input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  font-size: var(--admin-type-control) !important;
+}
+
+.hooks-admin-content :where(label, .admin-type-label) {
+  font-size: var(--admin-type-label) !important;
+}
+
+.hooks-admin-content :where(small, .admin-type-caption) {
+  font-size: var(--admin-type-caption) !important;
+}
+
+.hooks-admin-content :where(th) {
+  font-size: var(--admin-type-table-heading) !important;
+}
+
+.hooks-admin-content h1,
+.admin-type-page-title {
+  font-size: var(--admin-type-page-title) !important;
+}
+
+.hooks-admin-content h2 {
+  font-size: var(--admin-type-section-title) !important;
+}
+
+.hooks-admin-content h3 {
+  font-size: 12px !important;
+}
+
+.admin-type-section-title {
+  font-size: var(--admin-type-section-title) !important;
+}
+
+.admin-type-card-title {
+  font-size: var(--admin-type-card-title) !important;
+}
+
+.hooks-admin-content :where(
+  .admin-inventory-heading p,
+  .mobile-inventory-subtitle,
+  .dashboard-subtitle,
+  .create-mobile-subtitle,
+  .admin-gemini-description,
+  .tv-import-heading p,
+  .spec-manager-heading p
+) {
+  font-size: var(--admin-type-description) !important;
+}
+
+.admin-type-label {
+  font-size: var(--admin-type-label) !important;
+}
+
+.admin-type-control {
+  font-size: var(--admin-type-control) !important;
+}
+
+.admin-type-tab {
+  font-size: var(--admin-type-table-heading) !important;
+}
+
+.admin-type-caption {
+  font-size: var(--admin-type-caption) !important;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --admin-type-page-title: var(--admin-type-page-title-compact);
+  }
+}

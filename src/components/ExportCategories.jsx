@@ -42,22 +42,22 @@ const ExportCategories = ({ filename = "brand_data.xlsx", className = "" }) => {
   };
 
   return (
-    <div className={className}>
+    <div >
       <button
         type="button"
         onClick={handleExport}
         disabled={isExporting}
-        className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold disabled:opacity-60"
+
       >
         {isExporting ? (
-          <FaSpinner className="animate-spin" />
+          <FaSpinner  />
         ) : (
           <FaFileExport />
         )}
         <span>{isExporting ? "Exporting..." : "Export"}</span>
       </button>
       {error && (
-        <div className="text-red-600 text-sm mt-2">Export error: {error}</div>
+        <div >Export error: {error}</div>
       )}
     </div>
   );

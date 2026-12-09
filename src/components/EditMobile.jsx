@@ -1,6 +1,7 @@
 // components/EditMobile.js - Updated with CreateMobile UI and dropdown logic
 import React, { useState, useEffect, useMemo, useRef, createRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import "./EditMobile.css";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
 import { uploadToCloudinary } from "../config/cloudinary";
@@ -33,7 +34,7 @@ import {
   EditorSidebarCard,
   EditorSidebarRow,
   EditorStatusChip,
-  EditorTabBar,
+  EditorStepper,
   formatEditorDate,
   normalizeScoreValue,
   summarizeVariants,
@@ -432,12 +433,11 @@ const EditMobile = () => {
     }
   }, [formData?.launch_date]);
 
-  const editorTabs = [
-    { id: "basic", label: "Basic Information", icon: FaMobile },
-    { id: "images", label: "Images & Media", icon: FaCamera },
-    { id: "variants", label: "Pricing & Variants", icon: FaBoxOpen },
-    { id: "specs", label: "Specifications", icon: FaMicrochip },
-    { id: "sensors", label: "Sensors", icon: FaSimCard },
+  const editorSteps = [
+    { id: "basic", label: "Basic info" },
+    { id: "specs", label: "Specifications" },
+    { id: "variants", label: "Stores & pricing" },
+    { id: "publish", label: "SEO & publish" },
   ];
 
   const specTabs = [
@@ -1711,7 +1711,7 @@ const EditMobile = () => {
   };
 
   // Form submit handler
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, publishState = publishEnabled) => {
     e.preventDefault();
     setIsSaving(true);
 
@@ -1740,7 +1740,7 @@ const EditMobile = () => {
         mode: "edit",
         id,
         isUpcomingDevice,
-        publishEnabled,
+        publishEnabled: publishState,
       });
 
       const token = Cookies.get("authToken");
@@ -1761,7 +1761,7 @@ const EditMobile = () => {
       showToast(
         "Success",
         `Mobile "${formData.name}" updated ${
-          publishEnabled ? "and published" : "successfully"
+          publishState ? "and published" : "successfully"
         }!`,
         "success",
       );
@@ -1793,28 +1793,26 @@ const EditMobile = () => {
     };
 
     const icon = {
-      success: <FaCheckCircle className="text-green-500 text-xl" />,
-      error: <FaExclamationCircle className="text-red-500 text-xl" />,
-      warning: <FaExclamationCircle className="text-yellow-500 text-xl" />,
-      info: <FaInfoCircle className="text-blue-500 text-xl" />,
+      success: <FaCheckCircle  />,
+      error: <FaExclamationCircle  />,
+      warning: <FaExclamationCircle  />,
+      info: <FaInfoCircle  />,
     };
 
     return (
       <div
-        className={`max-w-sm w-full border bg-white p-4 flex items-start space-x-3 ${
-          bgColor[toast.type]
-        }`}
+
       >
         {icon[toast.type]}
-        <div className="flex-1">
-          <p className="text-sm font-medium text-gray-900">{toast.title}</p>
-          <p className="text-sm text-gray-600 mt-0.5">{toast.message}</p>
+        <div >
+          <p >{toast.title}</p>
+          <p >{toast.message}</p>
         </div>
         <button
           onClick={() => removeToast(toast.id)}
-          className="text-gray-400 hover:text-gray-600"
+
         >
-          <FaTimesCircle className="text-sm" />
+          <FaTimesCircle  />
         </button>
       </div>
     );
@@ -1858,44 +1856,37 @@ const EditMobile = () => {
     const { valueKey, labelKey } = getKey();
 
     return (
-      <div className="relative" ref={dropdownRef}>
+      <div className="admin-mobile-custom-dropdown" ref={dropdownRef}>
         <button
           type="button"
+          className="admin-mobile-custom-dropdown-trigger"
           onClick={() => {
             setIsOpen(!isOpen);
             setSearchValue("");
           }}
-          className={`flex h-11 w-full items-center justify-between border bg-white px-3 text-left text-sm transition ${
-            value
-              ? "border-[#345CFF]"
-              : "border-slate-200 hover:border-slate-300"
-          }`}
+
         >
           <span
-            className={`${
-              value ? "text-gray-900 font-medium" : "text-gray-500"
-            } truncate text-sm`}
+
           >
             {selectedLabel || placeholder}
           </span>
           <FaChevronDown
-            className={`text-gray-400 text-sm flex-shrink-0 ml-2 ${
-              isOpen ? "transform rotate-180" : ""
-            } transition-transform duration-200`}
+
           />
         </button>
 
         {isOpen && (
-          <div className="absolute z-50 mt-2 w-full overflow-hidden border border-slate-200 bg-white">
+          <div className="admin-mobile-custom-dropdown-menu">
             {showSearch && (
-              <div className="sticky top-0 border-b border-slate-200 bg-white p-3">
-                <div className="relative">
-                  <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
+              <div className="admin-mobile-custom-dropdown-search">
+                <div>
+                  <FaSearch  />
                   <input
                     type="text"
                     value={searchValue}
                     onChange={(e) => setSearchValue(e.target.value)}
-                    className={`${editorFieldClassName} pl-9`}
+
                     placeholder={getSearchPlaceholder()}
                     autoFocus
                   />
@@ -1903,35 +1894,30 @@ const EditMobile = () => {
               </div>
             )}
 
-            <div className="max-h-64 overflow-y-auto">
+            <div className="admin-mobile-custom-dropdown-options">
               {filteredOptions.length > 0 ? (
                 filteredOptions.map((option, idx) => (
                   <button
                     key={option[valueKey]}
                     type="button"
+                    className="admin-mobile-custom-dropdown-option"
                     onClick={() => onSelect(option)}
-                    className={`flex w-full items-center space-x-3 border-b border-slate-200 px-4 py-3 text-left transition-colors last:border-b-0 ${
-                      option[valueKey] === value
-                        ? "bg-[#F4F7FF] text-[#345CFF] font-medium"
-                        : idx % 2 === 0
-                          ? "hover:bg-slate-50 text-gray-700"
-                          : "hover:bg-slate-50 text-gray-700"
-                    }`}
+
                   >
-                    <span className="flex-1 truncate text-sm">
+                    <span >
                       {option[labelKey]}
                     </span>
                     {option[valueKey] === value && (
-                      <span className="flex-shrink-0">
-                        <FaCheckCircle className="text-lg" />
+                      <span >
+                        <FaCheckCircle  />
                       </span>
                     )}
                   </button>
                 ))
               ) : (
-                <div className="px-4 py-8 text-center text-gray-500 text-sm">
+                <div >
                   <p>No {type === "brand" ? "brands" : "categories"} found</p>
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p >
                     Try different search term
                   </p>
                 </div>
@@ -1948,34 +1934,34 @@ const EditMobile = () => {
     const list = customJsonFields.camera || [];
     if (!list.length)
       return (
-        <div className="mt-3">
+        <div >
           <button
             onClick={() => addCustomJsonField("camera")}
-            className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+
           >
-            <FaPlus className="text-xs" />
+            <FaPlus  />
             <span>Add Custom Camera Field</span>
           </button>
         </div>
       );
 
     return (
-      <div className="space-y-3 mt-3">
+      <div >
         {list.map((customField) => {
           const val = formData.camera?.[customField];
           const isObj = val && typeof val === "object" && !Array.isArray(val);
           return (
             <div
               key={customField}
-              className="relative p-3 bg-gray-50 rounded-md"
+
             >
-              <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+              <label >
                 {String(customField).replace(/_/g, " ")}
               </label>
               {isObj ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div >
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">
+                    <label >
                       Label
                     </label>
                     <input
@@ -1990,11 +1976,11 @@ const EditMobile = () => {
                         )
                       }
                       placeholder="Label"
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">
+                    <label >
                       Value
                     </label>
                     <input
@@ -2009,7 +1995,7 @@ const EditMobile = () => {
                         )
                       }
                       placeholder="Value"
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                     />
                   </div>
                 </div>
@@ -2021,14 +2007,14 @@ const EditMobile = () => {
                     handleJsonbChange("camera", customField, e.target.value)
                   }
                   placeholder={`Enter ${String(customField).replace(/_/g, " ")}`}
-                  className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                 />
               )}
               <button
                 onClick={() => removeCustomJsonField("camera", customField)}
-                className="absolute right-2 top-3 text-red-500 hover:text-red-700"
+
               >
-                <FaTrash className="text-sm" />
+                <FaTrash  />
               </button>
             </div>
           );
@@ -2037,9 +2023,9 @@ const EditMobile = () => {
         <div>
           <button
             onClick={() => addCustomJsonField("camera")}
-            className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+
           >
-            <FaPlus className="text-xs" />
+            <FaPlus  />
             <span>Add Custom Camera Field</span>
           </button>
         </div>
@@ -2088,21 +2074,21 @@ const EditMobile = () => {
     };
 
     return (
-      <div className="space-y-4">
+      <div >
         {cameraCategories.map((category) => (
           <div
             key={category.key}
-            className="border border-gray-200 rounded-lg p-4 bg-gradient-to-br from-blue-50 to-white"
+
           >
-            <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
-              <FaCamera className="text-blue-600" />
+            <h3 >
+              <FaCamera  />
               {category.label}
             </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div >
               {cameraProperties.map((prop) => (
                 <div key={prop}>
-                  <label className="block text-xs font-medium text-gray-600 mb-2 capitalize">
+                  <label >
                     {prop.replace(/_/g, " ")}
                   </label>
                   <input
@@ -2116,14 +2102,14 @@ const EditMobile = () => {
                       handleCameraChange(category.key, prop, e.target.value)
                     }
                     placeholder={`e.g., 50 MP, f/1.8`}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+
                   />
                 </div>
               ))}
 
               {/* Other camera specs */}
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-2">
+                <label >
                   Video Recording
                 </label>
                 <input
@@ -2137,12 +2123,12 @@ const EditMobile = () => {
                     )
                   }
                   placeholder={`e.g., 8K@30fps, 4K@60fps`}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-2">
+                <label >
                   Features
                 </label>
                 <input
@@ -2152,7 +2138,7 @@ const EditMobile = () => {
                     handleCameraChange(category.key, "features", e.target.value)
                   }
                   placeholder={`e.g., OIS, HDR, Night mode`}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+
                 />
               </div>
             </div>
@@ -2160,11 +2146,11 @@ const EditMobile = () => {
         ))}
 
         {/* Other camera properties */}
-        <div className="border border-gray-200 rounded-lg p-4 bg-gradient-to-br from-purple-50 to-white">
-          <h3 className="font-semibold text-gray-800 mb-4">Camera Features</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div >
+          <h3 >Camera Features</h3>
+          <div >
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 AI Features
               </label>
               <input
@@ -2174,11 +2160,11 @@ const EditMobile = () => {
                   handleJsonbChange("camera", "ai_features", e.target.value)
                 }
                 placeholder={`e.g., Object detection, Scene recognition`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Slow Motion
               </label>
               <input
@@ -2188,7 +2174,7 @@ const EditMobile = () => {
                   handleJsonbChange("camera", "slow_motion", e.target.value)
                 }
                 placeholder={`e.g., 240fps @ 1080p, 960fps @ 720p`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+
               />
             </div>
           </div>
@@ -2206,16 +2192,16 @@ const EditMobile = () => {
     };
 
     return (
-      <div className="space-y-4">
-        <div className="border border-gray-200 rounded-lg p-4 bg-gradient-to-br from-green-50 to-white">
-          <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <FaMicrochip className="text-green-600" />
+      <div >
+        <div >
+          <h3 >
+            <FaMicrochip  />
             Speaker Configuration
           </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div >
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Speaker Type
               </label>
               <input
@@ -2225,12 +2211,12 @@ const EditMobile = () => {
                   handleAudioChange("speaker_type", e.target.value)
                 }
                 placeholder={`e.g., Stereo, Mono, Quad speakers`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Speaker Count
               </label>
               <input
@@ -2240,12 +2226,12 @@ const EditMobile = () => {
                   handleAudioChange("speaker_count", e.target.value)
                 }
                 placeholder={`e.g., Dual, Quad, Single`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Max Volume
               </label>
               <input
@@ -2255,12 +2241,12 @@ const EditMobile = () => {
                   handleAudioChange("max_volume", e.target.value)
                 }
                 placeholder={`e.g., 85 dB`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Audio Jack
               </label>
               <input
@@ -2270,18 +2256,18 @@ const EditMobile = () => {
                   handleAudioChange("audio_jack", e.target.value)
                 }
                 placeholder={`e.g., 3.5mm, None`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+
               />
             </div>
           </div>
         </div>
 
-        <div className="border border-gray-200 rounded-lg p-4 bg-gradient-to-br from-indigo-50 to-white">
-          <h3 className="font-semibold text-gray-800 mb-4">Audio Features</h3>
+        <div >
+          <h3 >Audio Features</h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div >
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Audio Codecs
               </label>
               <input
@@ -2291,12 +2277,12 @@ const EditMobile = () => {
                   handleAudioChange("audio_codecs", e.target.value)
                 }
                 placeholder={`e.g., MP3, AAC, FLAC, Dolby Atmos`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Microphone Count
               </label>
               <input
@@ -2306,12 +2292,12 @@ const EditMobile = () => {
                   handleAudioChange("microphone_count", e.target.value)
                 }
                 placeholder={`e.g., Dual, Quad, Single`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Microphone Features
               </label>
               <input
@@ -2321,12 +2307,12 @@ const EditMobile = () => {
                   handleAudioChange("microphone_features", e.target.value)
                 }
                 placeholder={`e.g., Noise cancellation, Directional`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Surround Sound
               </label>
               <input
@@ -2336,7 +2322,7 @@ const EditMobile = () => {
                   handleAudioChange("surround_sound", e.target.value)
                 }
                 placeholder={`e.g., Dolby Atmos, Spatial Audio`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+
               />
             </div>
           </div>
@@ -2350,34 +2336,34 @@ const EditMobile = () => {
     const list = customJsonFields.audio || [];
     if (!list.length)
       return (
-        <div className="mt-3">
+        <div >
           <button
             onClick={() => addCustomJsonField("audio")}
-            className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+
           >
-            <FaPlus className="text-xs" />
+            <FaPlus  />
             <span>Add Custom Audio Field</span>
           </button>
         </div>
       );
 
     return (
-      <div className="space-y-3 mt-3">
+      <div >
         {list.map((customField) => {
           const val = formData.audio?.[customField];
           const isObj = val && typeof val === "object" && !Array.isArray(val);
           return (
             <div
               key={customField}
-              className="relative p-3 bg-gray-50 rounded-md"
+
             >
-              <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+              <label >
                 {String(customField).replace(/_/g, " ")}
               </label>
               {isObj ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div >
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">
+                    <label >
                       Label
                     </label>
                     <input
@@ -2392,11 +2378,11 @@ const EditMobile = () => {
                         )
                       }
                       placeholder="Label"
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">
+                    <label >
                       Value
                     </label>
                     <input
@@ -2411,7 +2397,7 @@ const EditMobile = () => {
                         )
                       }
                       placeholder="Value"
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                     />
                   </div>
                 </div>
@@ -2423,14 +2409,14 @@ const EditMobile = () => {
                     handleJsonbChange("audio", customField, e.target.value)
                   }
                   placeholder={`Enter ${String(customField).replace(/_/g, " ")}`}
-                  className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                 />
               )}
               <button
                 onClick={() => removeCustomJsonField("audio", customField)}
-                className="absolute right-2 top-3 text-red-500 hover:text-red-700"
+
               >
-                <FaTrash className="text-sm" />
+                <FaTrash  />
               </button>
             </div>
           );
@@ -2439,9 +2425,9 @@ const EditMobile = () => {
         <div>
           <button
             onClick={() => addCustomJsonField("audio")}
-            className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+
           >
-            <FaPlus className="text-xs" />
+            <FaPlus  />
             <span>Add Custom Audio Field</span>
           </button>
         </div>
@@ -2458,16 +2444,16 @@ const EditMobile = () => {
     };
 
     return (
-      <div className="space-y-4">
-        <div className="border border-gray-200 rounded-lg p-4 bg-gradient-to-br from-pink-50 to-white">
-          <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <FaDesktop className="text-pink-600" />
+      <div >
+        <div >
+          <h3 >
+            <FaDesktop  />
             Video Recording & Playback
           </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div >
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Max Recording Resolution
               </label>
               <input
@@ -2480,12 +2466,12 @@ const EditMobile = () => {
                   )
                 }
                 placeholder={`e.g., 8K@30fps`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Video Codecs
               </label>
               <input
@@ -2495,12 +2481,12 @@ const EditMobile = () => {
                   handleMultimediaChange("video_codecs", e.target.value)
                 }
                 placeholder={`e.g., H.264, H.265, VP9`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Video Stabilization
               </label>
               <input
@@ -2510,12 +2496,12 @@ const EditMobile = () => {
                   handleMultimediaChange("video_stabilization", e.target.value)
                 }
                 placeholder={`e.g., EIS, OIS, Both`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Max Playback Resolution
               </label>
               <input
@@ -2528,20 +2514,20 @@ const EditMobile = () => {
                   )
                 }
                 placeholder={`e.g., 8K`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 text-sm"
+
               />
             </div>
           </div>
         </div>
 
-        <div className="border border-gray-200 rounded-lg p-4 bg-gradient-to-br from-blue-50 to-white">
-          <h3 className="font-semibold text-gray-800 mb-4">
+        <div >
+          <h3 >
             Media Formats & Features
           </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div >
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Supported Image Formats
               </label>
               <input
@@ -2551,12 +2537,12 @@ const EditMobile = () => {
                   handleMultimediaChange("image_formats", e.target.value)
                 }
                 placeholder={`e.g., JPEG, PNG, RAW, HEIF`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Supported Audio Formats
               </label>
               <input
@@ -2566,12 +2552,12 @@ const EditMobile = () => {
                   handleMultimediaChange("audio_formats", e.target.value)
                 }
                 placeholder={`e.g., MP3, AAC, FLAC, WAV`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Supported Video Formats
               </label>
               <input
@@ -2581,12 +2567,12 @@ const EditMobile = () => {
                   handleMultimediaChange("video_formats", e.target.value)
                 }
                 placeholder={`e.g., MP4, WebM, MKV`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+              <label >
                 Streaming Apps
               </label>
               <input
@@ -2596,12 +2582,12 @@ const EditMobile = () => {
                   handleMultimediaChange("streaming_apps", e.target.value)
                 }
                 placeholder={`e.g., Netflix, Prime Video, YouTube`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+
               />
             </div>
 
-            <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-600 mb-2">
+            <div >
+              <label >
                 Special Features
               </label>
               <input
@@ -2611,7 +2597,7 @@ const EditMobile = () => {
                   handleMultimediaChange("special_features", e.target.value)
                 }
                 placeholder={`e.g., HDR10, Refresh rate support, Gaming mode`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+
               />
             </div>
           </div>
@@ -2625,34 +2611,34 @@ const EditMobile = () => {
     const list = customJsonFields.multimedia || [];
     if (!list.length)
       return (
-        <div className="mt-3">
+        <div >
           <button
             onClick={() => addCustomJsonField("multimedia")}
-            className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+
           >
-            <FaPlus className="text-xs" />
+            <FaPlus  />
             <span>Add Custom Multimedia Field</span>
           </button>
         </div>
       );
 
     return (
-      <div className="space-y-3 mt-3">
+      <div >
         {list.map((customField) => {
           const val = formData.multimedia?.[customField];
           const isObj = val && typeof val === "object" && !Array.isArray(val);
           return (
             <div
               key={customField}
-              className="relative p-3 bg-gray-50 rounded-md"
+
             >
-              <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+              <label >
                 {String(customField).replace(/_/g, " ")}
               </label>
               {isObj ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div >
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">
+                    <label >
                       Label
                     </label>
                     <input
@@ -2667,11 +2653,11 @@ const EditMobile = () => {
                         )
                       }
                       placeholder="Label"
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">
+                    <label >
                       Value
                     </label>
                     <input
@@ -2686,7 +2672,7 @@ const EditMobile = () => {
                         )
                       }
                       placeholder="Value"
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                     />
                   </div>
                 </div>
@@ -2698,14 +2684,14 @@ const EditMobile = () => {
                     handleJsonbChange("multimedia", customField, e.target.value)
                   }
                   placeholder={`Enter ${String(customField).replace(/_/g, " ")}`}
-                  className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                 />
               )}
               <button
                 onClick={() => removeCustomJsonField("multimedia", customField)}
-                className="absolute right-2 top-3 text-red-500 hover:text-red-700"
+
               >
-                <FaTrash className="text-sm" />
+                <FaTrash  />
               </button>
             </div>
           );
@@ -2714,9 +2700,9 @@ const EditMobile = () => {
         <div>
           <button
             onClick={() => addCustomJsonField("multimedia")}
-            className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+
           >
-            <FaPlus className="text-xs" />
+            <FaPlus  />
             <span>Add Custom Multimedia Field</span>
           </button>
         </div>
@@ -2783,25 +2769,19 @@ const EditMobile = () => {
     const hasValidLaunchDate = !!launchDateObj;
 
     return (
-      <div className="relative" ref={datePickerRef}>
+      <div  ref={datePickerRef}>
         <button
           type="button"
           onClick={() => setShowDatePicker(!showDatePicker)}
-          className={`flex h-11 w-full items-center justify-between border bg-white px-3 text-left transition ${
-            hasValidLaunchDate
-              ? "border-[#345CFF]"
-              : "border-slate-200 hover:border-slate-300"
-          }`}
+
         >
-          <div className="flex items-center space-x-3">
+          <div >
             <FaCalendar
-              className={`text-base ${hasValidLaunchDate ? "text-[#345CFF]" : "text-gray-400"}`}
+
             />
             <div>
               <span
-                className={`block font-medium ${
-                  hasValidLaunchDate ? "text-gray-900" : "text-gray-500"
-                }`}
+
               >
                 {hasValidLaunchDate
                   ? launchDateObj.toLocaleDateString("en-US", {
@@ -2812,7 +2792,7 @@ const EditMobile = () => {
                   : "Select Launch Date"}
               </span>
               {hasValidLaunchDate && (
-                <span className="text-xs text-gray-500">
+                <span >
                   {launchDateObj.toLocaleDateString("en-US", {
                     weekday: "short",
                   })}
@@ -2821,20 +2801,18 @@ const EditMobile = () => {
             </div>
           </div>
           <FaChevronDown
-            className={`text-gray-400 text-lg ${
-              showDatePicker ? "transform rotate-180" : ""
-            } transition-transform duration-300`}
+
           />
         </button>
 
         {showDatePicker && (
-          <div className="absolute z-50 mt-2 w-[20rem] border border-slate-200 bg-white p-4 sm:w-96">
+          <div >
             {/* Header */}
-            <div className="mb-4 border border-slate-200 bg-slate-50 p-4 text-slate-900">
-              <h3 className="text-lg font-bold text-center">
+            <div >
+              <h3 >
                 {months[selectedDate.month]} {selectedDate.year}
               </h3>
-              <p className="mt-1 text-center text-sm text-slate-500">
+              <p >
                 {selectedDate.day
                   ? `${selectedDate.day} ${months[selectedDate.month]} ${selectedDate.year}`
                   : "Pick a date"}
@@ -2842,16 +2820,16 @@ const EditMobile = () => {
             </div>
 
             {/* Month/Year Navigation */}
-            <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-4">
+            <div >
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                className="border border-slate-200 p-2 text-gray-700 transition-colors hover:bg-slate-50"
+
               >
-                <FaChevronDown className="transform rotate-90 text-lg" />
+                <FaChevronDown  />
               </button>
 
-              <div className="flex gap-3">
+              <div >
                 <select
                   value={selectedDate.month}
                   onChange={(e) =>
@@ -2860,7 +2838,7 @@ const EditMobile = () => {
                       month: parseInt(e.target.value),
                     }))
                   }
-                  className={`${editorSelectClassName} h-10 px-3 py-1.5 font-semibold`}
+
                 >
                   {months.map((month, idx) => (
                     <option key={month} value={idx}>
@@ -2877,7 +2855,7 @@ const EditMobile = () => {
                       year: parseInt(e.target.value),
                     }))
                   }
-                  className={`${editorSelectClassName} h-10 px-3 py-1.5 font-semibold`}
+
                 >
                   {generateYears().map((year) => (
                     <option key={year} value={year}>
@@ -2890,18 +2868,18 @@ const EditMobile = () => {
               <button
                 type="button"
                 onClick={handleNextMonth}
-                className="border border-slate-200 p-2 text-gray-700 transition-colors hover:bg-slate-50"
+
               >
-                <FaChevronDown className="transform -rotate-90 text-lg" />
+                <FaChevronDown  />
               </button>
             </div>
 
             {/* Weekday Headers */}
-            <div className="grid grid-cols-7 gap-2 mb-3">
+            <div >
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
                 <div
                   key={day}
-                  className="border border-slate-200 bg-slate-50 py-2 text-center text-xs font-bold text-gray-600"
+
                 >
                   {day}
                 </div>
@@ -2909,22 +2887,14 @@ const EditMobile = () => {
             </div>
 
             {/* Calendar Grid */}
-            <div className="grid grid-cols-7 gap-2 mb-5">
+            <div >
               {calendarDays.map((day, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleDaySelect(day)}
                   disabled={!day}
-                  className={`aspect-square w-full border text-sm font-semibold transition ${
-                    !day
-                      ? "text-transparent cursor-default"
-                      : isToday(day)
-                        ? "border-amber-300 bg-amber-50 text-amber-900"
-                        : day === selectedDate.day
-                          ? "border-[#345CFF] bg-[#345CFF] text-white"
-                          : "border-slate-200 bg-white text-gray-700 hover:bg-slate-50"
-                  } disabled:cursor-default`}
+
                 >
                   {day}
                 </button>
@@ -2932,26 +2902,26 @@ const EditMobile = () => {
             </div>
 
             {/* Today & Action Buttons */}
-            <div className="flex justify-between items-center pt-3 border-t border-gray-200">
+            <div >
               <button
                 type="button"
                 onClick={handleToday}
-                className={editorGhostButtonClassName}
+
               >
                 Today
               </button>
-              <div className="flex space-x-2">
+              <div >
                 <button
                   type="button"
                   onClick={() => setShowDatePicker(false)}
-                  className={editorGhostButtonClassName}
+
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleDateSelect}
-                  className={editorPrimaryButtonClassName}
+
                 >
                   Apply
                 </button>
@@ -3060,26 +3030,17 @@ const EditMobile = () => {
     };
 
     return (
-      <div className="relative" ref={pickerRef}>
+      <div className="admin-mobile-store-date-picker" ref={pickerRef}>
         <button
           type="button"
+          className="admin-mobile-store-date-trigger"
           onClick={() => setShowPicker((prev) => !prev)}
-          className={`w-full px-4 py-2.5 border-2 transition-all rounded-lg bg-white text-left flex items-center justify-between ${
-            hasValidDate
-              ? "border-blue-400 shadow-sm"
-              : "border-gray-300 hover:border-gray-400"
-          } hover:shadow-md`}
+
         >
-          <div className="flex items-center space-x-3 min-w-0">
-            <FaCalendar
-              className={`text-base flex-shrink-0 ${hasValidDate ? "text-blue-500" : "text-gray-400"}`}
-            />
-            <div className="min-w-0">
-              <span
-                className={`block font-medium truncate ${
-                  hasValidDate ? "text-gray-900" : "text-gray-500"
-                }`}
-              >
+          <div className="admin-mobile-store-date-copy">
+            <FaCalendar aria-hidden="true" />
+            <div>
+              <span className="admin-mobile-store-date-value">
                 {hasValidDate
                   ? parsedValue.toLocaleDateString("en-US", {
                       year: "numeric",
@@ -3089,7 +3050,7 @@ const EditMobile = () => {
                   : "Select Sale Start Date"}
               </span>
               {hasValidDate && (
-                <span className="text-xs text-gray-500">
+                <span className="admin-mobile-store-date-weekday">
                   {parsedValue.toLocaleDateString("en-US", {
                     weekday: "short",
                   })}
@@ -3097,37 +3058,33 @@ const EditMobile = () => {
               )}
             </div>
           </div>
-          <FaChevronDown
-            className={`text-gray-400 text-lg ${
-              showPicker ? "transform rotate-180" : ""
-            } transition-transform duration-300`}
-          />
+          <FaChevronDown aria-hidden="true" />
         </button>
 
         {showPicker && (
-          <div className="absolute z-50 mt-2 w-full sm:w-96 bg-white border-2 border-blue-200 rounded-xl shadow-2xl p-4 sm:p-5 backdrop-blur-sm bg-opacity-95">
-            <div className="bg-gradient-to-r from-blue-600 to-blue-500 rounded-lg p-4 mb-4 text-white">
-              <h3 className="text-base sm:text-lg font-bold text-center">
+          <div className="admin-mobile-store-date-popover">
+            <div className="admin-mobile-store-date-header">
+              <h3>
                 {months[pickerDate.month]} {pickerDate.year}
               </h3>
-              <p className="text-center text-blue-100 text-sm mt-1">
+              <p>
                 {pickerDate.day
                   ? `${pickerDate.day} ${months[pickerDate.month]} ${pickerDate.year}`
                   : "Pick a date"}
               </p>
             </div>
 
-            <div className="flex items-center justify-between mb-5 pb-4 border-b border-gray-200">
+            <div className="admin-mobile-store-date-calendar-heading">
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-gray-700 font-bold"
+
                 title="Previous month"
               >
-                <FaChevronDown className="transform rotate-90 text-lg" />
+                <FaChevronDown  />
               </button>
 
-              <div className="flex gap-3">
+              <div className="admin-mobile-store-date-month-selects">
                 <select
                   value={pickerDate.month}
                   onChange={(e) =>
@@ -3136,7 +3093,7 @@ const EditMobile = () => {
                       month: parseInt(e.target.value, 10),
                     }))
                   }
-                  className="px-3 py-1.5 border-2 border-gray-300 rounded-lg text-sm font-semibold focus:outline-none focus:border-blue-500 bg-white hover:border-blue-400 transition-colors"
+
                 >
                   {months.map((month, idx) => (
                     <option key={month} value={idx}>
@@ -3153,7 +3110,7 @@ const EditMobile = () => {
                       year: parseInt(e.target.value, 10),
                     }))
                   }
-                  className="px-3 py-1.5 border-2 border-gray-300 rounded-lg text-sm font-semibold focus:outline-none focus:border-blue-500 bg-white hover:border-blue-400 transition-colors"
+
                 >
                   {generateYears().map((year) => (
                     <option key={year} value={year}>
@@ -3166,54 +3123,44 @@ const EditMobile = () => {
               <button
                 type="button"
                 onClick={handleNextMonth}
-                className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-gray-700 font-bold"
+
                 title="Next month"
               >
-                <FaChevronDown className="transform -rotate-90 text-lg" />
+                <FaChevronDown  />
               </button>
             </div>
 
-            <div className="grid grid-cols-7 gap-2 mb-3">
+            <div className="admin-mobile-store-date-weekdays">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                <div
-                  key={day}
-                  className="text-center text-xs font-bold text-gray-600 py-2 bg-gray-50 rounded-md"
-                >
+                <div key={day}>
                   {day}
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-2 mb-5">
+            <div className="admin-mobile-store-date-days">
               {calendarDays.map((day, idx) => (
                 <button
                   key={idx}
                   type="button"
+                  className={day === pickerDate.day ? "is-selected" : ""}
                   onClick={() =>
                     day && setPickerDate((prev) => ({ ...prev, day }))
                   }
                   disabled={!day}
-                  className={`w-full aspect-square rounded-lg text-sm font-semibold transition-all transform ${
-                    !day
-                      ? "text-transparent cursor-default"
-                      : isToday(day)
-                        ? "bg-amber-100 text-amber-900 border-2 border-amber-400 shadow-md"
-                        : day === pickerDate.day
-                          ? "bg-blue-600 text-white shadow-lg scale-105"
-                          : "text-gray-700 bg-gray-50 hover:bg-blue-50 hover:border-2 hover:border-blue-300 hover:scale-105"
-                  } disabled:cursor-default`}
+
                 >
                   {day}
                 </button>
               ))}
             </div>
 
-            <div className="flex justify-between items-center gap-2 pt-3 border-t border-gray-200">
-              <div className="flex items-center gap-2">
+            <div className="admin-mobile-store-date-actions">
+              <div>
                 <button
                   type="button"
                   onClick={handleToday}
-                  className="px-3 py-1.5 text-xs font-semibold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors border border-blue-300"
+
                 >
                   Today
                 </button>
@@ -3221,24 +3168,24 @@ const EditMobile = () => {
                   <button
                     type="button"
                     onClick={handleClear}
-                    className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-white rounded-lg hover:bg-gray-50 transition-colors border border-gray-300"
+
                   >
                     Clear
                   </button>
                 )}
               </div>
-              <div className="flex space-x-2">
+              <div >
                 <button
                   type="button"
                   onClick={() => setShowPicker(false)}
-                  className="px-4 py-1.5 text-sm font-semibold border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleApply}
-                  className="px-4 py-1.5 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-md"
+
                 >
                   Apply
                 </button>
@@ -3252,14 +3199,14 @@ const EditMobile = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-full bg-gray-50 p-1 sm:p-2 md:p-2">
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <FaSpinner className="animate-spin text-6xl text-blue-600 mx-auto mb-6" />
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">
+      <div >
+        <div >
+          <div >
+            <FaSpinner  />
+            <h2 >
               Loading Mobile Details...
             </h2>
-            <p className="text-gray-600">Please wait while we fetch the data</p>
+            <p >Please wait while we fetch the data</p>
           </div>
         </div>
       </div>
@@ -3268,23 +3215,23 @@ const EditMobile = () => {
 
   if (error) {
     return (
-      <div className="min-h-full bg-gray-50 p-1 sm:p-2 md:p-2">
-        <div className="bg-white rounded-lg shadow-md border border-red-200 p-6 md:p-8 text-center">
-          <FaExclamationTriangle className="text-5xl text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">
+      <div >
+        <div >
+          <FaExclamationTriangle  />
+          <h2 >
             Error Loading Mobile
           </h2>
-          <p className="text-gray-600 mb-2">{error}</p>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <p >{error}</p>
+          <div >
             <button
               onClick={() => navigate(-1)}
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-bold transition-all duration-200"
+
             >
               Go Back
             </button>
             <button
               onClick={() => window.location.reload()}
-              className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-3 rounded-lg font-bold transition-all duration-200"
+
             >
               Retry
             </button>
@@ -3295,137 +3242,102 @@ const EditMobile = () => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1720px] min-h-full space-y-4 bg-white px-2 py-3 sm:px-3 md:px-4 [&_input:not([type='checkbox']):not([type='file']):not([type='color'])]:rounded-none [&_input:not([type='checkbox']):not([type='file']):not([type='color'])]:border-slate-200 [&_input:not([type='checkbox']):not([type='file']):not([type='color'])]:focus:ring-0 [&_select]:rounded-none [&_select]:border-slate-200 [&_select]:focus:ring-0 [&_textarea]:rounded-none [&_textarea]:border-slate-200 [&_textarea]:focus:ring-0">
+    <div className="admin-mobile-edit-page">
       {/* Toast Container */}
-      <div className="fixed top-4 right-4 z-50 space-y-2 max-w-xs">
+      <div className="admin-mobile-editor-toasts">
         {toasts.map((toast) => (
           <Toast key={toast.id} toast={toast} />
         ))}
       </div>
 
-      <div className="border-b border-slate-200 pb-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
+      <header className="admin-mobile-editor-header-wrap">
+        <div className="admin-mobile-editor-header">
+          <div className="admin-mobile-editor-heading-copy">
+            <div className="admin-mobile-editor-title-row">
+              <h1>
                 Edit Smartphone
               </h1>
-              <EditorStatusChip
-                label={publishEnabled ? "Published" : "Draft"}
-                tone={publishEnabled ? "success" : "warning"}
-              />
             </div>
-            <p className="mt-2 text-sm text-slate-500">
-              Update product details, specifications, variants, and media for{" "}
-              {formData?.name || "this smartphone"}.
+            <p>
+              Update the selected smartphone record and publication settings.
             </p>
           </div>
 
-          <label className="flex items-start gap-3 border border-amber-200 bg-amber-50 px-3 py-3 xl:max-w-sm">
-            <input
-              type="checkbox"
-              name="create_ai_summary"
-              checked={formData.create_ai_summary !== false}
-              onChange={(event) =>
-                setFormData((previous) => ({
-                  ...previous,
-                  create_ai_summary: event.target.checked,
-                }))
-              }
-              className="mt-0.5 h-4 w-4 border-slate-300 text-amber-600 focus:ring-amber-500"
-            />
-            <span>
-              <span className="block text-sm font-semibold text-slate-800">
-                Create AI summary automatically
-              </span>
-              <span className="mt-1 block text-xs leading-5 text-slate-600">
-                Enabled by default. Generation runs after saving.
-              </span>
-            </span>
-          </label>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <div className="admin-mobile-editor-actions admin-mobile-editor-header-actions">
             <button
-              onClick={handlePreview}
+              type="button"
+              className="admin-mobile-editor-draft"
+              onClick={(event) => {
+                setPublishEnabled(false);
+                handleSubmit(event, false);
+              }}
               disabled={isSaving}
-              className={editorGhostButtonClassName}
             >
-              <FaEye className="text-sm" />
-              <span>Preview</span>
+              <span>Save as draft</span>
             </button>
             <button
-              onClick={() => navigate(-1)}
-              className={editorGhostButtonClassName}
-            >
-              Cancel
-            </button>
-            <button
+              type="button"
+              className="admin-mobile-editor-save"
               onClick={handleSubmit}
               disabled={isSaving}
-              className={editorPrimaryButtonClassName}
             >
               {isSaving ? (
-                <FaSpinner className="animate-spin text-sm" />
+                <FaSpinner aria-hidden="true" />
               ) : (
-                <FaSave className="text-sm" />
+                <FaSave aria-hidden="true" />
               )}
-              <span className="hidden sm:inline">
-                {isSaving ? "Updating..." : "Update Mobile"}
-              </span>
-              <span className="sm:hidden">{isSaving ? "..." : "Update"}</span>
+              <span>{isSaving ? "Saving..." : "Save changes"}</span>
             </button>
           </div>
         </div>
-      </div>
 
-      <div className="sticky top-0 z-30 -mx-2 bg-white/95 px-2 backdrop-blur sm:-mx-3 sm:px-3 md:-mx-4 md:px-4">
-        <EditorTabBar
-          tabs={editorTabs}
-          activeTab={activeEditTab}
+        <div className="admin-mobile-editor-navigation">
+        <EditorStepper
+          steps={editorSteps}
+          activeStep={activeEditTab}
           onSelect={openEditorSection}
         />
-      </div>
+        </div>
+      </header>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
+      <div className="admin-mobile-editor-layout">
+        <div className="admin-mobile-editor-main">
           {/* Basic Information Section */}
           <div
+            className="admin-mobile-editor-section admin-mobile-basic-section"
             ref={(node) => {
               sectionRefs.current.basic = node;
             }}
-            className={`${editorCardClassName} scroll-mt-16`}
           >
             <button
+              className="admin-mobile-section-toggle"
               onClick={() => toggleSection("basic")}
-              className={editorSectionButtonClassName}
             >
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <div className="flex h-8 w-8 items-center justify-center border border-blue-200 bg-blue-50 flex-shrink-0">
-                  <FaMobile className="text-blue-600 text-sm" />
+              <div >
+                <div >
+                  <FaMobile  />
                 </div>
-                <div className="text-left min-w-0">
-                  <h2 className="font-semibold text-sm sm:text-base text-gray-800">
+                <div >
+                  <h2 >
                     Basic Information
                   </h2>
-                  <p className="text-xs text-gray-600 hidden sm:block">
+                  <p >
                     Name, brand, model and segment
                   </p>
                 </div>
               </div>
               {expandedSections.basic ? (
-                <FaChevronDown className="text-sm flex-shrink-0 ml-2" />
+                <FaChevronDown  />
               ) : (
-                <FaChevronRight className="text-sm flex-shrink-0 ml-2" />
+                <FaChevronRight  />
               )}
             </button>
 
             {expandedSections.basic && (
-              <div
-                className={`${editorSectionBodyClassName} space-y-3 sm:space-y-4`}
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+              <div className="admin-mobile-section-content">
+                <div className="admin-mobile-basic-grid">
+                  <div className="admin-mobile-field">
+                    <label>
                       Mobile Name *
                     </label>
                     <input
@@ -3434,13 +3346,13 @@ const EditMobile = () => {
                       value={formData.name || ""}
                       onChange={handleChange}
                       required
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                       placeholder="e.g., iPhone 15 Pro Max"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  <div className="admin-mobile-field">
+                    <label>
                       Brand *
                     </label>
                     <CustomDropdown
@@ -3459,8 +3371,8 @@ const EditMobile = () => {
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  <div className="admin-mobile-field">
+                    <label>
                       Model *
                     </label>
                     <input
@@ -3469,13 +3381,13 @@ const EditMobile = () => {
                       value={formData.model || ""}
                       onChange={handleChange}
                       required
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                       placeholder="e.g., A3103"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  <div className="admin-mobile-field">
+                    <label>
                       Segment *
                     </label>
                     <CustomDropdown
@@ -3494,13 +3406,13 @@ const EditMobile = () => {
                     />
                   </div>
 
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  <div className="admin-mobile-field">
+                    <label>
                       Launch Date
                     </label>
                     <DatePicker />
                     {parseDateSafe(formData.created_at) && (
-                      <p className="mt-2 text-xs text-gray-500">
+                      <p >
                         Created:{" "}
                         {parseDateSafe(formData.created_at).toLocaleString(
                           "en-US",
@@ -3516,8 +3428,8 @@ const EditMobile = () => {
                     )}
                   </div>
 
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  <div className="admin-mobile-field">
+                    <label>
                       Sale Start Date
                     </label>
                     <input
@@ -3525,15 +3437,15 @@ const EditMobile = () => {
                       name="sale_start_date"
                       value={formData.sale_start_date || ""}
                       onChange={handleChange}
-                      className={editorFieldClassName}
+
                     />
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p >
                       Used when the product has no store listing yet.
                     </p>
                   </div>
 
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  <div className="admin-mobile-field">
+                    <label>
                       Official Preorder URL
                     </label>
                     <input
@@ -3541,23 +3453,23 @@ const EditMobile = () => {
                       name="official_preorder_url"
                       value={formData.official_preorder_url || ""}
                       onChange={handleChange}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                       placeholder="https://brand.com/product/preorder"
                     />
                   </div>
 
-                  <div className="sm:col-span-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
-                    <div className="mb-3">
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">
+                  <div className="admin-mobile-lifecycle-fields">
+                    <div>
+                      <p >
                         Market Lifecycle
                       </p>
-                      <p className="mt-1 text-xs text-slate-600">
+                      <p >
                         Controls whether this product renders on upcoming routes
                         or all smartphones.
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div >
                       {[
                         [
                           "launch_status_override",
@@ -3590,15 +3502,15 @@ const EditMobile = () => {
                           SPEC_CONFIDENCE_OPTIONS,
                         ],
                       ].map(([name, label, options]) => (
-                        <label key={name} className="block">
-                          <span className="block text-xs font-medium text-gray-700 mb-1">
+                        <label key={name} >
+                          <span >
                             {label}
                           </span>
                           <select
                             name={name}
                             value={formData[name] || ""}
                             onChange={handleChange}
-                            className={editorSelectClassName}
+
                           >
                             {options.map((option) => (
                               <option key={option.value} value={option.value}>
@@ -3610,8 +3522,8 @@ const EditMobile = () => {
                       ))}
                     </div>
 
-                    <label className="mt-3 block">
-                      <span className="block text-xs font-medium text-gray-700 mb-1">
+                    <label >
+                      <span >
                         Expected Price
                       </span>
                       <input
@@ -3620,15 +3532,15 @@ const EditMobile = () => {
                         name="expected_price"
                         value={formData.expected_price || ""}
                         onChange={handleChange}
-                        className={editorFieldClassName}
+
                         placeholder="Optional, e.g. 15999"
                       />
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p >
                         Used only when no confirmed variant/store price exists.
                       </p>
                     </label>
 
-                    <div className="mt-3 rounded-lg border border-white bg-white px-3 py-2 text-xs text-slate-600 shadow-sm">
+                    <div >
                       <p>
                         Auto launch:{" "}
                         {formatLaunchStageLabel(launchStatusAuto) || "Released"}
@@ -3642,13 +3554,13 @@ const EditMobile = () => {
                         {formatStoreStageLabel(storeStage) ||
                           "No Store Listing"}
                       </p>
-                      <p className="mt-2 font-semibold text-slate-900">
+                      <p >
                         Render Result:{" "}
                         {renderState.renderType === "available"
                           ? "All Smartphones"
                           : "Upcoming"}
                       </p>
-                      <p className="font-semibold text-blue-700">
+                      <p >
                         Display Status: {renderState.displayStatus}
                       </p>
                     </div>
@@ -3660,52 +3572,53 @@ const EditMobile = () => {
 
           {/* Images Section */}
           <div
+            className="admin-mobile-editor-section admin-mobile-images-section"
             ref={(node) => {
               sectionRefs.current.images = node;
             }}
-            className={`${editorCardClassName} scroll-mt-16`}
           >
             <button
+              className="admin-mobile-section-toggle"
               onClick={() => toggleSection("images")}
-              className={editorSectionButtonClassName}
             >
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <div className="flex h-8 w-8 items-center justify-center border border-purple-200 bg-purple-50 flex-shrink-0">
-                  <FaCamera className="text-purple-600 text-sm" />
+              <div >
+                <div >
+                  <FaCamera  />
                 </div>
-                <div className="text-left min-w-0">
-                  <h2 className="font-semibold text-sm sm:text-base text-gray-800">
+                <div >
+                  <h2 >
                     Images
                   </h2>
-                  <p className="text-xs text-gray-600 hidden sm:block">
+                  <p >
                     {formData.images.length} images uploaded
                   </p>
                 </div>
               </div>
               {expandedSections.images ? (
-                <FaChevronDown className="text-sm flex-shrink-0 ml-2" />
+                <FaChevronDown  />
               ) : (
-                <FaChevronRight className="text-sm flex-shrink-0 ml-2" />
+                <FaChevronRight  />
               )}
             </button>
 
             {expandedSections.images && (
-              <div className={editorSectionBodyClassName}>
+              <div className="admin-mobile-section-content admin-mobile-images-content">
                 {formData.images.length > 0 && (
-                  <div className="mb-4">
-                    <div className="flex flex-wrap gap-2">
+                  <div className="admin-mobile-image-list-wrap">
+                    <div className="admin-mobile-image-list">
                       {formData.images.map((src, idx) => (
-                        <div key={idx} className="relative">
-                          <div className="h-16 w-16 overflow-hidden border border-slate-200 bg-gray-100 sm:h-20 sm:w-20">
+                        <div key={idx} className="admin-mobile-image-item">
+                          <div className="admin-mobile-image-item-preview">
                             <img
                               src={src}
                               alt={`img-${idx}`}
-                              className="w-full h-full object-cover"
+
                             />
                           </div>
                           <button
+                            type="button"
                             onClick={() => removeImage(idx)}
-                            className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center border border-rose-200 bg-white text-xs text-rose-600 hover:bg-rose-50"
+                            className="admin-mobile-image-remove"
                           >
                             ×
                           </button>
@@ -3715,7 +3628,7 @@ const EditMobile = () => {
                   </div>
                 )}
 
-                <div className="relative">
+                <label className="admin-mobile-image-upload">
                   <input
                     type="file"
                     accept="image/*"
@@ -3726,85 +3639,88 @@ const EditMobile = () => {
                       const files = Array.from(e.target.files || []);
                       if (files.length) handleImageUpload(files);
                     }}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+
+                    className="admin-mobile-image-input"
                   />
-                  <div className="border border-dashed border-slate-300 p-4 text-center transition-colors hover:border-[#345CFF]">
-                    <FaCamera className="text-gray-400 text-lg sm:text-xl mx-auto mb-2" />
-                    <p className="text-xs sm:text-sm text-gray-600">
+                  <div className="admin-mobile-image-upload-prompt">
+                    <FaCamera aria-hidden="true" />
+                    <p>
                       {uploading ? "Uploading..." : "Click to upload images"}
                     </p>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p>
                       PNG, JPG, GIF up to 10MB each
                     </p>
                   </div>
-                </div>
+                </label>
               </div>
             )}
           </div>
 
           {/* Variants Section with updated store fields */}
           <div
+            className="admin-mobile-editor-section admin-mobile-variants-section"
             ref={(node) => {
               sectionRefs.current.variants = node;
             }}
-            className={`${editorCardClassName} scroll-mt-16`}
           >
             <button
+              className="admin-mobile-section-toggle"
               onClick={() => toggleSection("variants")}
-              className={editorSectionButtonClassName}
             >
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <div className="flex h-8 w-8 items-center justify-center border border-green-200 bg-green-50 flex-shrink-0">
-                  <FaBoxOpen className="text-green-600 text-sm" />
+              <div >
+                <div >
+                  <FaBoxOpen  />
                 </div>
-                <div className="text-left min-w-0">
-                  <h2 className="font-semibold text-sm sm:text-base text-gray-800">
+                <div >
+                  <h2 >
                     Variants & Stores
                   </h2>
-                  <p className="text-xs text-gray-600 hidden sm:block">
+                  <p >
                     {formData.variants.length} variants added
                   </p>
                 </div>
               </div>
               {expandedSections.variants ? (
-                <FaChevronDown className="text-sm flex-shrink-0 ml-2" />
+                <FaChevronDown  />
               ) : (
-                <FaChevronRight className="text-sm flex-shrink-0 ml-2" />
+                <FaChevronRight  />
               )}
             </button>
 
             {expandedSections.variants && (
-              <div
-                className={`${editorSectionBodyClassName} space-y-3 sm:space-y-4`}
-              >
+              <div className="admin-mobile-section-content admin-mobile-variants-content">
                 <button
+                  type="button"
+                  className="admin-mobile-add-variant"
                   onClick={addVariant}
-                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+
                 >
-                  <FaPlus className="text-sm" />
+                  <FaPlus  />
                   <span>Add Variant</span>
                 </button>
 
                 {formData.variants.map((variant, index) => (
                   <div
                     key={index}
-                    className="border border-slate-200 bg-slate-50 p-3 sm:p-4"
+                    className="admin-mobile-variant-card"
                   >
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="font-medium text-gray-800 text-sm sm:text-base">
+                    <div className="admin-mobile-variant-heading">
+                      <h3>
                         Variant #{index + 1}
                       </h3>
                       <button
+                        type="button"
+                        className="admin-mobile-remove-button"
                         onClick={() => removeArrayFieldItem("variants", index)}
-                        className="text-red-500 hover:text-red-700 text-sm"
+
                       >
                         <FaTrash />
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
+                    <div className="admin-mobile-variant-fields">
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-600 mb-1">
+                        <label >
                           RAM
                         </label>
                         <CustomDropdown
@@ -3857,7 +3773,7 @@ const EditMobile = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-600 mb-1">
+                        <label >
                           Storage
                         </label>
                         <CustomDropdown
@@ -3914,7 +3830,7 @@ const EditMobile = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-600 mb-1">
+                        <label >
                           Base Price (₹)
                         </label>
                         <input
@@ -3929,21 +3845,23 @@ const EditMobile = () => {
                             );
                           }}
                           placeholder="e.g., 59999"
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+
                         />
                       </div>
                     </div>
 
-                    <div className="mt-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-sm font-medium text-gray-700">
+                    <div className="admin-mobile-variant-stores">
+                      <div className="admin-mobile-stores-heading">
+                        <h4>
                           Stores
                         </h4>
                         <button
+                          type="button"
+                          className="admin-mobile-add-store"
                           onClick={() => addStoreToVariant(index)}
-                          className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
+
                         >
-                          <FaPlus className="text-xs" />
+                          <FaPlus  />
                           Add Store
                         </button>
                       </div>
@@ -3951,11 +3869,11 @@ const EditMobile = () => {
                       {(variant.stores || []).map((store, storeIndex) => (
                         <div
                           key={storeIndex}
-                          className="p-3 bg-gray-50 rounded-md mb-3"
+                          className="admin-mobile-store-card"
                         >
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
+                          <div className="admin-mobile-store-fields admin-mobile-store-primary-fields">
                             <div>
-                              <label className="block text-xs font-medium text-gray-600 mb-1">
+                              <label >
                                 Store Name
                               </label>
                               <CustomDropdown
@@ -4025,7 +3943,7 @@ const EditMobile = () => {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-gray-600 mb-1">
+                              <label >
                                 Price (₹)
                               </label>
                               <input
@@ -4043,15 +3961,15 @@ const EditMobile = () => {
                                   }));
                                 }}
                                 placeholder="Actual price"
-                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                               />
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
+                          <div className="admin-mobile-store-fields admin-mobile-store-offer-fields">
                             <div>
-                              <label className="block text-xs font-medium text-gray-600 mb-1">
-                                <FaTag className="inline mr-1 text-gray-400" />
+                              <label >
+                                <FaTag  />
                                 Discount (%)
                               </label>
                               <input
@@ -4071,12 +3989,12 @@ const EditMobile = () => {
                                   }));
                                 }}
                                 placeholder="e.g., 15"
-                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                               />
                             </div>
-                            <div className="md:col-span-2">
-                              <label className="block text-xs font-medium text-gray-600 mb-1">
-                                <FaPercent className="inline mr-1 text-gray-400" />
+                            <div className="admin-mobile-store-fields admin-mobile-store-link-fields">
+                              <label >
+                                <FaPercent  />
                                 Special Offers
                               </label>
                               <input
@@ -4094,14 +4012,14 @@ const EditMobile = () => {
                                   }));
                                 }}
                                 placeholder="e.g., Bank Offer, Exchange Bonus"
-                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                               />
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
+                          <div >
                             <div>
-                              <label className="block text-xs font-medium text-gray-600 mb-1">
+                              <label >
                                 Affiliate URL
                               </label>
                               <input
@@ -4119,14 +4037,14 @@ const EditMobile = () => {
                                   }));
                                 }}
                                 placeholder="https://affiliate-link.com/product"
-                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                               />
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-gray-600 mb-1">
+                              <label >
                                 Offer Text
                               </label>
-                              <div className="flex items-center space-x-2">
+                              <div className="admin-mobile-offer-text-field">
                                 <input
                                   type="text"
                                   value={store.offer_text ?? ""}
@@ -4142,10 +4060,11 @@ const EditMobile = () => {
                                     }));
                                   }}
                                   placeholder="e.g., Limited time offer"
-                                  className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                                 />
                                 <button
                                   type="button"
+                                  className="admin-mobile-remove-button"
                                   onClick={() => {
                                     const newVariants = [...formData.variants];
                                     newVariants[index].stores = newVariants[
@@ -4156,7 +4075,7 @@ const EditMobile = () => {
                                       variants: newVariants,
                                     }));
                                   }}
-                                  className="text-red-500 hover:text-red-700 ml-2"
+
                                   title="Remove store"
                                 >
                                   <FaTrash />
@@ -4164,7 +4083,7 @@ const EditMobile = () => {
                               </div>
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-gray-600 mb-1">
+                              <label >
                                 Sale Start Date
                               </label>
                               <StoreSaleDatePicker
@@ -4194,54 +4113,54 @@ const EditMobile = () => {
 
           {/* Specifications Section with updated connectivity fields */}
           <div
+            className="admin-mobile-editor-section admin-mobile-specs-section"
             ref={(node) => {
               sectionRefs.current.specs = node;
             }}
-            className={`${editorCardClassName} scroll-mt-16`}
           >
             <button
+              className="admin-mobile-section-toggle"
               onClick={() => toggleSection("specs")}
-              className={editorSectionButtonClassName}
             >
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <div className="flex h-8 w-8 items-center justify-center border border-orange-200 bg-orange-50 flex-shrink-0">
-                  <FaMicrochip className="text-orange-600 text-sm" />
+              <div >
+                <div >
+                  <FaMicrochip  />
                 </div>
-                <div className="text-left min-w-0">
-                  <h2 className="font-semibold text-sm sm:text-base text-gray-800">
+                <div >
+                  <h2 >
                     Technical Specifications
                   </h2>
-                  <p className="text-xs text-gray-600 hidden sm:block">
+                  <p >
                     Configure all technical details
                   </p>
                 </div>
               </div>
               {expandedSections.specs ? (
-                <FaChevronDown className="text-sm flex-shrink-0 ml-2" />
+                <FaChevronDown  />
               ) : (
-                <FaChevronRight className="text-sm flex-shrink-0 ml-2" />
+                <FaChevronRight  />
               )}
             </button>
 
             {expandedSections.specs && (
-              <div className={editorSectionBodyClassName}>
+              <div className="admin-mobile-section-content admin-mobile-specs-content">
                 {/* Specification Tabs */}
-                <div className="mb-4">
-                  <div className="grid grid-cols-2 gap-2 sm:flex sm:overflow-x-auto sm:pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="admin-mobile-spec-tabs">
+                  <div className="admin-mobile-spec-tab-list" role="tablist">
                     {specTabs.map((tab) => {
                       const Icon = tab.icon;
                       return (
                         <button
                           key={tab.id}
+                          type="button"
+                          className={`admin-mobile-spec-tab${activeSpecTab === tab.id ? " is-active" : ""}`}
                           onClick={() => setActiveSpecTab(tab.id)}
-                          className={`flex min-w-0 items-center justify-center space-x-2 border px-3 py-2 text-xs font-medium sm:mx-1 sm:flex-shrink-0 sm:justify-start sm:text-sm ${
-                            activeSpecTab === tab.id
-                              ? "border-[#345CFF] bg-[#345CFF] text-white"
-                              : "border-slate-200 bg-white text-gray-700 hover:bg-slate-50"
-                          }`}
+                          role="tab"
+                          aria-selected={activeSpecTab === tab.id}
+
                         >
-                          <Icon className="text-xs sm:text-sm" />
-                          <span className="truncate">{tab.label}</span>
+                          <Icon  />
+                          <span >{tab.label}</span>
                         </button>
                       );
                     })}
@@ -4249,10 +4168,10 @@ const EditMobile = () => {
                 </div>
 
                 {/* Specification Fields */}
-                <div className="space-y-4">
+                <div className="admin-mobile-spec-field-area">
                   {/* Dynamic JSON editor (supports nested objects/arrays like camera_json + ai_features) */}
-                  <div className="flex items-center gap-3 mb-2">
-                    <label className="flex items-center space-x-2">
+                  <div className="admin-mobile-foldable-control">
+                    <label >
                       <input
                         type="checkbox"
                         checked={!!formData.is_foldable}
@@ -4284,19 +4203,19 @@ const EditMobile = () => {
                         }}
                         title="Enable to edit Fold and Flip specs separately"
                         aria-label="Foldable device toggle"
-                        className="h-4 w-4"
+
                       />
-                      <span className="text-sm text-gray-700">
+                      <span >
                         Foldable device
                       </span>
                     </label>
                   </div>
 
                   {activeSpecTab === "network" && (
-                    <div className="mb-3 border border-blue-200 bg-blue-50 p-3">
-                      <div className="flex items-center space-x-2">
-                        <FaSimCard className="text-blue-500" />
-                        <span className="text-sm text-blue-700">
+                    <div className="admin-mobile-spec-note">
+                      <div >
+                        <FaSimCard  />
+                        <span >
                           Enter SIM details like SIM type, slots, eSIM support,
                           etc.
                         </span>
@@ -4305,61 +4224,67 @@ const EditMobile = () => {
                   )}
 
                   {formData.is_foldable ? (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      <div>
-                        <h4 className="text-sm font-semibold mb-2">Fold</h4>
-                        <DynamicForm
-                          data={formData[activeSpecTab]?.fold || {}}
-                          onChange={(next) =>
-                            setFoldableSpecSectionSide(
-                              activeSpecTab,
-                              "fold",
-                              next,
-                            )
-                          }
-                          hiddenKeys={specEditorHiddenKeys}
-                          labelOverrides={specUi.labelOverrides}
-                          helpText={specUi.helpText}
-                          placeholderOverrides={specUi.placeholderOverrides}
-                          arrayItemPlaceholderOverrides={
-                            specUi.arrayItemPlaceholderOverrides
-                          }
-                        />
+                    <div className="admin-mobile-foldable-groups">
+                      <div className="admin-mobile-foldable-group">
+                        <h4 >Fold</h4>
+                        <div className="admin-mobile-dynamic-form">
+                          <DynamicForm
+                            data={formData[activeSpecTab]?.fold || {}}
+                            onChange={(next) =>
+                              setFoldableSpecSectionSide(
+                                activeSpecTab,
+                                "fold",
+                                next,
+                              )
+                            }
+                            hiddenKeys={specEditorHiddenKeys}
+                            labelOverrides={specUi.labelOverrides}
+                            helpText={specUi.helpText}
+                            placeholderOverrides={specUi.placeholderOverrides}
+                            arrayItemPlaceholderOverrides={
+                              specUi.arrayItemPlaceholderOverrides
+                            }
+                          />
+                        </div>
                       </div>
 
-                      <div>
-                        <h4 className="text-sm font-semibold mb-2">Flip</h4>
-                        <DynamicForm
-                          data={formData[activeSpecTab]?.flip || {}}
-                          onChange={(next) =>
-                            setFoldableSpecSectionSide(
-                              activeSpecTab,
-                              "flip",
-                              next,
-                            )
-                          }
-                          hiddenKeys={specEditorHiddenKeys}
-                          labelOverrides={specUi.labelOverrides}
-                          helpText={specUi.helpText}
-                          placeholderOverrides={specUi.placeholderOverrides}
-                          arrayItemPlaceholderOverrides={
-                            specUi.arrayItemPlaceholderOverrides
-                          }
-                        />
+                      <div className="admin-mobile-foldable-group">
+                        <h4 >Flip</h4>
+                        <div className="admin-mobile-dynamic-form">
+                          <DynamicForm
+                            data={formData[activeSpecTab]?.flip || {}}
+                            onChange={(next) =>
+                              setFoldableSpecSectionSide(
+                                activeSpecTab,
+                                "flip",
+                                next,
+                              )
+                            }
+                            hiddenKeys={specEditorHiddenKeys}
+                            labelOverrides={specUi.labelOverrides}
+                            helpText={specUi.helpText}
+                            placeholderOverrides={specUi.placeholderOverrides}
+                            arrayItemPlaceholderOverrides={
+                              specUi.arrayItemPlaceholderOverrides
+                            }
+                          />
+                        </div>
                       </div>
                     </div>
                   ) : (
-                    <DynamicForm
-                      data={formData[activeSpecTab] || {}}
-                      onChange={(next) => setSpecSection(activeSpecTab, next)}
-                      hiddenKeys={specEditorHiddenKeys}
-                      labelOverrides={specUi.labelOverrides}
-                      helpText={specUi.helpText}
-                      placeholderOverrides={specUi.placeholderOverrides}
-                      arrayItemPlaceholderOverrides={
-                        specUi.arrayItemPlaceholderOverrides
-                      }
-                    />
+                    <div className="admin-mobile-dynamic-form">
+                      <DynamicForm
+                        data={formData[activeSpecTab] || {}}
+                        onChange={(next) => setSpecSection(activeSpecTab, next)}
+                        hiddenKeys={specEditorHiddenKeys}
+                        labelOverrides={specUi.labelOverrides}
+                        helpText={specUi.helpText}
+                        placeholderOverrides={specUi.placeholderOverrides}
+                        arrayItemPlaceholderOverrides={
+                          specUi.arrayItemPlaceholderOverrides
+                        }
+                      />
+                    </div>
                   )}
 
                   {/* Legacy editor (disabled) */}
@@ -4392,8 +4317,8 @@ const EditMobile = () => {
                         activeSpecTab !== "multimedia" && (
                           <>
                             {/* Foldable toggle */}
-                            <div className="flex items-center gap-3 mb-2">
-                              <label className="flex items-center space-x-2">
+                            <div >
+                              <label >
                                 <input
                                   type="checkbox"
                                   checked={!!formData.is_foldable}
@@ -4425,19 +4350,19 @@ const EditMobile = () => {
                                   }}
                                   title="Enable to edit Fold and Flip specs separately"
                                   aria-label="Foldable device toggle"
-                                  className="h-4 w-4"
+
                                 />
-                                <span className="text-sm text-gray-700">
+                                <span >
                                   Foldable device
                                 </span>
                               </label>
                             </div>
 
                             {activeSpecTab === "network" && (
-                              <div className="mb-3 p-3 bg-blue-50 rounded-md border border-blue-100">
-                                <div className="flex items-center space-x-2">
-                                  <FaSimCard className="text-blue-500" />
-                                  <span className="text-sm text-blue-700">
+                              <div >
+                                <div >
+                                  <FaSimCard  />
+                                  <span >
                                     Enter SIM details like SIM type, slots, eSIM
                                     support, etc.
                                   </span>
@@ -4445,20 +4370,20 @@ const EditMobile = () => {
                               </div>
                             )}
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <div >
                               {formData.is_foldable ? (
                                 <>
-                                  <div className="lg:col-span-1">
-                                    <h4 className="text-sm font-semibold mb-2">
+                                  <div >
+                                    <h4 >
                                       Fold
                                     </h4>
                                     {getDefaultFieldsArray(activeSpecTab).map(
                                       (field) => (
                                         <div
                                           key={"fold-" + field.key}
-                                          className="mb-3"
+
                                         >
-                                          <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+                                          <label >
                                             {field.label}
                                           </label>
                                           <input
@@ -4479,7 +4404,7 @@ const EditMobile = () => {
                                                 "fold",
                                               )
                                             }
-                                            className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                                             placeholder={`Enter ${field.label}`}
                                           />
                                         </div>
@@ -4487,17 +4412,17 @@ const EditMobile = () => {
                                     )}
                                   </div>
 
-                                  <div className="lg:col-span-1">
-                                    <h4 className="text-sm font-semibold mb-2">
+                                  <div >
+                                    <h4 >
                                       Flip
                                     </h4>
                                     {getDefaultFieldsArray(activeSpecTab).map(
                                       (field) => (
                                         <div
                                           key={"flip-" + field.key}
-                                          className="mb-3"
+
                                         >
-                                          <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+                                          <label >
                                             {field.label}
                                           </label>
                                           <input
@@ -4518,7 +4443,7 @@ const EditMobile = () => {
                                                 "flip",
                                               )
                                             }
-                                            className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                                             placeholder={`Enter ${field.label}`}
                                           />
                                         </div>
@@ -4536,7 +4461,7 @@ const EditMobile = () => {
                                       !Array.isArray(rawVal);
                                     return (
                                       <div key={field.key}>
-                                        <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+                                        <label >
                                           {field.label}
                                         </label>
                                         {isObj ? (
@@ -4567,7 +4492,7 @@ const EditMobile = () => {
 
                                               if (isLabelValueMap) {
                                                 return (
-                                                  <div className="space-y-3">
+                                                  <div >
                                                     {Object.keys(obj).map(
                                                       (innerKey) => {
                                                         const innerVal =
@@ -4575,17 +4500,17 @@ const EditMobile = () => {
                                                         return (
                                                           <div
                                                             key={innerKey}
-                                                            className="p-2 bg-gray-50 rounded-md"
+
                                                           >
-                                                            <div className="text-xs text-gray-600 mb-2 font-medium">
+                                                            <div >
                                                               {innerKey.replace(
                                                                 /_/g,
                                                                 " ",
                                                               )}
                                                             </div>
-                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                            <div >
                                                               <div>
-                                                                <label className="block text-xs text-gray-500 mb-1">
+                                                                <label >
                                                                   Label
                                                                 </label>
                                                                 <input
@@ -4606,12 +4531,12 @@ const EditMobile = () => {
                                                                         .value,
                                                                     )
                                                                   }
-                                                                  className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                                                                   placeholder="Label"
                                                                 />
                                                               </div>
                                                               <div>
-                                                                <label className="block text-xs text-gray-500 mb-1">
+                                                                <label >
                                                                   Value
                                                                 </label>
                                                                 <input
@@ -4637,7 +4562,7 @@ const EditMobile = () => {
                                                                         .value,
                                                                     )
                                                                   }
-                                                                  className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                                                                   placeholder="Value"
                                                                 />
                                                               </div>
@@ -4652,14 +4577,14 @@ const EditMobile = () => {
 
                                               if (isPrimitiveMap) {
                                                 return (
-                                                  <div className="space-y-3">
+                                                  <div >
                                                     {Object.keys(obj).map(
                                                       (innerKey) => (
                                                         <div
                                                           key={innerKey}
-                                                          className="p-2 bg-gray-50 rounded-md"
+
                                                         >
-                                                          <div className="text-xs text-gray-600 mb-2 font-medium">
+                                                          <div >
                                                             {innerKey.replace(
                                                               /_/g,
                                                               " ",
@@ -4685,7 +4610,7 @@ const EditMobile = () => {
                                                                 e.target.value,
                                                               )
                                                             }
-                                                            className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                                                             placeholder={`Enter ${innerKey.replace(/_/g, " ")}`}
                                                           />
                                                         </div>
@@ -4716,7 +4641,7 @@ const EditMobile = () => {
 
                                               if (primitiveEntries.length > 0) {
                                                 return (
-                                                  <div className="space-y-3">
+                                                  <div >
                                                     {primitiveEntries.map(
                                                       ([
                                                         innerKey,
@@ -4724,9 +4649,9 @@ const EditMobile = () => {
                                                       ]) => (
                                                         <div
                                                           key={innerKey}
-                                                          className="p-2 bg-gray-50 rounded-md"
+
                                                         >
-                                                          <div className="text-xs text-gray-600 mb-2 font-medium">
+                                                          <div >
                                                             {innerKey.replace(
                                                               /_/g,
                                                               " ",
@@ -4750,7 +4675,7 @@ const EditMobile = () => {
                                                                 e.target.value,
                                                               )
                                                             }
-                                                            className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                                                             placeholder={`Enter ${innerKey.replace(/_/g, " ")}`}
                                                           />
                                                         </div>
@@ -4760,7 +4685,7 @@ const EditMobile = () => {
                                                     {complexEntries.length >
                                                       0 && (
                                                       <div>
-                                                        <label className="block text-xs text-gray-500 mb-1">
+                                                        <label >
                                                           Complex / structured
                                                           keys (JSON)
                                                         </label>
@@ -4800,7 +4725,7 @@ const EditMobile = () => {
                                                               // ignore parse errors for now
                                                             }
                                                           }}
-                                                          className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm font-mono"
+
                                                           rows={6}
                                                           placeholder={`Paste JSON here (e.g., {"key": "value"})`}
                                                         />
@@ -4845,7 +4770,7 @@ const EditMobile = () => {
                                                     );
                                                   }
                                                 }}
-                                                className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm font-mono"
+
                                                 rows={4}
                                                 placeholder={`Enter JSON for ${field.label}`}
                                               />
@@ -4862,7 +4787,7 @@ const EditMobile = () => {
                                                 e.target.value,
                                               )
                                             }
-                                            className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                                             placeholder={`Enter ${field.label}`}
                                           />
                                         )}
@@ -4881,14 +4806,14 @@ const EditMobile = () => {
                                     typeof val === "object" &&
                                     !Array.isArray(val);
                                   return (
-                                    <div key={customField} className="relative">
-                                      <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+                                    <div key={customField} >
+                                      <label >
                                         {String(customField).replace(/_/g, " ")}
                                       </label>
                                       {isObj ? (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <div >
                                           <div>
-                                            <label className="block text-xs text-gray-500 mb-1">
+                                            <label >
                                               Label
                                             </label>
                                             <input
@@ -4902,12 +4827,12 @@ const EditMobile = () => {
                                                   e.target.value,
                                                 )
                                               }
-                                              className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                                               placeholder="Label"
                                             />
                                           </div>
                                           <div>
-                                            <label className="block text-xs text-gray-500 mb-1">
+                                            <label >
                                               Value
                                             </label>
                                             <input
@@ -4925,7 +4850,7 @@ const EditMobile = () => {
                                                   e.target.value,
                                                 )
                                               }
-                                              className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+
                                               placeholder="Value"
                                             />
                                           </div>
@@ -4941,7 +4866,7 @@ const EditMobile = () => {
                                               e.target.value,
                                             )
                                           }
-                                          className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                                           placeholder={`Enter ${String(customField).replace(/_/g, " ")}`}
                                         />
                                       )}
@@ -4952,23 +4877,23 @@ const EditMobile = () => {
                                             customField,
                                           )
                                         }
-                                        className="absolute right-2 top-7 text-red-500 hover:text-red-700"
+
                                       >
-                                        <FaTrash className="text-sm" />
+                                        <FaTrash  />
                                       </button>
                                     </div>
                                   );
                                 },
                               )}
 
-                              <div className="lg:col-span-1 col-span-full">
+                              <div >
                                 <button
                                   onClick={() =>
                                     addCustomJsonField(activeSpecTab)
                                   }
-                                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm mt-4"
+
                                 >
-                                  <FaPlus className="text-xs" />
+                                  <FaPlus  />
                                   <span>Add Custom Field</span>
                                 </button>
                               </div>
@@ -4984,46 +4909,46 @@ const EditMobile = () => {
 
           {/* Sensors Section */}
           <div
+            className="admin-mobile-editor-section admin-mobile-sensors-section"
             ref={(node) => {
               sectionRefs.current.sensors = node;
             }}
-            className={`${editorCardClassName} scroll-mt-16`}
           >
             <button
+              className="admin-mobile-section-toggle"
               onClick={() => toggleSection("sensors")}
-              className={editorSectionButtonClassName}
             >
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <div className="flex h-8 w-8 items-center justify-center border border-red-200 bg-red-50 flex-shrink-0">
-                  <FaMicrochip className="text-red-600 text-sm" />
+              <div >
+                <div >
+                  <FaMicrochip  />
                 </div>
-                <div className="text-left min-w-0">
-                  <h2 className="font-semibold text-sm sm:text-base text-gray-800">
+                <div >
+                  <h2 >
                     Sensors
                   </h2>
-                  <p className="text-xs text-gray-600 hidden sm:block">
+                  <p >
                     Add sensor information
                   </p>
                 </div>
               </div>
               {expandedSections.sensors ? (
-                <FaChevronDown className="text-sm flex-shrink-0 ml-2" />
+                <FaChevronDown  />
               ) : (
-                <FaChevronRight className="text-sm flex-shrink-0 ml-2" />
+                <FaChevronRight  />
               )}
             </button>
 
             {expandedSections.sensors && (
-              <div className={editorSectionBodyClassName}>
+              <div className="admin-mobile-section-content admin-mobile-sensors-content">
                 <textarea
                   name="sensors"
                   value={formData.sensors || ""}
                   onChange={handleChange}
                   placeholder="Enter sensors (comma-separated or JSON array)..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 h-32 text-sm"
+
                   rows="4"
                 />
-                <p className="text-xs text-gray-500 mt-2">
+                <p >
                   Example: Fingerprint, Accelerometer, Gyroscope, Compass
                 </p>
               </div>
@@ -5035,11 +4960,16 @@ const EditMobile = () => {
             productLabel="mobile"
           />
 
-          <div className="border border-slate-200 bg-white p-3 xl:hidden">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-slate-900">
+          <div
+            className="admin-mobile-publish-panel"
+            ref={(node) => {
+              sectionRefs.current.publish = node;
+            }}
+          >
+            <div className="admin-mobile-publish-inner">
+              <div className="admin-mobile-publish-copy">
+                <div className="admin-mobile-publish-title">
+                  <span>
                     Publish Status
                   </span>
                   <EditorStatusChip
@@ -5047,7 +4977,7 @@ const EditMobile = () => {
                     tone={publishEnabled ? "success" : "warning"}
                   />
                 </div>
-                <div className="grid grid-cols-1 gap-2 text-sm text-slate-600 sm:grid-cols-3">
+                <div className="admin-mobile-publish-metadata">
                   <span>
                     Launch:{" "}
                     {formatLaunchStageLabel(effectiveLaunchStatus) || "Not set"}
@@ -5063,32 +4993,31 @@ const EditMobile = () => {
               </div>
               <button
                 type="button"
+                className="admin-mobile-publish-toggle"
                 onClick={() => setPublishEnabled((prev) => !prev)}
                 disabled={isSaving}
-                className={`w-full justify-center sm:w-auto sm:min-w-[180px] ${
-                  publishEnabled
-                    ? editorDangerButtonClassName
-                    : editorPrimaryButtonClassName
-                }`}
+
               >
                 <span>
                   {publishEnabled ? "Move to Draft" : "Enable Publish"}
                 </span>
-                <FaStar className="text-sm" />
+                <FaStar  />
               </button>
             </div>
           </div>
 
           {/* Form Actions */}
-          <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row">
+          <div className="admin-mobile-editor-form-actions">
             <button
+              type="button"
+              className="admin-mobile-editor-save"
               onClick={handleSubmit}
               disabled={isSaving}
-              className={`${editorPrimaryButtonClassName} flex-1`}
+
             >
               {isSaving ? (
                 <>
-                  <FaSpinner className="animate-spin" />
+                  <FaSpinner  />
                   <span>Updating...</span>
                 </>
               ) : (
@@ -5100,25 +5029,65 @@ const EditMobile = () => {
             </button>
 
             <button
+              type="button"
               onClick={handlePreview}
               disabled={isSaving}
-              className={`${editorGhostButtonClassName} flex-1`}
+
             >
               <FaEye />
               <span>Preview</span>
             </button>
 
             <button
+              type="button"
               onClick={() => navigate(-1)}
-              className={editorGhostButtonClassName}
+
             >
               Cancel
             </button>
           </div>
         </div>
 
-        <aside className="hidden self-start space-y-4 xl:sticky xl:top-4 xl:block">
-          <EditorSidebarCard title="Publish Status">
+        <aside className="admin-mobile-editor-sidebar">
+          <EditorSidebarCard
+            title="Current product images"
+            description="Manage the primary image and gallery."
+            className="admin-mobile-image-card"
+          >
+            {formData.images.length ? (
+              <div className="admin-mobile-image-preview">
+                <img
+                  src={formData.images[0]}
+                  alt={`${formData.name || "Smartphone"} product`}
+                />
+                <span>
+                  {formData.images.length === 1
+                    ? "1 image saved"
+                    : `${formData.images.length} images saved`}
+                </span>
+              </div>
+            ) : (
+              <div className="admin-mobile-image-empty">
+                <FaCamera aria-hidden="true" />
+                <span>Current product image</span>
+                <small>Replace or add images</small>
+              </div>
+            )}
+            <button
+              className="admin-mobile-sidebar-action"
+              type="button"
+              onClick={() => openEditorSection("images")}
+            >
+              {formData.images.length ? "Manage images" : "Add images"}
+              <FaChevronRight aria-hidden="true" />
+            </button>
+          </EditorSidebarCard>
+
+          <EditorSidebarCard
+            title="Publication status"
+            description="Current visibility."
+            className="admin-mobile-publication-card"
+          >
             <EditorSidebarRow
               label="Status"
               value={
@@ -5128,6 +5097,37 @@ const EditMobile = () => {
                 />
               }
             />
+            <label className="admin-mobile-visibility-control">
+              <span>Visibility</span>
+              <select
+                aria-label="Product visibility"
+                value={publishEnabled ? "published" : "draft"}
+                onChange={(event) =>
+                  setPublishEnabled(event.target.value === "published")
+                }
+                disabled={isSaving}
+              >
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
+            </label>
+            <label className="admin-mobile-ai-summary admin-mobile-sidebar-ai-summary">
+              <input
+                type="checkbox"
+                name="create_ai_summary"
+                checked={formData.create_ai_summary !== false}
+                onChange={(event) =>
+                  setFormData((previous) => ({
+                    ...previous,
+                    create_ai_summary: event.target.checked,
+                  }))
+                }
+              />
+              <span>
+                <span>Create AI summary automatically</span>
+                <span>Generation runs after saving.</span>
+              </span>
+            </label>
             <EditorSidebarRow
               label="Launch Status"
               value={formatLaunchStageLabel(effectiveLaunchStatus) || "Not set"}
@@ -5164,8 +5164,8 @@ const EditMobile = () => {
 
           <EditorSidebarCard title="Scores Overview">
             {specScoreItems.length ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
+              <div className="admin-mobile-scores-overview">
+                <div className="admin-mobile-score-grid">
                   {specScoreItems.slice(0, 6).map((item) => (
                     <EditorScorePill
                       key={item.label}
@@ -5175,12 +5175,12 @@ const EditMobile = () => {
                     />
                   ))}
                 </div>
-                <div className="border-t border-slate-200 pt-3">
+                <div >
                   <EditorSidebarRow
                     label="Overall Score"
                     value={
                       overallScore !== null ? (
-                        <span className="inline-flex min-w-[2.75rem] items-center justify-center border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">
+                        <span >
                           {overallScore}
                         </span>
                       ) : (
@@ -5191,44 +5191,40 @@ const EditMobile = () => {
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-slate-500">
+              <p >
                 Scores will appear here as you update specification sections.
               </p>
             )}
           </EditorSidebarCard>
 
           <EditorSidebarCard title="Quick Actions">
-            <div className="space-y-2">
+            <div >
               <button
                 type="button"
                 onClick={handlePreview}
                 disabled={isSaving}
-                className={`${editorGhostButtonClassName} w-full justify-between`}
+
               >
                 <span>Preview Device</span>
-                <FaEye className="text-sm" />
+                <FaEye  />
               </button>
               <button
                 type="button"
                 onClick={() => setPublishEnabled((prev) => !prev)}
-                className={`w-full justify-between ${
-                  publishEnabled
-                    ? editorDangerButtonClassName
-                    : editorPrimaryButtonClassName
-                }`}
+
               >
                 <span>
                   {publishEnabled ? "Move to Draft" : "Enable Publish"}
                 </span>
-                <FaStar className="text-sm" />
+                <FaStar  />
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/products/smartphones/inventory")}
-                className={`${editorGhostButtonClassName} w-full justify-between`}
+
               >
                 <span>Back to Inventory</span>
-                <FaChevronRight className="text-xs" />
+                <FaChevronRight  />
               </button>
             </div>
           </EditorSidebarCard>

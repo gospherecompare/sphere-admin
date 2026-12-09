@@ -1,0 +1,224 @@
+.admin-gemini-generation-detail {
+  gap: 12px;
+}
+
+.admin-gemini-generation-detail .admin-gemini-header__inner {
+  align-items: flex-start;
+}
+
+.admin-gemini-generation-detail .admin-gemini-header__actions {
+  gap: 7px;
+}
+
+.admin-gemini-generation-detail .admin-gemini-button {
+  min-height: 29px;
+  gap: 5px;
+  padding: 0 9px;
+  font-size: 9px;
+}
+
+.admin-gemini-detail-grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr);
+  align-items: stretch;
+  gap: 12px;
+}
+
+.admin-gemini-detail-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+}
+
+.admin-gemini-detail-card__heading {
+  display: flex;
+  min-height: 35px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid #edf0f5;
+  padding: 0 13px;
+}
+
+.admin-gemini-detail-card__heading h2 {
+  margin: 0;
+  color: #34425c;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.admin-gemini-detail-status {
+  display: inline-flex;
+  min-height: 18px;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 7px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 7px;
+  font-weight: 650;
+}
+
+.admin-gemini-detail-status.is-complete {
+  background: #e9fbf1;
+  color: #078342;
+}
+
+.admin-gemini-detail-status.is-failed {
+  background: #fff0ef;
+  color: #b42318;
+}
+
+.admin-gemini-detail-rows {
+  margin: 0;
+  padding: 12px 13px 10px;
+}
+
+.admin-gemini-detail-row {
+  display: grid;
+  min-width: 0;
+  min-height: 29px;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.admin-gemini-detail-row:last-child {
+  border-bottom: 0;
+}
+
+.admin-gemini-detail-row dt {
+  color: #8a98ad;
+  font-size: 8px;
+  font-weight: 400;
+}
+
+.admin-gemini-detail-row dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #44536d;
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.admin-gemini-detail-history {
+  margin: 0;
+  padding: 10px 13px;
+  list-style: none;
+}
+
+.admin-gemini-detail-history li {
+  display: grid;
+  min-height: 28px;
+  grid-template-columns: 10px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.admin-gemini-detail-history li:last-child {
+  border-bottom: 0;
+}
+
+.admin-gemini-detail-history__marker {
+  display: grid;
+  place-items: center;
+  color: #6984bc;
+  font-size: 6px;
+}
+
+.admin-gemini-detail-history li > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.admin-gemini-detail-history__row {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-gemini-detail-history strong {
+  color: #65738b;
+  font-size: 8px;
+  font-weight: 500;
+}
+
+.admin-gemini-detail-history time {
+  flex: 0 0 auto;
+  color: #9aa7ba;
+  font-size: 7px;
+}
+
+.admin-gemini-detail-history li > div > span {
+  color: #a33b3b;
+  font-size: 7px;
+}
+
+.admin-gemini-detail-empty,
+.admin-gemini-detail-state {
+  color: #8290a8;
+  font-size: 8px;
+}
+
+.admin-gemini-detail-empty {
+  margin: 0;
+  padding: 13px;
+}
+
+.admin-gemini-detail-state {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff;
+}
+
+.admin-gemini-detail-state.is-error {
+  border-color: #fecaca;
+  color: #b42318;
+}
+
+.admin-gemini-detail-state button {
+  min-height: 25px;
+  margin-left: auto;
+  border: 1px solid #dce4ef;
+  border-radius: 6px;
+  padding: 0 8px;
+  background: #fff;
+  color: #52617a;
+  cursor: pointer;
+  font: inherit;
+}
+
+@media (max-width: 760px) {
+  .admin-gemini-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-gemini-detail-row {
+    grid-template-columns: 100px minmax(0, 1fr);
+  }
+
+  .admin-gemini-detail-history li > div {
+    gap: 3px;
+  }
+
+  .admin-gemini-detail-history__row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+}

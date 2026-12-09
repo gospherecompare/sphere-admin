@@ -24,10 +24,7 @@ const EDITOR_SURFACE_CLASS_NAME =
   "[&_h3]:mt-6 [&_h3]:text-[22px] [&_h3]:font-bold [&_h3]:text-slate-900 " +
   "[&_img]:my-6 [&_img]:mx-auto [&_img]:block [&_img]:w-auto [&_img]:max-w-[220px] sm:[&_img]:max-w-[280px] [&_img]:rounded-2xl [&_img]:bg-slate-100 [&_img]:object-cover " +
   "[&_ol]:my-4 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6 " +
-  "[&_p]:my-4 [&_p]:text-[16px] [&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:rounded-[22px] [&_pre]:border [&_pre]:border-slate-200 [&_pre]:bg-[#0F172A] [&_pre]:px-5 [&_pre]:py-4 [&_pre]:text-[14px] [&_pre]:leading-7 [&_pre]:text-slate-100 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-inherit [&_strong]:font-bold [&_strong]:text-slate-950 " +
-  "[&_table]:my-5 [&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_table]:text-sm " +
-  "[&_td]:border [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 " +
-  "[&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-semibold " +
+  "[&_p]:my-4 [&_p]:text-[16px] [&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:rounded-[22px] [&_pre]:border [&_pre]:border-slate-200 [&_pre]:bg-slate-50 [&_pre]:px-5 [&_pre]:py-4 [&_pre]:text-[14px] [&_pre]:leading-7 [&_pre]:text-slate-700 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-inherit [&_strong]:font-bold [&_strong]:text-slate-950 " +
   "[&_ul]:my-4 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6";
 
 const plainTextToEditorHtml = (text) =>
@@ -422,14 +419,14 @@ const TiptapStoryEditor = forwardRef(function TiptapStoryEditor(
 
   if (!editor) {
     return (
-      <div className={className}>
-        <div className={EDITOR_SURFACE_CLASS_NAME} />
+      <div >
+        <div  />
       </div>
     );
   }
 
   return (
-    <div className={className}>
+    <div >
       <EditorContent editor={editor} />
     </div>
   );

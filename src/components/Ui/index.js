@@ -41,6 +41,7 @@ export { ERPMultiSelect, ERPSelect } from "./ERPSelect";
 
 // ===================== Advanced ERP Data Table =====================
 export { ERPDataTable } from "./ERPDataTable";
+export { default as CommonTable } from "./CommonTable";
 
 // ===================== Responsive Layout Components =====================
 export {

@@ -1,11 +1,13 @@
+import CommonTable from "./Ui/CommonTable";
 import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   FaCheckCircle,
   FaChevronLeft,
   FaChevronRight,
+  FaDownload,
   FaEdit,
   FaExclamationCircle,
-  FaFilter,
   FaHdd,
   FaMemory,
   FaPlus,
@@ -13,17 +15,14 @@ import {
   FaSpinner,
   FaTimes,
   FaTrash,
-  FaUpload,
 } from "react-icons/fa";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
 import { requestDeleteApproval } from "../utils/deleteApproval";
 import {
   EditorStatusChip,
-  editorFieldClassName,
-  editorGhostButtonClassName,
-  editorPrimaryButtonClassName,
 } from "./MobileEditorUi";
+import AdminWorkspaceTabs from "./Ui/AdminWorkspaceTabs";
 
 const PRODUCT_TYPE_OPTIONS = [
   { value: "all", label: "All Types" },
@@ -33,25 +32,6 @@ const PRODUCT_TYPE_OPTIONS = [
 ];
 
 const UNIT_OPTIONS = ["GB", "TB"];
-
-const CARD_CLASS =
-  "overflow-hidden rounded-md border border-slate-200 bg-transparent shadow-none";
-const PANEL_HEADER_CLASS = "border-b border-slate-200 px-3 py-4 sm:px-4";
-const pageFieldClassName = `${editorFieldClassName} rounded-md border-slate-200 bg-transparent shadow-none`;
-const pageGhostButtonClassName = `${editorGhostButtonClassName} rounded-md border-slate-200 bg-transparent px-4 shadow-none`;
-const pagePrimaryButtonClassName = `${editorPrimaryButtonClassName} rounded-md px-4 shadow-none`;
-const editorCardClassName =
-  "overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_20px_45px_-38px_rgba(15,23,42,0.35)]";
-const editorHeaderClassName =
-  "border-b border-slate-200 bg-slate-50/70 px-3 py-4 sm:px-4";
-const editorFieldClassNameLocal = `${editorFieldClassName} rounded-md border-slate-200 bg-white shadow-none`;
-
-const STAT_ICON_CLASSES = {
-  violet: "border-violet-200 bg-transparent text-violet-600",
-  emerald: "border-emerald-200 bg-transparent text-emerald-600",
-  blue: "border-blue-200 bg-transparent text-blue-600",
-  rose: "border-rose-200 bg-transparent text-rose-600",
-};
 
 const createEditorState = (optionType = "ram", overrides = {}) => ({
   optionType,
@@ -117,17 +97,6 @@ const formatProductTypeLabel = (value) => {
   return value.charAt(0).toUpperCase() + value.slice(1);
 };
 
-const formatDateTime = (value) => {
-  if (!value) return "Not set";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Not set";
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-};
-
 const buildOptionSummary = (rows, key) => {
   const otherKey = key === "ram" ? "storage" : "ram";
   const map = new Map();
@@ -139,9 +108,14 @@ const buildOptionSummary = (rows, key) => {
     const existing = map.get(value) || {
       key: value,
       label: value,
+      displayLabel:
+        row.display_name ||
+        row.displayName ||
+        (key === "ram" ? `${value} RAM` : value),
       slug: row.slug || slugifyValue(value),
       type: key === "ram" ? "RAM" : "Storage",
       products: 0,
+      hasProducts: false,
       productTypes: new Set(),
       pairings: new Set(),
       statuses: new Set(),
@@ -149,7 +123,18 @@ const buildOptionSummary = (rows, key) => {
       items: [],
     };
 
-    existing.products += 1;
+    const productCount =
+      row.products_using ??
+      row.productsUsing ??
+      row.product_count ??
+      row.productCount;
+    if (productCount !== undefined && productCount !== null) {
+      const count = Number(productCount);
+      if (Number.isFinite(count)) {
+        existing.products += count;
+        existing.hasProducts = true;
+      }
+    }
     existing.items.push(row);
     if (row.product_type) {
       existing.productTypes.add(formatProductTypeLabel(row.product_type));
@@ -183,6 +168,7 @@ const buildOptionSummary = (rows, key) => {
     )
     .map((item, index) => ({
       ...item,
+      products: item.hasProducts ? item.products : null,
       status: item.statuses.has("active") ? "Active" : "Inactive",
       sortOrder:
         item.sortOrders.length > 0
@@ -193,81 +179,32 @@ const buildOptionSummary = (rows, key) => {
     }));
 };
 
-function OverviewRing({ ramCount, storageCount, total }) {
-  const ramPercent = total ? (ramCount / total) * 100 : 0;
-  const ramDegrees = (ramPercent / 100) * 360;
-
-  return (
-    <div className="flex items-center gap-4">
-      <div
-        className="relative flex h-28 w-28 items-center justify-center rounded-full"
-        style={{
-          background: `conic-gradient(#5B3DF5 0deg ${ramDegrees}deg, #7CB3FF ${ramDegrees}deg 360deg)`,
-        }}
-      >
-        <div className="flex h-20 w-20 flex-col items-center justify-center rounded-full bg-white text-center">
-          <span className="text-3xl font-semibold text-slate-950">{total}</span>
-          <span className="text-xs font-medium text-slate-500">Total</span>
-        </div>
-      </div>
-
-      <div className="min-w-0 flex-1 space-y-3">
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#5B3DF5]" />
-            <span className="text-slate-600">RAM</span>
-          </div>
-          <span className="font-semibold text-slate-900">
-            {ramCount} ({total ? ((ramCount / total) * 100).toFixed(1) : "0.0"}%)
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#7CB3FF]" />
-            <span className="text-slate-600">Storage</span>
-          </div>
-          <span className="font-semibold text-slate-900">
-            {storageCount} ({total ? ((storageCount / total) * 100).toFixed(1) : "0.0"}%)
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function StatCard({ label, value, helper, icon: Icon, tone = "violet" }) {
-  return (
-    <div className={`${CARD_CLASS} px-4 py-4 sm:px-5`}>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
-            {value}
-          </p>
-          <p className="mt-2 text-xs text-slate-500">{helper}</p>
-        </div>
-        <div
-          className={`flex h-12 w-12 items-center justify-center rounded-md border ${STAT_ICON_CLASSES[tone]}`}
-        >
-          <Icon className="text-lg" />
-        </div>
-      </div>
-    </div>
-  );
-}
+const formatWorkspaceDate = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+};
 
 const RamStorageConfig = () => {
+  const navigate = useNavigate();
   const [configs, setConfigs] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingOption, setEditingOption] = useState(null);
   const [activeTab, setActiveTab] = useState("ram");
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState("memory-storage");
   const [searchTerm, setSearchTerm] = useState("");
+  const [parentCategoryFilter, setParentCategoryFilter] = useState("all");
+  const [categoryStatusFilter, setCategoryStatusFilter] = useState("all");
+  const [categoryPage, setCategoryPage] = useState(1);
   const [productTypeFilter, setProductTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("active");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedOptionKeys, setSelectedOptionKeys] = useState([]);
   const [toasts, setToasts] = useState([]);
   const [editorState, setEditorState] = useState(createEditorState("ram"));
 
@@ -311,7 +248,6 @@ const RamStorageConfig = () => {
       else rows = data?.ram_storage_long || [];
 
       setConfigs(rows);
-      if (!rows.length) setShowForm(true);
       if (!silent) {
         showToast("Refreshed", "RAM / Storage options updated.", "success");
       }
@@ -329,8 +265,44 @@ const RamStorageConfig = () => {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    const fetchCategories = async () => {
+      setCategoriesLoading(true);
+      try {
+        const token = Cookies.get("authToken");
+        const response = await fetch(buildUrl("/api/categories"), {
+          method: "GET",
+          headers: {
+            Authorization: token ? `Bearer ${token}` : "",
+            "Content-Type": "application/json",
+          },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        const rows = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.categories)
+            ? data.categories
+            : Array.isArray(data?.data)
+              ? data.data
+              : Array.isArray(data?.rows)
+                ? data.rows
+                : [];
+        if (!cancelled) setCategories(rows);
+      } catch (error) {
+        console.error("Failed to fetch categories for memory configuration:", error);
+        if (!cancelled) setCategories([]);
+      } finally {
+        if (!cancelled) setCategoriesLoading(false);
+      }
+    };
+    fetchCategories();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
     setCurrentPage(1);
-  }, [activeTab, searchTerm, productTypeFilter]);
+  }, [activeTab, searchTerm, productTypeFilter, statusFilter]);
 
   const normalizedConfigs = useMemo(
     () =>
@@ -343,6 +315,65 @@ const RamStorageConfig = () => {
     [configs],
   );
 
+  const categoryConfigurationRows = useMemo(() => {
+    const categoryRows = categories.map((category) => ({
+        key: `category-${category.id || category._id || category.category_id || category.name}`,
+        id: category.id || category._id || category.category_id || category.categoryId || category.slug,
+      name: category.name || "Untitled Category",
+      type: "Product category",
+      parent: "—",
+      configuration: "—",
+      updatedAt: category.updated_at || category.created_at || category.updatedAt || category.createdAt,
+      status: String(category.status || "active").toLowerCase(),
+      kind: "category",
+      categoryType: category.product_type || category.type || "",
+    }));
+    const configRows = normalizedConfigs.map((config) => {
+      const typeKey = String(config.product_type || "").trim().toLowerCase();
+      const parentCategory = categories.find((category) =>
+        String(category.product_type || category.type || "").trim().toLowerCase() === typeKey,
+      );
+      const parent = parentCategory?.name || formatProductTypeLabel(config.product_type);
+      return {
+        key: `memory-${config.id}`,
+        id: config.id,
+        name: `${config.ram || "—"} RAM + ${config.storage || "—"}`,
+        type: "Memory config",
+        parent,
+        configuration: `${config.ram || "—"} / ${config.storage || "—"}`,
+        updatedAt: config.updated_at || config.created_at || config.updatedAt || config.createdAt,
+        status: String(config.status || "active").toLowerCase(),
+        kind: "memory",
+        ram: config.ram,
+        storage: config.storage,
+        productType: config.product_type,
+        config,
+      };
+    });
+    return [...categoryRows, ...configRows];
+  }, [categories, normalizedConfigs]);
+
+  const filteredCategoryConfigurationRows = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+    return categoryConfigurationRows.filter((row) => {
+      const matchesQuery = !query ||
+        [row.name, row.type, row.parent, row.configuration, row.categoryType, row.productType]
+          .some((value) => String(value || "").toLowerCase().includes(query));
+      const matchesParent = parentCategoryFilter === "all" || row.parent === parentCategoryFilter || row.name === parentCategoryFilter;
+      const matchesStatus = categoryStatusFilter === "all" || row.status === categoryStatusFilter;
+      return matchesQuery && matchesParent && matchesStatus;
+    });
+  }, [categoryConfigurationRows, searchTerm, parentCategoryFilter, categoryStatusFilter]);
+
+  const categoryRowsPerPage = 5;
+  const categoryTotalPages = Math.max(1, Math.ceil(filteredCategoryConfigurationRows.length / categoryRowsPerPage));
+  const categoryStartIndex = (categoryPage - 1) * categoryRowsPerPage;
+  const paginatedCategoryConfigurationRows = filteredCategoryConfigurationRows.slice(categoryStartIndex, categoryStartIndex + categoryRowsPerPage);
+
+  useEffect(() => {
+    setCategoryPage(1);
+  }, [searchTerm, parentCategoryFilter, categoryStatusFilter]);
+
   const ramOptions = useMemo(
     () => buildOptionSummary(normalizedConfigs, "ram"),
     [normalizedConfigs],
@@ -351,15 +382,50 @@ const RamStorageConfig = () => {
     () => buildOptionSummary(normalizedConfigs, "storage"),
     [normalizedConfigs],
   );
+  const combinedOptions = useMemo(
+    () =>
+      normalizedConfigs.map((config, index) => ({
+        key: `combined-${config.id || index}`,
+        label: `${config.ram || "—"} RAM + ${config.storage || "—"}`,
+        displayLabel:
+          config.display_name ||
+          config.displayName ||
+          `${config.ram || "—"} RAM / ${config.storage || "—"}`,
+        slug:
+          config.slug ||
+          slugifyValue(`${config.ram || ""}-${config.storage || ""}`),
+        type: "Combined",
+        products:
+          config.products_using ?? config.productsUsing ?? config.product_count ?? null,
+        productTypes: config.product_type
+          ? [formatProductTypeLabel(config.product_type)]
+          : [],
+        pairings: [],
+        status:
+          String(config.status || "active").toLowerCase() === "inactive"
+            ? "Inactive"
+            : "Active",
+        sortOrder:
+          Number(config.sort_order ?? config.sortOrder ?? config.order) ||
+          index + 1,
+        items: [config],
+        config,
+      })),
+    [normalizedConfigs],
+  );
 
-  const totalOptions = ramOptions.length + storageOptions.length;
-  const inactiveOptions =
-    ramOptions.filter((option) => option.status === "Inactive").length +
-    storageOptions.filter((option) => option.status === "Inactive").length;
-  const activeOptionsCount = totalOptions - inactiveOptions;
-  const activeTabLabel = activeTab === "ram" ? "RAM" : "Storage";
-  const optionRows = activeTab === "ram" ? ramOptions : storageOptions;
-  const getOptionSelectionKey = (option) => `${activeTab}:${option.label}`;
+  const activeTabLabel =
+    activeTab === "ram"
+      ? "RAM"
+      : activeTab === "storage"
+        ? "Storage"
+        : "Combined";
+  const optionRows =
+    activeTab === "ram"
+      ? ramOptions
+      : activeTab === "storage"
+        ? storageOptions
+        : combinedOptions;
   const creationTargets = useMemo(() => {
     const counterpartKey = editorState.optionType === "ram" ? "storage" : "ram";
     const targets = new Map();
@@ -389,6 +455,7 @@ const RamStorageConfig = () => {
       const queryMatch =
         !query ||
         option.label.toLowerCase().includes(query) ||
+        option.displayLabel.toLowerCase().includes(query) ||
         option.slug.toLowerCase().includes(query) ||
         option.pairings.some((item) => item.toLowerCase().includes(query)) ||
         option.productTypes.some((item) => item.toLowerCase().includes(query));
@@ -396,24 +463,15 @@ const RamStorageConfig = () => {
       const typeMatch =
         productTypeFilter === "all" ||
         option.items.some((item) => item.product_type === productTypeFilter);
+      const statusMatch =
+        statusFilter === "all" ||
+        option.status.toLowerCase() === statusFilter;
 
-      return queryMatch && typeMatch;
+      return queryMatch && typeMatch && statusMatch;
     });
-  }, [optionRows, productTypeFilter, searchTerm]);
+  }, [optionRows, productTypeFilter, searchTerm, statusFilter]);
 
-  const topOptions = useMemo(
-    () =>
-      [...optionRows]
-        .sort(
-          (a, b) =>
-            b.products - a.products ||
-            parseMemoryRank(a.label) - parseMemoryRank(b.label),
-        )
-        .slice(0, 5),
-    [optionRows],
-  );
-
-  const itemsPerPage = 8;
+  const itemsPerPage = 5;
   const totalPages = Math.max(
     1,
     Math.ceil(filteredOptions.length / itemsPerPage),
@@ -424,34 +482,6 @@ const RamStorageConfig = () => {
     startIndex,
     startIndex + itemsPerPage,
   );
-  const paginatedOptionKeys = paginatedOptions.map((option) =>
-    getOptionSelectionKey(option),
-  );
-  const selectedOnPageCount = paginatedOptionKeys.filter((key) =>
-    selectedOptionKeys.includes(key),
-  ).length;
-  const allPageItemsSelected =
-    paginatedOptionKeys.length > 0 &&
-    paginatedOptionKeys.every((key) => selectedOptionKeys.includes(key));
-
-  const toggleOptionSelection = (option) => {
-    const key = getOptionSelectionKey(option);
-    setSelectedOptionKeys((prev) =>
-      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
-    );
-  };
-
-  const toggleSelectAllOnPage = () => {
-    setSelectedOptionKeys((prev) => {
-      if (allPageItemsSelected) {
-        return prev.filter((key) => !paginatedOptionKeys.includes(key));
-      }
-
-      const next = new Set(prev);
-      paginatedOptionKeys.forEach((key) => next.add(key));
-      return Array.from(next);
-    });
-  };
 
   const previewValue =
     editorState.displayName.trim() ||
@@ -499,7 +529,8 @@ const RamStorageConfig = () => {
   };
 
   const handleEditOption = (option) => {
-    const optionType = option.type === "RAM" ? "ram" : "storage";
+    const optionType =
+      option.type === "RAM" || option.type === "Combined" ? "ram" : "storage";
     const parsed = parseOptionValue(option.label);
     const sourceItem =
       option.items.find(
@@ -733,138 +764,150 @@ const RamStorageConfig = () => {
     }
   };
 
-  const clearFilters = () => {
+  const switchWorkspaceTab = (tab) => {
+    setActiveWorkspaceTab(tab);
     setSearchTerm("");
+    setParentCategoryFilter("all");
+    setCategoryStatusFilter("all");
     setProductTypeFilter("all");
+    setCurrentPage(1);
+    setCategoryPage(1);
   };
 
-  const statCards = [
-    {
-      label: "Total Options",
-      value: totalOptions.toLocaleString(),
-      helper: "Unique RAM + Storage values in current data.",
-      icon: FaMemory,
-      tone: "violet",
-    },
-    {
-      label: "RAM Options",
-      value: ramOptions.length.toLocaleString(),
-      helper: "Unique RAM values available for editors.",
-      icon: FaMemory,
-      tone: "emerald",
-    },
-    {
-      label: "Storage Options",
-      value: storageOptions.length.toLocaleString(),
-      helper: "Unique storage values available for editors.",
-      icon: FaHdd,
-      tone: "blue",
-    },
-    {
-      label: "Active",
-      value: activeOptionsCount.toLocaleString(),
-      helper: "Options currently available in the dataset.",
-      icon: FaCheckCircle,
-      tone: "emerald",
-    },
-    {
-      label: "Inactive",
-      value: inactiveOptions.toLocaleString(),
-      helper: "Hidden or inactive options detected in the data.",
-      icon: FaExclamationCircle,
-      tone: "rose",
-    },
-  ];
+  const exportCategoryConfigurations = () => {
+    const quote = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const rows = [
+      ["Name", "Type", "Parent", "Configuration", "Updated", "Status"],
+      ...filteredCategoryConfigurationRows.map((row) => [
+        row.name,
+        row.type,
+        row.parent,
+        row.configuration,
+        formatWorkspaceDate(row.updatedAt),
+        row.status,
+      ]),
+    ];
+    const blob = new Blob([rows.map((row) => row.map(quote).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = window.URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "MobilesX_Categories_and_Configurations.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.URL.revokeObjectURL(url);
+  };
 
-  const maxTopCount = Math.max(...topOptions.map((item) => item.products), 1);
+  const exportOptions = () => {
+    const quote = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const rows = [
+      ["Configuration", "Type", "Display label", "Sort order", "Products using", "Status"],
+      ...filteredOptions.map((option) => [
+        option.label,
+        option.type,
+        option.displayLabel,
+        option.sortOrder,
+        option.products,
+        option.status,
+      ]),
+    ];
+    const blob = new Blob(
+      [rows.map((row) => row.map(quote).join(",")).join("\r\n")],
+      { type: "text/csv;charset=utf-8" },
+    );
+    const url = window.URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `MobilesX_${activeTabLabel}_Configurations.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.URL.revokeObjectURL(url);
+  };
 
   if (showForm) {
     return (
-      <div className="mx-auto w-full max-w-[1720px] space-y-5 bg-transparent px-2 py-3 sm:px-3 md:px-4">
-        <div className="fixed right-4 top-4 z-50 space-y-2">
+      <div >
+        <div >
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`flex w-full max-w-sm items-start gap-3 rounded-md border px-4 py-3 ${
-                toast.type === "success"
-                  ? "border-emerald-200 bg-emerald-50"
-                  : "border-rose-200 bg-rose-50"
-              }`}
+
             >
               {toast.type === "success" ? (
-                <FaCheckCircle className="mt-0.5 text-emerald-600" />
+                <FaCheckCircle  />
               ) : (
-                <FaExclamationCircle className="mt-0.5 text-rose-600" />
+                <FaExclamationCircle  />
               )}
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-slate-900">
+              <div >
+                <p >
                   {toast.title}
                 </p>
-                <p className="mt-0.5 text-sm text-slate-600">{toast.message}</p>
+                <p >{toast.message}</p>
               </div>
               <button
                 type="button"
                 onClick={() => removeToast(toast.id)}
-                className="text-slate-400 transition hover:text-slate-600"
+
               >
-                <FaTimes className="text-sm" />
+                <FaTimes  />
               </button>
             </div>
           ))}
         </div>
 
-        <div className="border-b border-slate-200 pb-5">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+        <div >
+          <div >
             <div>
-              <div className="hidden flex-wrap items-center gap-2 text-sm text-slate-500 sm:flex">
+              <div >
                 <span>Dashboard</span>
                 <span>&gt;</span>
                 <span>Master Data</span>
                 <span>&gt;</span>
                 <span>RAM / Storage</span>
                 <span>&gt;</span>
-                <span className="font-medium text-slate-700">
+                <span >
                   {editingOption ? "Edit Option" : "Add New Option"}
                 </span>
               </div>
-              <h1 className="text-3xl font-semibold tracking-tight text-slate-950 sm:mt-4">
+              <h1 >
                 {editorHeading}
               </h1>
-              <p className="mt-2 text-sm text-slate-500">{editorDescription}</p>
+              <p >{editorDescription}</p>
             </div>
 
             <button
               type="button"
               onClick={closeForm}
-              className={`${pageGhostButtonClassName} w-full justify-center sm:w-auto`}
+
             >
-              <FaChevronLeft className="text-sm" />
+              <FaChevronLeft  />
               <span>Back to RAM / Storage</span>
             </button>
           </div>
         </div>
 
-        <section className={`xl:hidden ${editorCardClassName}`}>
-          <div className={editorHeaderClassName}>
-            <h2 className="text-lg font-semibold text-slate-950">
+        <section >
+          <div >
+            <h2 >
               Option Preview
             </h2>
           </div>
-          <div className="space-y-3 px-3 py-4 sm:px-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700">
+          <div >
+            <div >
+              <div >
                 {editorState.optionType === "ram" ? (
-                  <FaMemory className="text-2xl" />
+                  <FaMemory  />
                 ) : (
-                  <FaHdd className="text-2xl" />
+                  <FaHdd  />
                 )}
               </div>
-              <div className="min-w-0">
-                <p className="truncate text-xl font-semibold text-slate-950">
+              <div >
+                <p >
                   {previewValue}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex rounded-md border border-violet-200 px-2.5 py-1 text-xs font-semibold text-violet-700">
+                <div >
+                  <span >
                     {previewTypeLabel}
                   </span>
                   <EditorStatusChip
@@ -872,21 +915,21 @@ const RamStorageConfig = () => {
                       editorState.status === "inactive" ? "Inactive" : "Active"
                     }
                     tone={previewStatusTone}
-                    className="rounded-md"
+
                   />
                 </div>
               </div>
             </div>
-            <div className="grid gap-2 rounded-md border border-slate-200 px-3 py-3 text-sm text-slate-600">
-              <div className="flex items-center justify-between gap-3">
+            <div >
+              <div >
                 <span>Slug</span>
-                <span className="truncate font-medium text-slate-900">
+                <span >
                   {previewSlug || "Will be generated"}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-3">
+              <div >
                 <span>Sort Order</span>
-                <span className="font-medium text-slate-900">
+                <span >
                   {editorState.sortOrder || "0"}
                 </span>
               </div>
@@ -894,26 +937,25 @@ const RamStorageConfig = () => {
           </div>
         </section>
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_290px]">
-          <div className="min-w-0 space-y-4">
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+        <div >
+          <div >
+            <section >
+              <div >
+                <h2 >
                   Option Information
                 </h2>
               </div>
-              <div className="space-y-5 px-2 py-3 sm:px-4 sm:py-4">
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_220px]">
+              <div >
+                <div >
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Option Type <span className="text-rose-500">*</span>
+                    <label >
+                      Option Type <span >*</span>
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div >
                       {[
                         { id: "ram", label: "RAM", icon: FaMemory },
                         { id: "storage", label: "Storage", icon: FaHdd },
                       ].map((option) => {
-                        const active = editorState.optionType === option.id;
                         const Icon = option.icon;
                         return (
                           <button
@@ -924,28 +966,24 @@ const RamStorageConfig = () => {
                               handleEditorChange("optionType", option.id);
                               setActiveTab(option.id);
                             }}
-                            className={`flex h-12 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-70 ${
-                              active
-                                ? "border-[#4C35F2] bg-[#F6F3FF] text-[#4C35F2]"
-                                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                            }`}
+
                           >
-                            <Icon className="text-sm" />
+                            <Icon  />
                             <span>{option.label}</span>
                           </button>
                         );
                       })}
                     </div>
                     {editingOption ? (
-                      <p className="mt-2 text-xs text-slate-500">
+                      <p >
                         Option type stays fixed while editing an existing value.
                       </p>
                     ) : null}
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Capacity <span className="text-rose-500">*</span>
+                    <label >
+                      Capacity <span >*</span>
                     </label>
                     <input
                       type="text"
@@ -955,23 +993,23 @@ const RamStorageConfig = () => {
                         handleEditorChange("capacity", event.target.value)
                       }
                       placeholder="Enter capacity value"
-                      className={editorFieldClassNameLocal}
+
                     />
-                    <p className="mt-2 text-xs text-slate-500">
+                    <p >
                       Enter numeric value only. Example: 8
                     </p>
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Unit <span className="text-rose-500">*</span>
+                    <label >
+                      Unit <span >*</span>
                     </label>
                     <select
                       value={editorState.unit}
                       onChange={(event) =>
                         handleEditorChange("unit", event.target.value)
                       }
-                      className={editorFieldClassNameLocal}
+
                     >
                       {UNIT_OPTIONS.map((unit) => (
                         <option key={unit} value={unit}>
@@ -979,16 +1017,16 @@ const RamStorageConfig = () => {
                         </option>
                       ))}
                     </select>
-                    <p className="mt-2 text-xs text-slate-500">
+                    <p >
                       Select GB or TB unit.
                     </p>
                   </div>
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
+                <div >
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Slug <span className="text-rose-500">*</span>
+                    <label >
+                      Slug <span >*</span>
                     </label>
                     <input
                       type="text"
@@ -997,9 +1035,9 @@ const RamStorageConfig = () => {
                         handleEditorChange("slug", event.target.value)
                       }
                       placeholder="Enter slug"
-                      className={editorFieldClassNameLocal}
+
                     />
-                    <div className="mt-2 flex flex-col gap-2 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                    <div >
                       <span>URL-friendly unique identifier. Example: 8gb</span>
                       {previewSuggestedSlug ? (
                         <button
@@ -1007,7 +1045,7 @@ const RamStorageConfig = () => {
                           onClick={() =>
                             handleEditorChange("slug", previewSuggestedSlug)
                           }
-                          className="text-left font-semibold text-[#4C35F2] transition hover:text-[#3d2bd0] sm:text-right"
+
                         >
                           Use suggested: {previewSuggestedSlug}
                         </button>
@@ -1016,8 +1054,8 @@ const RamStorageConfig = () => {
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Display Name <span className="text-rose-500">*</span>
+                    <label >
+                      Display Name <span >*</span>
                     </label>
                     <input
                       type="text"
@@ -1026,19 +1064,19 @@ const RamStorageConfig = () => {
                         handleEditorChange("displayName", event.target.value)
                       }
                       placeholder="Enter display name"
-                      className={editorFieldClassNameLocal}
+
                     />
-                    <p className="mt-2 text-xs text-slate-500">
+                    <p >
                       This name will be shown on the website. Example: 8 GB
                     </p>
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     Status
                   </label>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div >
                     {[
                       {
                         id: "active",
@@ -1051,7 +1089,6 @@ const RamStorageConfig = () => {
                         description: "Option will be hidden and unavailable.",
                       },
                     ].map((status) => {
-                      const active = editorState.status === status.id;
                       return (
                         <button
                           key={status.id}
@@ -1059,26 +1096,18 @@ const RamStorageConfig = () => {
                           onClick={() =>
                             handleEditorChange("status", status.id)
                           }
-                          className={`flex items-start gap-3 rounded-md border px-4 py-4 text-left transition ${
-                            active
-                              ? "border-[#4C35F2] bg-[#F6F3FF]"
-                              : "border-slate-200 bg-white hover:border-slate-300"
-                          }`}
+
                         >
                           <span
-                            className={`mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border ${
-                              active
-                                ? "border-[#4C35F2] text-transparent"
-                                : "border-slate-300 text-transparent"
-                            }`}
+
                           >
                             •
                           </span>
                           <span>
-                            <span className="block text-sm font-semibold text-slate-900">
+                            <span >
                               {status.title}
                             </span>
-                            <span className="mt-1 block text-sm text-slate-500">
+                            <span >
                               {status.description}
                             </span>
                           </span>
@@ -1090,15 +1119,15 @@ const RamStorageConfig = () => {
               </div>
             </section>
 
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+            <section >
+              <div >
+                <h2 >
                   Option Settings
                 </h2>
               </div>
-              <div className="grid gap-5 px-2 py-3 sm:px-4 sm:py-4 lg:grid-cols-2">
+              <div >
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     Sort Order
                   </label>
                   <input
@@ -1108,18 +1137,18 @@ const RamStorageConfig = () => {
                     onChange={(event) =>
                       handleEditorChange("sortOrder", event.target.value)
                     }
-                    className={editorFieldClassNameLocal}
+
                   />
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p >
                     Lower numbers appear first in listings.
                   </p>
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label >
                     Assign to Products
                   </label>
-                  <div className="space-y-3">
+                  <div >
                     {[
                       {
                         id: "all",
@@ -1134,7 +1163,6 @@ const RamStorageConfig = () => {
                           "You can select products after saving this option.",
                       },
                     ].map((assignment) => {
-                      const active = editorState.assignMode === assignment.id;
                       return (
                         <button
                           key={assignment.id}
@@ -1142,26 +1170,18 @@ const RamStorageConfig = () => {
                           onClick={() =>
                             handleEditorChange("assignMode", assignment.id)
                           }
-                          className={`flex w-full items-start gap-3 rounded-md border px-4 py-4 text-left transition ${
-                            active
-                              ? "border-[#4C35F2] bg-[#F6F3FF]"
-                              : "border-slate-200 bg-white hover:border-slate-300"
-                          }`}
+
                         >
                           <span
-                            className={`mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border ${
-                              active
-                                ? "border-[#4C35F2] text-transparent"
-                                : "border-slate-300 text-transparent"
-                            }`}
+
                           >
                             •
                           </span>
                           <span>
-                            <span className="block text-sm font-semibold text-slate-900">
+                            <span >
                               {assignment.title}
                             </span>
-                            <span className="mt-1 block text-sm text-slate-500">
+                            <span >
                               {assignment.description}
                             </span>
                           </span>
@@ -1173,21 +1193,21 @@ const RamStorageConfig = () => {
               </div>
             </section>
 
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+            <section >
+              <div >
+                <h2 >
                   SEO Information{" "}
-                  <span className="font-normal text-slate-400">(Optional)</span>
+                  <span >(Optional)</span>
                 </h2>
               </div>
-              <div className="space-y-5 px-2 py-3 sm:px-4 sm:py-4">
-                <div className="grid gap-4 md:grid-cols-2">
+              <div >
+                <div >
                   <div>
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <label className="block text-sm font-medium text-slate-700">
+                    <div >
+                      <label >
                         Meta Title
                       </label>
-                      <span className="text-xs text-slate-400">
+                      <span >
                         {editorState.metaTitle.length} / 60
                       </span>
                     </div>
@@ -1201,16 +1221,16 @@ const RamStorageConfig = () => {
                         )
                       }
                       placeholder="Enter meta title"
-                      className={editorFieldClassNameLocal}
+
                     />
                   </div>
 
                   <div>
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <label className="block text-sm font-medium text-slate-700">
+                    <div >
+                      <label >
                         Meta Description
                       </label>
-                      <span className="text-xs text-slate-400">
+                      <span >
                         {editorState.metaDescription.length} / 160
                       </span>
                     </div>
@@ -1223,19 +1243,19 @@ const RamStorageConfig = () => {
                         )
                       }
                       placeholder="Enter meta description"
-                      className={`${editorFieldClassNameLocal} min-h-[110px] resize-none py-3`}
+
                     />
                   </div>
                 </div>
               </div>
             </section>
 
-            <section className={editorCardClassName}>
-              <div className="flex flex-col gap-3 px-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+            <section >
+              <div >
                 <button
                   type="button"
                   onClick={closeForm}
-                  className={`${pageGhostButtonClassName} w-full justify-center sm:w-auto`}
+
                 >
                   Cancel
                 </button>
@@ -1243,14 +1263,14 @@ const RamStorageConfig = () => {
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className={`${pagePrimaryButtonClassName} w-full justify-center sm:w-auto`}
+
                 >
                   {saving ? (
-                    <FaSpinner className="animate-spin text-sm" />
+                    <FaSpinner  />
                   ) : editingOption ? (
-                    <FaEdit className="text-sm" />
+                    <FaEdit  />
                   ) : (
-                    <FaPlus className="text-sm" />
+                    <FaPlus  />
                   )}
                   <span>{editingOption ? "Save Changes" : "Create Option"}</span>
                 </button>
@@ -1258,27 +1278,27 @@ const RamStorageConfig = () => {
             </section>
           </div>
 
-          <aside className="hidden space-y-4 xl:sticky xl:top-4 xl:block xl:self-start">
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+          <aside >
+            <section >
+              <div >
+                <h2 >
                   Option Preview
                 </h2>
               </div>
-              <div className="space-y-4 px-4 py-6 text-center">
-                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700">
+              <div >
+                <div >
                   {editorState.optionType === "ram" ? (
-                    <FaMemory className="text-3xl" />
+                    <FaMemory  />
                   ) : (
-                    <FaHdd className="text-3xl" />
+                    <FaHdd  />
                   )}
                 </div>
                 <div>
-                  <h3 className="text-4xl font-semibold tracking-tight text-slate-950">
+                  <h3 >
                     {previewValue}
                   </h3>
-                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                    <span className="inline-flex rounded-md border border-violet-200 px-2.5 py-1 text-xs font-semibold text-violet-700">
+                  <div >
+                    <span >
                       {previewTypeLabel}
                     </span>
                     <EditorStatusChip
@@ -1286,29 +1306,29 @@ const RamStorageConfig = () => {
                         editorState.status === "inactive" ? "Inactive" : "Active"
                       }
                       tone={previewStatusTone}
-                      className="rounded-md"
+
                     />
                   </div>
                 </div>
-                <p className="text-sm text-slate-500">
+                <p >
                   This is how the option will appear.
                 </p>
-                <div className="rounded-md border border-slate-200 bg-slate-50/60 px-3 py-3 text-left text-sm">
-                  <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-2">
-                    <span className="text-slate-500">Slug</span>
-                    <span className="truncate font-medium text-slate-900">
+                <div >
+                  <div >
+                    <span >Slug</span>
+                    <span >
                       {previewSlug || "Will be generated"}
                     </span>
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-3 border-b border-slate-200 pb-2">
-                    <span className="text-slate-500">Sort Order</span>
-                    <span className="font-medium text-slate-900">
+                  <div >
+                    <span >Sort Order</span>
+                    <span >
                       {editorState.sortOrder || "0"}
                     </span>
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-3">
-                    <span className="text-slate-500">Assignment</span>
-                    <span className="font-medium text-slate-900">
+                  <div >
+                    <span >Assignment</span>
+                    <span >
                       {editorState.assignMode === "specific"
                         ? "Specific Products"
                         : "All Products"}
@@ -1318,13 +1338,13 @@ const RamStorageConfig = () => {
               </div>
             </section>
 
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+            <section >
+              <div >
+                <h2 >
                   Guidelines
                 </h2>
               </div>
-              <div className="divide-y divide-slate-200 px-4 py-2 text-sm text-slate-600">
+              <div >
                 {[
                   "Use standard capacity values.",
                   "For RAM: 2 GB, 4 GB, 8 GB, 16 GB, etc.",
@@ -1332,25 +1352,25 @@ const RamStorageConfig = () => {
                   "Capacity must be a number.",
                   "Each option should have a unique slug.",
                 ].map((item) => (
-                  <div key={item} className="flex items-start gap-3 py-3">
-                    <FaCheckCircle className="mt-0.5 text-emerald-500" />
+                  <div key={item} >
+                    <FaCheckCircle  />
                     <span>{item}</span>
                   </div>
                 ))}
               </div>
             </section>
 
-            <section className={editorCardClassName}>
-              <div className={editorHeaderClassName}>
-                <h2 className="text-lg font-semibold text-slate-950">
+            <section >
+              <div >
+                <h2 >
                   Need Help?
                 </h2>
               </div>
-              <div className="space-y-3 px-4 py-4 text-sm text-slate-500">
+              <div >
                 <p>Learn how to manage RAM and storage options.</p>
                 <button
                   type="button"
-                  className="inline-flex items-center rounded-md border border-slate-200 px-4 py-2 font-semibold text-[#4C35F2] transition hover:border-[#4C35F2]"
+
                 >
                   View Documentation
                 </button>
@@ -1362,611 +1382,465 @@ const RamStorageConfig = () => {
     );
   }
 
-  return (
-    <div className="mx-auto w-full max-w-[1720px] space-y-4 bg-white px-2 py-3 sm:px-3 md:px-4">
-      <div className="fixed right-4 top-4 z-50 space-y-2">
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={`flex w-full max-w-sm items-start gap-3 rounded-md border px-4 py-3 ${
-              toast.type === "success"
-                ? "border-emerald-200 bg-emerald-50"
-                : "border-rose-200 bg-rose-50"
-            }`}
-          >
-            {toast.type === "success" ? (
-              <FaCheckCircle className="mt-0.5 text-emerald-600" />
-            ) : (
-              <FaExclamationCircle className="mt-0.5 text-rose-600" />
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-900">{toast.title}</p>
-              <p className="mt-0.5 text-sm text-slate-600">{toast.message}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => removeToast(toast.id)}
-              className="text-slate-400 transition hover:text-slate-600"
-            >
-              <FaTimes className="text-sm" />
-            </button>
-          </div>
-        ))}
-      </div>
+  if (activeWorkspaceTab === "categories") {
+    const parentCategoryOptions = Array.from(
+      new Set(
+        categories
+          .map((category) => String(category.name || "").trim())
+          .filter(Boolean),
+      ),
+    ).sort((a, b) => a.localeCompare(b));
+    const showingFrom =
+      filteredCategoryConfigurationRows.length === 0 ? 0 : categoryStartIndex + 1;
+    const showingTo = Math.min(
+      categoryStartIndex + categoryRowsPerPage,
+      filteredCategoryConfigurationRows.length,
+    );
+    const visiblePages = Array.from(
+      { length: categoryTotalPages },
+      (_, index) => index + 1,
+    ).slice(
+      Math.max(0, categoryPage - 2),
+      Math.max(0, categoryPage - 2) + 4,
+    );
 
-      <div className="border-b border-slate-200 pb-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+    const editCategoryConfiguration = (row) => {
+      if (row.kind === "category") {
+        if (row.id) navigate(`/specifications/categories/edit/${row.id}`);
+        return;
+      }
+
+      if (row.config) {
+        handleEditOption({
+          type: "RAM",
+          label: row.ram,
+          slug: row.config.slug || slugifyValue(row.ram),
+          status: row.status === "inactive" ? "Inactive" : "Active",
+          sortOrder: row.config.sort_order || row.config.sortOrder || 0,
+          items: [row.config],
+        });
+      } else {
+        showToast("Unable to edit", "The linked configuration could not be found.", "error");
+      }
+    };
+
+    return (
+      <main className="admin-reference-screen admin-reference-spec-config">
+        <div className="admin-reference-heading">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-              RAM / Storage
-            </h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Manage RAM and storage options for product editors, listings, and
-              inventory flows.
-            </p>
+            <h1>Categories &amp; configurations</h1>
+            <p>Manage product categories and normalized RAM/storage variants.</p>
           </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <div className="admin-reference-heading-actions">
             <button
               type="button"
-              onClick={() => fetchConfigs(false)}
-              disabled={loading || saving}
-              className={pageGhostButtonClassName}
+              className="admin-action-button is-primary"
+              onClick={() => navigate("/specifications/categories/create")}
             >
-              {loading ? (
-                <FaSpinner className="animate-spin text-sm" />
-              ) : (
-                <FaUpload className="text-sm" />
-              )}
-              <span>Import (RAM / Storage)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleAddNew(activeTab)}
-              className={pagePrimaryButtonClassName}
-            >
-              <FaPlus className="text-sm" />
-              <span>Add New Option</span>
+              <FaPlus aria-hidden="true" />
+              Add category
             </button>
           </div>
         </div>
-      </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {statCards.map((card) => (
-          <StatCard key={card.label} {...card} />
+        <AdminWorkspaceTabs group="specifications" />
+
+        <nav className="admin-reference-secondary-tabs" aria-label="Memory and storage workspace">
+          <button
+            type="button"
+            className="is-active"
+            aria-current="page"
+            onClick={() => switchWorkspaceTab("categories")}
+          >
+            Categories
+          </button>
+          <button
+            type="button"
+            onClick={() => switchWorkspaceTab("memory-storage")}
+          >
+            Memory &amp; storage
+          </button>
+        </nav>
+
+        {error ? (
+          <div className="admin-reference-error" role="alert">
+            <FaExclamationCircle aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        ) : null}
+
+        <div className="admin-reference-toolbar admin-reference-config-toolbar">
+          <label className="admin-reference-search">
+            <FaSearch aria-hidden="true" />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Search by name, model or SKU..."
+              aria-label="Search categories and configurations"
+            />
+          </label>
+          <div className="admin-reference-filters">
+            <select
+              value={parentCategoryFilter}
+              onChange={(event) => setParentCategoryFilter(event.target.value)}
+              aria-label="Filter by parent category"
+            >
+              <option value="all">Parent category: All</option>
+              {parentCategoryOptions.map((name) => (
+                <option key={name} value={name}>{name}</option>
+              ))}
+            </select>
+            <select
+              value={categoryStatusFilter}
+              onChange={(event) => setCategoryStatusFilter(event.target.value)}
+              aria-label="Filter by status"
+            >
+              <option value="all">Status: All</option>
+              <option value="active">Status: Active</option>
+              <option value="inactive">Status: Inactive</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            className="admin-reference-export"
+            onClick={exportCategoryConfigurations}
+          >
+            <FaDownload aria-hidden="true" />
+            Export
+          </button>
+        </div>
+
+        <section className="admin-reference-table-card" aria-label="Categories and configurations">
+          <div className="admin-reference-table-scroll">
+            <CommonTable className="hooks-table-compact">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Parent</th>
+                  <th>Configurations</th>
+                  <th>Updated</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {categoriesLoading || loading ? (
+                  <tr>
+                    <td colSpan="7" className="hooks-table-message">
+                      <FaSpinner className="hooks-table-spinner" aria-hidden="true" />
+                      Loading categories and configurations...
+                    </td>
+                  </tr>
+                ) : paginatedCategoryConfigurationRows.length ? (
+                  paginatedCategoryConfigurationRows.map((row) => (
+                    <tr key={row.key}>
+                      <td className="hooks-table-config-name">{row.name}</td>
+                      <td>{row.type}</td>
+                      <td>{row.parent}</td>
+                      <td>{row.configuration}</td>
+                      <td>{formatWorkspaceDate(row.updatedAt)}</td>
+                      <td>
+                        <span
+                          className={`hooks-table-badge ${row.status === "inactive" ? "hooks-table-badge-purple" : "hooks-table-badge-green"}`}
+                        >
+                          {row.status === "inactive" ? "Inactive" : "Active"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="hooks-table-actions">
+                          <button
+                            type="button"
+                            onClick={() => editCategoryConfiguration(row)}
+                            aria-label={`Edit ${row.name}`}
+                            title={`Edit ${row.name}`}
+                          >
+                            <FaEdit aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="7" className="hooks-table-message">
+                      No categories or configurations match these filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </CommonTable>
+          </div>
+          <div className="admin-reference-pagination">
+            <span>
+              Showing {showingFrom}-{showingTo} of {filteredCategoryConfigurationRows.length.toLocaleString()} records
+            </span>
+            <div className="admin-reference-pagination-controls">
+              <button
+                type="button"
+                onClick={() => setCategoryPage((page) => Math.max(1, page - 1))}
+                disabled={categoryPage === 1}
+                aria-label="Previous page"
+              >
+                <FaChevronLeft aria-hidden="true" />
+              </button>
+              {visiblePages.map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  className={page === categoryPage ? "is-active" : ""}
+                  aria-current={page === categoryPage ? "page" : undefined}
+                  onClick={() => setCategoryPage(page)}
+                >
+                  {page}
+                </button>
+              ))}
+              {categoryTotalPages > visiblePages[visiblePages.length - 1] ? <span>…</span> : null}
+              <button
+                type="button"
+                onClick={() => setCategoryPage((page) => Math.min(categoryTotalPages, page + 1))}
+                disabled={categoryPage === categoryTotalPages}
+                aria-label="Next page"
+              >
+                <FaChevronRight aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="admin-reference-screen admin-reference-spec-config admin-reference-memory-view">
+      <div className="admin-reference-toast-stack" aria-live="polite">
+        {toasts.map((toast) => (
+          <div className={`admin-reference-toast is-${toast.type}`} key={toast.id}>
+            {toast.type === "success" ? (
+              <FaCheckCircle aria-hidden="true" />
+            ) : (
+              <FaExclamationCircle aria-hidden="true" />
+            )}
+            <div>
+              <strong>{toast.title}</strong>
+              <span>{toast.message}</span>
+            </div>
+            <button type="button" onClick={() => removeToast(toast.id)} aria-label="Dismiss notification">
+              <FaTimes aria-hidden="true" />
+            </button>
+          </div>
         ))}
       </div>
 
+      <div className="admin-reference-heading">
+        <div>
+          <h1>Memory &amp; storage configurations</h1>
+          <p>Manage standard RAM, internal storage and memory combinations.</p>
+        </div>
+        <div className="admin-reference-heading-actions">
+          <button
+            type="button"
+            className="admin-action-button is-primary"
+            onClick={() => handleAddNew(activeTab === "storage" ? "storage" : "ram")}
+          >
+            <FaPlus aria-hidden="true" />
+            Add configuration
+          </button>
+        </div>
+      </div>
+
+      <AdminWorkspaceTabs group="specifications" />
+
+      <nav className="admin-reference-secondary-tabs" aria-label="Memory and storage options">
+        {[
+          { id: "ram", label: "RAM options" },
+          { id: "storage", label: "Storage options" },
+          { id: "combined", label: "Combined configurations" },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={activeTab === tab.id ? "is-active" : ""}
+            aria-current={activeTab === tab.id ? "page" : undefined}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+
       {error ? (
-        <div className="flex items-start gap-3 rounded-md border border-rose-200 px-4 py-3 text-sm text-rose-700">
-          <FaExclamationCircle className="mt-0.5 shrink-0" />
+        <div className="admin-reference-error" role="alert">
+          <FaExclamationCircle aria-hidden="true" />
           <span>{error}</span>
         </div>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
-          <section className={CARD_CLASS}>
-            <div className="border-b border-slate-200">
-              <div className="flex items-center gap-1 overflow-x-auto px-2 pt-2 sm:px-3">
-                {[
-                  { id: "ram", label: "RAM Options" },
-                  { id: "storage", label: "Storage Options" },
-                ].map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`relative px-4 py-3 text-sm font-semibold transition ${
-                        active
-                          ? "text-[#4C35F2]"
-                          : "text-slate-500 hover:text-slate-800"
-                      }`}
-                    >
-                      {tab.label}
-                      {active ? (
-                        <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#4C35F2]" />
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+      <div className="admin-reference-toolbar admin-reference-config-toolbar">
+        <label className="admin-reference-search">
+          <FaSearch aria-hidden="true" />
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder="Search by name, model or SKU..."
+            aria-label="Search memory and storage configurations"
+          />
+        </label>
+        <div className="admin-reference-filters">
+          <select
+            value={productTypeFilter}
+            onChange={(event) => setProductTypeFilter(event.target.value)}
+            aria-label="Filter by product type"
+          >
+            {PRODUCT_TYPE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.value === "all" ? "Type: All" : option.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            aria-label="Filter by status"
+          >
+            <option value="active">Status: Active</option>
+            <option value="inactive">Status: Inactive</option>
+            <option value="all">Status: All</option>
+          </select>
+        </div>
+        <button type="button" className="admin-reference-export" onClick={exportOptions}>
+          <FaDownload aria-hidden="true" />
+          Export
+        </button>
+      </div>
 
-            <div className="border-b border-slate-200 px-2 py-3 sm:px-3 lg:px-4">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                <div className="relative min-w-0 flex-1">
-                  <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
-                    placeholder={`Search ${activeTabLabel.toLowerCase()} options...`}
-                    className={`${pageFieldClassName} pl-10`}
-                  />
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-[minmax(0,220px)_auto_auto]">
-                  <select
-                    value={productTypeFilter}
-                    onChange={(event) => setProductTypeFilter(event.target.value)}
-                    className={pageFieldClassName}
-                  >
-                    {PRODUCT_TYPE_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button type="button" className={pageGhostButtonClassName}>
-                    <FaFilter className="text-sm" />
-                    <span>Filters</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className={pageGhostButtonClassName}
-                  >
-                    Clear
-                  </button>
-                </div>
-              </div>
-              {selectedOptionKeys.length ? (
-                <p className="mt-3 text-xs font-medium text-slate-500">
-                  {selectedOnPageCount} selected on this page, {selectedOptionKeys.length} selected in the current view.
-                </p>
-              ) : null}
-            </div>
-
-            <div className="hidden overflow-x-auto lg:block">
-              <table className="min-w-full text-sm text-slate-700">
-                <thead className="text-xs uppercase tracking-[0.08em] text-slate-500">
-                  <tr>
-                    <th className="w-12 px-4 py-3 text-left font-semibold">
-                      <input
-                        type="checkbox"
-                        checked={allPageItemsSelected}
-                        onChange={toggleSelectAllOnPage}
-                        aria-label={`Select all ${activeTabLabel.toLowerCase()} options on this page`}
-                        className="h-4 w-4 rounded-[3px] border-slate-300 text-[#4C35F2] focus:ring-[#4C35F2]"
-                      />
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold">
-                      {activeTab === "ram" ? "RAM Capacity" : "Storage Capacity"}
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold">Slug</th>
-                    <th className="px-4 py-3 text-left font-semibold">Type</th>
-                    <th className="px-4 py-3 text-left font-semibold">Status</th>
-                    <th className="px-4 py-3 text-left font-semibold">
-                      Products
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold">
-                      Sort Order
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {loading ? (
-                    <tr>
-                      <td colSpan="8" className="px-4 py-12 text-center">
-                        <FaSpinner className="mx-auto animate-spin text-2xl text-[#4C35F2]" />
-                      </td>
-                    </tr>
-                  ) : paginatedOptions.length ? (
-                    paginatedOptions.map((option) => (
-                      <tr
-                        key={`${activeTab}-${option.label}`}
-                        className="hover:bg-slate-50/40"
-                      >
-                        <td className="px-4 py-4">
-                          <input
-                            type="checkbox"
-                            checked={selectedOptionKeys.includes(
-                              getOptionSelectionKey(option),
-                            )}
-                            onChange={() => toggleOptionSelection(option)}
-                            aria-label={`Select ${option.label}`}
-                            className="h-4 w-4 rounded-[3px] border-slate-300 text-[#4C35F2] focus:ring-[#4C35F2]"
-                          />
-                        </td>
-                        <td className="px-4 py-4">
-                          <div>
-                            <p className="font-semibold text-slate-900">
-                              {option.label}
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              {option.pairings.length
-                                ? `${option.pairings.slice(0, 2).join(", ")}${option.pairings.length > 2 ? ` +${option.pairings.length - 2}` : ""}`
-                                : "No linked pairings yet"}
-                            </p>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 text-slate-500">{option.slug}</td>
-                        <td className="px-4 py-4">
-                          <span className="inline-flex rounded-md border border-violet-200 px-2.5 py-1 text-xs font-semibold text-violet-700">
-                            {option.type}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <EditorStatusChip
-                            label={option.status}
-                            tone={option.status === "Inactive" ? "danger" : "success"}
-                            className="rounded-md"
-                          />
-                        </td>
-                        <td className="px-4 py-4 font-semibold text-[#4C35F2]">
-                          {option.products.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex h-9 w-12 items-center justify-center rounded-md border border-slate-200 text-sm font-semibold text-slate-700">
-                            {option.sortOrder}
-                          </div>
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleEditOption(option)}
-                              className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:border-blue-200 hover:text-blue-700"
-                              title="Edit option"
-                            >
-                              <FaEdit />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteOption(option)}
-                              className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:border-rose-200 hover:text-rose-700"
-                              title="Delete option"
-                            >
-                              <FaTrash />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="8" className="px-4 py-12 text-center">
-                        <div className="mx-auto max-w-md">
-                          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-md border border-slate-200">
-                            {activeTab === "ram" ? (
-                              <FaMemory className="text-2xl text-slate-400" />
-                            ) : (
-                              <FaHdd className="text-2xl text-slate-400" />
-                            )}
-                          </div>
-                          <p className="mt-4 text-base font-semibold text-slate-900">
-                            No {activeTabLabel.toLowerCase()} options found
-                          </p>
-                          <p className="mt-2 text-sm text-slate-500">
-                            Try adjusting your filters or add a new configuration.
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="divide-y divide-slate-200 lg:hidden">
+      <section className="admin-reference-table-card" aria-label="Memory and storage configurations">
+        <div className="admin-reference-table-scroll">
+          <CommonTable className="hooks-table-compact">
+            <thead>
+              <tr>
+                <th>Configuration</th>
+                <th>Type</th>
+                <th>Display label</th>
+                <th>Sort order</th>
+                <th>Products using</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
               {loading ? (
-                <div className="px-2 py-10 text-center sm:px-3">
-                  <FaSpinner className="mx-auto animate-spin text-2xl text-[#4C35F2]" />
-                </div>
+                <tr>
+                  <td colSpan="7" className="hooks-table-message">
+                    <FaSpinner className="hooks-table-spinner" aria-hidden="true" />
+                    Loading configurations...
+                  </td>
+                </tr>
               ) : paginatedOptions.length ? (
                 paginatedOptions.map((option) => (
-                  <article
-                    key={`${activeTab}-mobile-${option.label}`}
-                    className="space-y-3 px-2 py-4 sm:px-3"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <input
-                          type="checkbox"
-                          checked={selectedOptionKeys.includes(
-                            getOptionSelectionKey(option),
-                          )}
-                          onChange={() => toggleOptionSelection(option)}
-                          aria-label={`Select ${option.label}`}
-                          className="mt-1 h-4 w-4 flex-shrink-0 rounded-[3px] border-slate-300 text-[#4C35F2] focus:ring-[#4C35F2]"
-                        />
-                        <div className="min-w-0">
-                          <h3 className="text-base font-semibold text-slate-900">
-                            {option.label}
-                          </h3>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {option.slug}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="inline-flex rounded-md border border-violet-200 px-2.5 py-1 text-xs font-semibold text-violet-700">
-                        {option.type}
+                  <tr key={option.key || `${activeTab}-${option.label}`}>
+                    <td className="hooks-table-config-name">{option.label}</td>
+                    <td>{option.type}</td>
+                    <td>{option.displayLabel}</td>
+                    <td>{option.sortOrder}</td>
+                    <td>
+                      {option.products == null || !Number.isFinite(Number(option.products))
+                        ? "-"
+                        : Number(option.products).toLocaleString()}
+                    </td>
+                    <td>
+                      <span className={`hooks-table-badge ${option.status === "Inactive" ? "hooks-table-badge-purple" : "hooks-table-badge-green"}`}>
+                        {option.status}
                       </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div>
-                        <p className="text-xs uppercase tracking-[0.08em] text-slate-400">
-                          Status
-                        </p>
-                        <div className="mt-1">
-                          <EditorStatusChip
-                            label={option.status}
-                            tone={option.status === "Inactive" ? "danger" : "success"}
-                            className="rounded-md"
-                          />
-                        </div>
+                    </td>
+                    <td>
+                      <div className="hooks-table-actions">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleEditOption(
+                              option.type === "Combined"
+                                ? { ...option, type: "RAM", label: option.config.ram }
+                                : option,
+                            )
+                          }
+                          aria-label={`Edit ${option.label}`}
+                          title="Edit configuration"
+                          disabled={saving}
+                        >
+                          <FaEdit aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="hooks-table-action-danger"
+                          onClick={() => handleDeleteOption(option)}
+                          aria-label={`Delete ${option.label}`}
+                          title="Delete configuration"
+                          disabled={saving}
+                        >
+                          <FaTrash aria-hidden="true" />
+                        </button>
                       </div>
-                      <div>
-                        <p className="text-xs uppercase tracking-[0.08em] text-slate-400">
-                          Products
-                        </p>
-                        <p className="mt-1 font-semibold text-[#4C35F2]">
-                          {option.products.toLocaleString()}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs uppercase tracking-[0.08em] text-slate-400">
-                          Pairings
-                        </p>
-                        <p className="mt-1 text-slate-700">
-                          {option.pairings.length
-                            ? option.pairings.slice(0, 2).join(", ")
-                            : "None"}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs uppercase tracking-[0.08em] text-slate-400">
-                          Sort Order
-                        </p>
-                        <p className="mt-1 text-slate-700">{option.sortOrder}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleEditOption(option)}
-                        className="flex-1 rounded-md border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteOption(option)}
-                        className="flex-1 rounded-md border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-rose-200 hover:text-rose-700"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </article>
+                    </td>
+                  </tr>
                 ))
               ) : (
-                <div className="px-2 py-10 text-center sm:px-3">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-md border border-slate-200">
-                    {activeTab === "ram" ? (
-                      <FaMemory className="text-2xl text-slate-400" />
-                    ) : (
-                      <FaHdd className="text-2xl text-slate-400" />
-                    )}
-                  </div>
-                  <p className="mt-4 text-base font-semibold text-slate-900">
-                    No {activeTabLabel.toLowerCase()} options found
-                  </p>
-                  <p className="mt-2 text-sm text-slate-500">
-                    Try adjusting your filters or add a new configuration.
-                  </p>
-                </div>
+                <tr>
+                  <td colSpan="7" className="hooks-table-message">
+                    No configurations match these filters.
+                  </td>
+                </tr>
               )}
-            </div>
-
-            <div className="border-t border-slate-200 px-2 py-3 sm:px-3 lg:px-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-slate-500">
-                  Showing{" "}
-                  <span className="font-semibold text-slate-900">
-                    {filteredOptions.length ? startIndex + 1 : 0}
-                  </span>{" "}
-                  to{" "}
-                  <span className="font-semibold text-slate-900">
-                    {Math.min(startIndex + itemsPerPage, filteredOptions.length)}
-                  </span>{" "}
-                  of{" "}
-                  <span className="font-semibold text-slate-900">
-                    {filteredOptions.length}
-                  </span>{" "}
-                  {activeTabLabel.toLowerCase()} options
-                </p>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.max(prev - 1, 1))
-                    }
-                    disabled={currentPageSafe === 1}
-                    className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <FaChevronLeft />
-                  </button>
-
-                  {Array.from({ length: totalPages }, (_, index) => index + 1)
-                    .slice(
-                      Math.max(0, currentPageSafe - 2),
-                      Math.max(0, currentPageSafe - 2) + 5,
-                    )
-                    .map((page) => (
-                      <button
-                        key={page}
-                        type="button"
-                        onClick={() => setCurrentPage(page)}
-                        className={`flex h-10 w-10 items-center justify-center rounded-md border text-sm font-semibold transition ${
-                          currentPageSafe === page
-                            ? "border-[#4C35F2] bg-[#4C35F2] text-white"
-                            : "border-slate-200 text-slate-700 hover:bg-slate-50"
-                        }`}
-                      >
-                        {page}
-                      </button>
-                    ))}
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                    }
-                    disabled={currentPageSafe === totalPages}
-                    className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <FaChevronRight />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
+            </tbody>
+          </CommonTable>
         </div>
-
-        <aside className="space-y-4">
-          <section className={CARD_CLASS}>
-            <div className={PANEL_HEADER_CLASS}>
-              <h2 className="text-lg font-semibold text-slate-950">Overview</h2>
-            </div>
-            <div className="px-3 py-4 sm:px-4">
-              <OverviewRing
-                ramCount={ramOptions.length}
-                storageCount={storageOptions.length}
-                total={totalOptions}
-              />
-            </div>
-          </section>
-
-          <section className={CARD_CLASS}>
-            <div className={PANEL_HEADER_CLASS}>
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold text-slate-950">
-                  Top {activeTabLabel} Options
-                </h2>
+        <div className="admin-reference-pagination">
+          <span>
+            Showing {filteredOptions.length ? startIndex + 1 : 0}-
+            {Math.min(startIndex + itemsPerPage, filteredOptions.length)} of {filteredOptions.length.toLocaleString()} records
+          </span>
+          <div className="admin-reference-pagination-controls">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+              disabled={currentPageSafe === 1}
+              aria-label="Previous page"
+            >
+              <FaChevronLeft aria-hidden="true" />
+            </button>
+            {Array.from({ length: totalPages }, (_, index) => index + 1)
+              .slice(Math.max(0, currentPageSafe - 2), Math.max(0, currentPageSafe - 2) + 4)
+              .map((page) => (
                 <button
+                  key={page}
                   type="button"
-                  onClick={() => setCurrentPage(1)}
-                  className="text-sm font-semibold text-[#4C35F2] transition hover:text-[#3d2bd0]"
+                  className={page === currentPageSafe ? "is-active" : ""}
+                  aria-current={page === currentPageSafe ? "page" : undefined}
+                  onClick={() => setCurrentPage(page)}
                 >
-                  View All
+                  {page}
                 </button>
-              </div>
-            </div>
-            <div className="space-y-4 px-3 py-4 sm:px-4">
-              {topOptions.length ? (
-                topOptions.map((option, index) => (
-                  <div
-                    key={`top-${option.label}`}
-                    className="grid grid-cols-[18px_minmax(0,1fr)_54px] items-center gap-3"
-                  >
-                    <span className="text-sm font-medium text-slate-500">
-                      {index + 1}.
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="truncate text-sm font-semibold text-slate-800">
-                          {option.label}
-                        </span>
-                      </div>
-                      <div className="mt-2 h-1.5 rounded-full bg-slate-100">
-                        <div
-                          className="h-1.5 rounded-full bg-gradient-to-r from-[#4C35F2] to-[#7C5CFF]"
-                          style={{
-                            width: `${Math.max(
-                              20,
-                              (option.products / maxTopCount) * 100,
-                            )}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <span className="text-right text-sm font-semibold text-slate-700">
-                      {option.products.toLocaleString()}
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-slate-500">
-                  No usage data is available yet.
-                </p>
-              )}
-            </div>
-          </section>
-
-          <section className={CARD_CLASS}>
-            <div className={PANEL_HEADER_CLASS}>
-              <h2 className="text-lg font-semibold text-slate-950">
-                Quick Actions
-              </h2>
-            </div>
-            <div className="space-y-2 px-3 py-4 sm:px-4">
-              <button
-                type="button"
-                onClick={() => handleAddNew("ram")}
-                className={`${pageGhostButtonClassName} w-full justify-start`}
-              >
-                <FaPlus className="text-sm text-[#4C35F2]" />
-                <span>Add New RAM Option</span>
+              ))}
+            {currentPageSafe + 2 < totalPages ? <span>...</span> : null}
+            {currentPageSafe + 2 < totalPages ? (
+              <button type="button" onClick={() => setCurrentPage(totalPages)}>
+                {totalPages}
               </button>
-              <button
-                type="button"
-                onClick={() => handleAddNew("storage")}
-                className={`${pageGhostButtonClassName} w-full justify-start`}
-              >
-                <FaPlus className="text-sm text-[#4C35F2]" />
-                <span>Add New Storage Option</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => fetchConfigs(false)}
-                className={`${pageGhostButtonClassName} w-full justify-start`}
-              >
-                <FaUpload className="text-sm text-[#4C35F2]" />
-                <span>Import RAM / Storage</span>
-              </button>
-              <button
-                type="button"
-                onClick={clearFilters}
-                className={`${pageGhostButtonClassName} w-full justify-start`}
-              >
-                <FaSearch className="text-sm text-[#4C35F2]" />
-                <span>Clear Filters</span>
-              </button>
-            </div>
-          </section>
-
-          <section className={CARD_CLASS}>
-            <div className={PANEL_HEADER_CLASS}>
-              <h2 className="text-lg font-semibold text-slate-950">Need Help?</h2>
-            </div>
-            <div className="space-y-3 px-3 py-4 sm:px-4 text-sm text-slate-500">
-              <p>
-                Each entry here feeds the RAM and Storage dropdowns used in
-                create/edit product forms across the admin app.
-              </p>
-              <p>
-                Last refreshed:{" "}
-                <span className="font-semibold text-slate-700">
-                  {formatDateTime(new Date())}
-                </span>
-              </p>
-            </div>
-          </section>
-        </aside>
-      </div>
-    </div>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+              disabled={currentPageSafe === totalPages}
+              aria-label="Next page"
+            >
+              <FaChevronRight aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 };
 

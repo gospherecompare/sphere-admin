@@ -1,19 +1,44 @@
+import CommonTable from "../Ui/CommonTable";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FaCheckCircle,
+  FaChevronLeft,
+  FaChevronRight,
+  FaChartLine,
+  FaDownload,
+  FaExclamationCircle,
   FaExternalLinkAlt,
-  FaFilter,
+  FaCube,
   FaLink,
   FaSearch,
   FaSpinner,
   FaSyncAlt,
+  FaUsers,
 } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../../api";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
+import "./CompareAnalytics.css";
 
 const SITE_ORIGIN = "https://tryhook.shop";
 const RETENTION_DAYS = 548;
-const PUBLIC_WINDOW_DAYS = 180;
+const PAGE_SIZE = 5;
+const getPageNumbers = (currentPage, totalPages) => {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+  if (currentPage <= 3) return [1, 2, 3, "...", totalPages];
+  if (currentPage >= totalPages - 2) {
+    return [1, "...", totalPages - 2, totalPages - 1, totalPages];
+  }
+  return [1, "...", currentPage, currentPage + 1, "...", totalPages];
+};
+
+const csvValue = (value) => {
+  const text = String(value ?? "");
+  const safeText = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safeText.replace(/"/g, '""')}"`;
+};
 
 const toNumber = (value, fallback = 0) => {
   const parsed = Number(value);
@@ -23,28 +48,24 @@ const toNumber = (value, fallback = 0) => {
 const formatNumber = (value) =>
   toNumber(value).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
-const formatDate = (value) => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(date);
-};
-
-const formatDateTime = (value) => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
+const formatType = (value) => {
+  const type = String(value || "Other").trim().toLowerCase().replace(/_/g, "-");
+  const labels = {
+    smartphone: "Smartphones",
+    laptop: "Laptops",
+    tv: "TVs",
+    "home-appliance": "Home Appliances",
+    networking: "Networking",
+    accessories: "Accessories",
+  };
+  return (
+    labels[type] ||
+    type
+      .split(/[\s-]+/)
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ")
+  );
 };
 
 const formatDatePart = (value) => {
@@ -75,9 +96,9 @@ const DateTimeStack = ({ value }) => {
   if (date === "-") return <span>-</span>;
 
   return (
-    <span className="inline-flex flex-col leading-5">
+    <span className="hooks-table-datetime">
       <span>{date}</span>
-      {time ? <span>{time}</span> : null}
+      {time ? <span className="hooks-table-datetime-time">{time}</span> : null}
     </span>
   );
 };
@@ -139,87 +160,11 @@ const normalizeCompareRow = (row = {}) => {
     source: normalizeText(row.source || "user_compare").toLowerCase(),
     canCreatePage: Boolean(row.can_create_page || row.canCreatePage),
     productTypes,
-    productTypeLabel: productTypes.length ? productTypes.join(", ") : "unknown",
+    productTypeLabel: productTypes.length
+      ? productTypes.map(formatType).join(", ")
+      : "Unknown",
   };
 };
-
-const ProductStack = ({ products = [] }) => (
-  <div className="flex -space-x-2">
-    {products.slice(0, 4).map((product) => (
-      <div
-        key={product.product_id}
-        className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-sm border border-white bg-slate-100"
-        title={product.product_name}
-      >
-        {product.image_url ? (
-          <img
-            src={product.image_url}
-            alt={product.product_name}
-            className="h-full w-full object-contain"
-            loading="lazy"
-          />
-        ) : (
-          <span className="text-xs font-bold text-slate-500">
-            {product.product_name.slice(0, 1).toUpperCase()}
-          </span>
-        )}
-      </div>
-    ))}
-  </div>
-);
-
-const LifecyclePill = ({ alive }) => (
-  <span
-    className={`inline-flex rounded-sm px-2.5 py-1 text-[11px] font-semibold ${
-      alive ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
-    }`}
-  >
-    {alive ? "Alive" : "Expired"}
-  </span>
-);
-
-const PageStatusPill = ({ status, hasPage }) => {
-  if (!hasPage) {
-    return (
-      <span className="inline-flex rounded-sm bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-        No page
-      </span>
-    );
-  }
-
-  const isPublished = status === "published";
-  return (
-    <span
-      className={`inline-flex rounded-sm px-2.5 py-1 text-[11px] font-semibold ${
-        isPublished
-          ? "bg-blue-50 text-[#155BFF]"
-          : "bg-slate-100 text-slate-600"
-      }`}
-    >
-      {isPublished ? "Published" : "Draft"}
-    </span>
-  );
-};
-
-const TimelineItem = ({ label, value, dateOnly = false }) => (
-  <div className="rounded-sm border border-slate-100 bg-white px-3 py-2">
-    <p className="text-[11px] font-semibold text-slate-500">
-      {label}
-    </p>
-    <p className="mt-1 text-xs font-semibold leading-5 text-slate-800">
-      {dateOnly ? formatDate(value) : formatDateTime(value)}
-    </p>
-  </div>
-);
-
-const DemandMetric = ({ label, value }) => (
-  <div>
-    <p className="text-[11px] font-semibold text-slate-500">
-      {label}
-    </p>
-    <p className="mt-1 text-lg font-bold text-slate-950">{formatNumber(value)}</p>
-  </div>
-);
 
 const UserCompareManager = () => {
   const [rows, setRows] = useState([]);
@@ -230,7 +175,8 @@ const UserCompareManager = () => {
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [days, setDays] = useState(30);
+  const [page, setPage] = useState(1);
 
   const authHeaders = useCallback(() => {
     const token = getAuthToken();
@@ -251,7 +197,7 @@ const UserCompareManager = () => {
 
       try {
         const response = await fetch(
-          buildUrl(`/api/admin/user-compares?days=${RETENTION_DAYS}&limit=500`),
+          buildUrl(`/api/admin/user-compares?days=${days}&limit=500`),
           { headers: authHeaders() },
         );
         const data = await response.json().catch(() => ({}));
@@ -271,7 +217,7 @@ const UserCompareManager = () => {
         setRefreshing(false);
       }
     },
-    [authHeaders],
+    [authHeaders, days],
   );
 
   useEffect(() => {
@@ -285,10 +231,6 @@ const UserCompareManager = () => {
         if (typeFilter !== "all" && !row.productTypes.includes(typeFilter)) {
           return false;
         }
-        if (statusFilter === "alive" && !row.isAlive) return false;
-        if (statusFilter === "expired" && row.isAlive) return false;
-        if (statusFilter === "with_page" && !row.comparePageId) return false;
-        if (statusFilter === "without_page" && row.comparePageId) return false;
         if (!query) return true;
         const productNames = row.products
           .map((product) => product.product_name)
@@ -305,7 +247,7 @@ const UserCompareManager = () => {
           new Date(left.lastComparedAt || 0).getTime()
         );
       });
-  }, [rows, search, statusFilter, typeFilter]);
+  }, [rows, search, typeFilter]);
 
   const availableTypes = useMemo(
     () =>
@@ -318,19 +260,62 @@ const UserCompareManager = () => {
   const summary = useMemo(() => {
     const totalCompares = rows.reduce((sum, row) => sum + row.compareCount, 0);
     const totalUniqueUsers = rows.reduce((sum, row) => sum + row.uniqueUsers, 0);
-    const aliveRows = rows.filter((row) => row.isAlive).length;
-    const pageRows = rows.filter((row) => row.comparePageId).length;
+    const averageProducts = rows.length
+      ? rows.reduce((sum, row) => sum + row.productCount, 0) / rows.length
+      : null;
 
-    return [
-      { label: "User Compare Sets", value: rows.length },
-      { label: "Stored Window", value: `${RETENTION_DAYS}d` },
-      { label: "Public Window", value: `${PUBLIC_WINDOW_DAYS}d` },
-      { label: "Total Compares", value: totalCompares },
-      { label: "Unique Users", value: totalUniqueUsers },
-      { label: "Alive Sets", value: aliveRows },
-      { label: "Pages Created", value: pageRows },
-    ];
+    return { totalCompares, totalUniqueUsers, averageProducts };
   }, [rows]);
+
+  const categoryStats = useMemo(() => {
+    const grouped = new Map();
+    rows.forEach((row) => {
+      const category = row.productTypeLabel || "Other";
+      const current = grouped.get(category) || { compares: 0, sets: 0 };
+      current.compares += row.compareCount;
+      current.sets += 1;
+      grouped.set(category, current);
+    });
+
+    return [...grouped.entries()]
+      .map(([category, values]) => ({ category, ...values }))
+      .sort((left, right) => right.compares - left.compares);
+  }, [rows]);
+
+  const chartRows = useMemo(
+    () => [...filteredRows].sort((left, right) => right.compareCount - left.compareCount).slice(0, 12),
+    [filteredRows],
+  );
+  const chartGeometry = useMemo(() => {
+    const width = 720;
+    const height = 152;
+    if (!chartRows.length) return { points: [], line: "", area: "", max: 0 };
+
+    const max = Math.max(1, ...chartRows.map((row) => row.compareCount));
+    const points = chartRows.map((row, index) => ({
+      key: row.groupKey,
+      x: chartRows.length === 1 ? width / 2 : (index / (chartRows.length - 1)) * width,
+      y: height - (row.compareCount / max) * (height - 18) - 9,
+      title: row.title,
+      compares: row.compareCount,
+    }));
+    const line = points.map((point) => `${point.x},${point.y}`).join(" ");
+    return { points, line, area: `0,${height} ${line} ${width},${height}`, max };
+  }, [chartRows]);
+  const maxCategoryCompares = Math.max(
+    1,
+    ...categoryStats.map((item) => item.compares),
+  );
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = filteredRows.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, typeFilter, days]);
 
   const saveComparePage = useCallback(
     async (row) => {
@@ -381,282 +366,416 @@ const UserCompareManager = () => {
     [authHeaders, loadRows],
   );
 
+  const pageNumbers = getPageNumbers(currentPage, totalPages);
+  const exportReport = () => {
+    const records = [
+      [
+        "Comparison",
+        "Category",
+        "Products",
+        "Comparisons",
+        "Unique users by set",
+        "Updated",
+      ],
+      ...filteredRows.map((row) => [
+        row.products.map((product) => product.product_name).join(" vs "),
+        row.productTypeLabel,
+        row.productCount,
+        row.compareCount,
+        row.uniqueUsers,
+        row.lastComparedAt || "",
+      ]),
+    ];
+    const csv = records
+      .map((record) => record.map(csvValue).join(","))
+      .join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "compare-analytics.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
   return (
-    <div className="mx-auto w-full max-w-[1720px] space-y-4 bg-[radial-gradient(circle_at_top,rgba(76,53,242,0.035),transparent_28%),linear-gradient(180deg,#ffffff_0%,#fcfdff_100%)] px-2 py-3 text-slate-900 sm:px-3 md:px-4">
-      <div className="space-y-5">
-        <section className="overflow-hidden rounded-md border border-slate-200 bg-white p-5 shadow-none sm:p-6">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#155BFF]">
-                Compare Intelligence
-              </p>
-              <h1 className="mt-2 text-2xl font-bold text-slate-950">
-                User Compare Manager
-              </h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                Manage real user comparison sets. The system stores compare
-                history for {RETENTION_DAYS} days, while public popularity
-                widgets use the latest {PUBLIC_WINDOW_DAYS} days.
-              </p>
-            </div>
+    <main className="compare-analytics">
+      <header className="compare-analytics__header">
+        <div>
+          <h1>Compare analytics</h1>
+          <p>Track popular product comparisons and engagement across the selected period.</p>
+        </div>
+        <div className="compare-analytics__header-actions">
+          <button
+            type="button"
+            className="compare-analytics__button"
+            onClick={exportReport}
+            disabled={!filteredRows.length}
+          >
+            <FaDownload aria-hidden="true" />
+            Export report
+          </button>
+          <Link
+            to="/settings/compare-pages"
+            className="compare-analytics__button"
+          >
+            <FaLink aria-hidden="true" />
+            Compare pages
+          </Link>
+          <button
+            type="button"
+            className="compare-analytics__button"
+            onClick={() => loadRows({ silent: true })}
+            disabled={refreshing}
+          >
+            <FaSyncAlt
+              className={refreshing ? "compare-analytics__spin" : ""}
+              aria-hidden="true"
+            />
+            Refresh
+          </button>
+        </div>
+      </header>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                to="/settings/compare-pages"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-none transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-              >
-                <FaLink />
-                Compare Pages
-              </Link>
-              <button
-                type="button"
-                onClick={() => loadRows({ silent: true })}
-                disabled={refreshing}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-[#4C35F2] bg-[#4C35F2] px-4 text-sm font-semibold text-white shadow-none transition hover:bg-[#3f2fd0] disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                {refreshing ? (
-                  <FaSpinner className="animate-spin" />
-                ) : (
-                  <FaSyncAlt />
-                )}
-                Refresh
-              </button>
-            </div>
+      <AdminWorkspaceTabs group="reports" />
+
+      <section className="compare-analytics__metrics" aria-label="Comparison summary">
+        <article className="compare-analytics__metric">
+          <span className="compare-analytics__metric-icon is-blue">
+            <FaChartLine aria-hidden="true" />
+          </span>
+          <div>
+            <strong>{formatNumber(summary.totalCompares)}</strong>
+            <span>Comparisons</span>
           </div>
-        </section>
+          <small>Last {days} days</small>
+        </article>
+        <article className="compare-analytics__metric">
+          <span className="compare-analytics__metric-icon is-green">
+            <FaUsers aria-hidden="true" />
+          </span>
+          <div>
+            <strong>{formatNumber(summary.totalUniqueUsers)}</strong>
+            <span>Unique users across sets</span>
+          </div>
+          <small>Per-set totals</small>
+        </article>
+        <article className="compare-analytics__metric">
+          <span className="compare-analytics__metric-icon is-amber">
+            <FaCube aria-hidden="true" />
+          </span>
+          <div>
+            <strong>
+              {summary.averageProducts === null
+                ? "-"
+                : summary.averageProducts.toFixed(1)}
+            </strong>
+            <span>Products per compare set</span>
+          </div>
+          <small>{formatNumber(rows.length)} sets</small>
+        </article>
+      </section>
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
-          {summary.map((item) => (
-            <div
-              key={item.label}
-              className="rounded-md border border-slate-200 bg-white p-4 shadow-none"
+      {notice ? (
+        <div className="compare-analytics__notice" role="status">
+          <FaCheckCircle aria-hidden="true" />
+          {notice}
+        </div>
+      ) : null}
+      {error ? (
+        <div className="compare-analytics__error" role="alert">
+          <FaExclamationCircle aria-hidden="true" />
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => loadRows({ silent: true })}
+            disabled={refreshing}
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
+
+      <section className="compare-analytics__charts">
+        <article className="compare-analytics__panel compare-analytics__activity">
+          <div className="compare-analytics__panel-heading">
+            <div>
+              <h2>Comparison activity</h2>
+              <p>Compare counts by set · last {days} days</p>
+            </div>
+            <span className="compare-analytics__tag">Last {days} days</span>
+          </div>
+          {loading && !rows.length ? (
+            <div className="compare-analytics__empty" role="status">
+              <FaSpinner className="compare-analytics__spin" aria-hidden="true" />
+              Loading comparison data…
+            </div>
+          ) : chartGeometry.points.length === 0 ? (
+            <div className="compare-analytics__empty">
+              No comparison activity is available for this period.
+            </div>
+          ) : (
+            <div className="compare-analytics__chart">
+              <div className="compare-analytics__chart-plot">
+                <svg
+                  viewBox="0 0 720 152"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label="Comparison counts across the most compared sets"
+                >
+                  <defs>
+                    <linearGradient
+                      id="compare-analytics-fill"
+                      x1="0"
+                      x2="0"
+                      y1="0"
+                      y2="1"
+                    >
+                      <stop offset="0%" stopColor="#3474ff" stopOpacity="0.18" />
+                      <stop offset="100%" stopColor="#3474ff" stopOpacity="0.015" />
+                    </linearGradient>
+                  </defs>
+                  {[8, 54, 100, 146].map((y) => (
+                    <line key={y} x1="0" y1={y} x2="720" y2={y} />
+                  ))}
+                  <polygon points={chartGeometry.area} />
+                  <polyline points={chartGeometry.line} />
+                  {chartGeometry.points.map((point) => (
+                    <circle key={point.key} cx={point.x} cy={point.y} r="3.5">
+                      <title>{`${point.title}: ${formatNumber(point.compares)} compares`}</title>
+                    </circle>
+                  ))}
+                </svg>
+                <span className="compare-analytics__scale is-top">
+                  {formatNumber(chartGeometry.max)}
+                </span>
+                <span className="compare-analytics__scale is-bottom">0</span>
+              </div>
+              <div className="compare-analytics__chart-labels">
+                <span>Most compared set</span>
+                <span>Top {chartGeometry.points.length} sets</span>
+              </div>
+            </div>
+          )}
+          <div className="compare-analytics__legend">
+            <i aria-hidden="true" />
+            Comparisons within the selected period
+            <span>Grouped by set, not a daily history</span>
+          </div>
+        </article>
+
+        <article className="compare-analytics__panel compare-analytics__category">
+          <div className="compare-analytics__panel-heading">
+            <div>
+              <h2>Most compared categories</h2>
+              <p>Comparison activity grouped by product type</p>
+            </div>
+            <span className="compare-analytics__tag">By category</span>
+          </div>
+          {categoryStats.length ? (
+            <div className="compare-analytics__category-list">
+              {categoryStats.slice(0, 5).map((item) => (
+                <div className="compare-analytics__category-row" key={item.category}>
+                  <span>{item.category}</span>
+                  <div className="compare-analytics__bar-track">
+                    <i
+                      style={{
+                        width: `${(item.compares / maxCategoryCompares) * 100}%`,
+                      }}
+                    />
+                  </div>
+                  <strong>{formatNumber(item.compares)}</strong>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="compare-analytics__empty compare-analytics__empty--small">
+              No category activity is available.
+            </div>
+          )}
+        </article>
+      </section>
+
+      <section className="compare-analytics__results">
+        <div className="compare-analytics__filters">
+          <label className="compare-analytics__search">
+            <FaSearch aria-hidden="true" />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search comparisons…"
+              aria-label="Search comparisons"
+            />
+          </label>
+          <label>
+            <span className="compare-analytics__sr-only">Date range</span>
+            <select
+              value={days}
+              onChange={(event) => setDays(Number(event.target.value))}
             >
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-                {item.label}
-              </p>
-              <p className="mt-2 text-2xl font-bold text-slate-950">
-                {typeof item.value === "number" ? formatNumber(item.value) : item.value}
-              </p>
-            </div>
-          ))}
-        </section>
+              <option value="30">Date range: Last 30 days</option>
+              <option value="90">Date range: Last 90 days</option>
+              <option value="180">Date range: Last 180 days</option>
+              <option value={RETENTION_DAYS}>Date range: Last 548 days</option>
+            </select>
+          </label>
+          <label>
+            <span className="compare-analytics__sr-only">Category</span>
+            <select
+              value={typeFilter}
+              onChange={(event) => setTypeFilter(event.target.value)}
+            >
+              <option value="all">Category: All</option>
+              {availableTypes.map((type) => (
+                <option key={type} value={type}>
+                  Category: {formatType(type)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
-        <section className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-none">
-          <div className="flex flex-col gap-3 border-b border-slate-200 p-4 xl:flex-row xl:items-end xl:justify-between">
+        <div className="compare-analytics__table-card">
+          <div className="compare-analytics__table-heading">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-950">
-                <FaFilter className="text-[#155BFF]" />
-                User Compare Sets
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Includes pair and group comparisons. Alive date follows last
-                compared date; dead date is calculated from the public window.
-              </p>
+              <h2>Top comparisons</h2>
+              <p>Comparison sets ranked by activity in the selected window</p>
             </div>
-
-            <div className="grid gap-2 sm:grid-cols-3 xl:w-[720px]">
-              <label className="relative block">
-                <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search products..."
-                  className="h-10 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-[#155BFF]"
-                />
-              </label>
-              <select
-                value={typeFilter}
-                onChange={(event) => setTypeFilter(event.target.value)}
-                className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-[#155BFF]"
-              >
-                <option value="all">All product types</option>
-                {availableTypes.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
-                className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-[#155BFF]"
-              >
-                <option value="all">All lifecycle</option>
-                <option value="alive">Alive only</option>
-                <option value="expired">Expired only</option>
-                <option value="with_page">With page</option>
-                <option value="without_page">Without page</option>
-              </select>
-            </div>
+            <span>{formatNumber(filteredRows.length)} sets</span>
           </div>
-
-          {notice ? (
-            <div className="flex items-center gap-2 border-b border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
-              <FaCheckCircle />
-              {notice}
-            </div>
-          ) : null}
-
-          {error ? (
-            <div className="border-b border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-              {error}
-            </div>
-          ) : null}
-
-          <div className="overflow-x-auto">
-            <table className="min-w-[1580px] w-full table-fixed text-left text-sm">
+          <div className="compare-analytics__table-scroll">
+            <CommonTable className="hooks-table-compact">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
-                  <th className="w-[250px] px-4 py-3">Compare Set</th>
-                  <th className="w-[240px] px-4 py-3">Products</th>
-                  <th className="w-[120px] px-4 py-3">Type</th>
-                  <th className="w-[95px] px-4 py-3">Compares</th>
-                  <th className="w-[105px] px-4 py-3">Unique Users</th>
-                  <th className="w-[120px] px-4 py-3">Launch Date</th>
-                  <th className="w-[150px] px-4 py-3">First Compared</th>
-                  <th className="w-[150px] px-4 py-3">Last Compared</th>
-                  <th className="w-[150px] px-4 py-3">Alive Date</th>
-                  <th className="w-[120px] px-4 py-3">Dead Date</th>
-                  <th className="w-[100px] px-4 py-3">Lifecycle</th>
-                  <th className="w-[110px] px-4 py-3">Page</th>
-                  <th className="w-[150px] px-4 py-3 text-right">Actions</th>
+                <tr>
+                  <th scope="col">Comparison</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Compares</th>
+                  <th scope="col">Unique users</th>
+                  <th scope="col">Updated</th>
+                  <th scope="col">Page</th>
                 </tr>
               </thead>
               <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan="13" className="px-4 py-12 text-center">
-                      <FaSpinner className="mx-auto animate-spin text-2xl text-[#155BFF]" />
-                    </td>
-                  </tr>
-                ) : filteredRows.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan="13"
-                      className="px-4 py-12 text-center text-sm text-slate-500"
-                    >
-                      No user compare data found.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRows.map((row) => {
-                    const actionDisabled =
-                      actionKey === row.groupKey ||
-                      (!row.comparePageId && !row.canCreatePage);
-                    const actionLabel = row.comparePageId
-                      ? row.status === "published"
-                        ? "Refresh Alive"
-                        : "Make Live"
-                      : row.canCreatePage
-                        ? "Create Page"
-                        : "Analytics Only";
-
-                    return (
-                      <tr
-                        key={row.groupKey}
-                        className="border-b border-slate-200 align-top transition hover:bg-slate-50"
-                      >
-                        <td className="px-4 py-5">
-                          <div className="flex items-start gap-3">
-                            <ProductStack products={row.products} />
-                            <div className="min-w-0">
-                              <p className="break-words font-semibold leading-5 text-slate-950">
-                                {row.products
-                                  .map((product) => product.product_name)
-                                  .join(" vs ")}
-                              </p>
-                              <p className="mt-1 text-xs text-slate-500">
-                                {row.productCount} products
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-5">
-                          <div className="space-y-2">
-                            {row.products.map((product) => (
-                              <div
-                                key={product.product_id}
-                                className="text-slate-800"
-                              >
-                                <p className="break-words font-semibold leading-5 text-slate-800">
-                                  {product.product_name}
-                                </p>
-                                <p className="mt-0.5 text-xs text-slate-500">
-                                  {product.brand_name || "Brand not set"}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="px-4 py-5 capitalize text-slate-700">
-                          {row.productTypeLabel}
-                        </td>
-                        <td className="px-4 py-5 font-bold text-slate-950">
-                          {formatNumber(row.compareCount)}
-                        </td>
-                        <td className="px-4 py-5 font-bold text-slate-950">
-                          {formatNumber(row.uniqueUsers)}
-                        </td>
-                        <td className="px-4 py-5 leading-5 text-slate-700">
-                          {formatDate(row.launchDate)}
-                        </td>
-                        <td className="px-4 py-5 leading-5 text-slate-700">
-                          <DateTimeStack value={row.firstComparedAt} />
-                        </td>
-                        <td className="px-4 py-5 leading-5 text-slate-700">
-                          <DateTimeStack value={row.lastComparedAt} />
-                        </td>
-                        <td className="px-4 py-5 leading-5 text-slate-700">
-                          <DateTimeStack value={row.aliveDate} />
-                        </td>
-                        <td className="px-4 py-5 leading-5 text-slate-700">
-                          {formatDate(row.deadDate)}
-                        </td>
-                        <td className="px-4 py-5">
-                          <LifecyclePill alive={row.isAlive} />
-                        </td>
-                        <td className="px-4 py-5">
-                          <PageStatusPill
-                            status={row.status}
-                            hasPage={Boolean(row.comparePageId)}
-                          />
-                        </td>
-                        <td className="px-4 py-5 text-right">
-                          <div className="flex flex-col items-end gap-2">
-                            {row.routePath ? (
-                              <a
-                                href={`${SITE_ORIGIN}${row.routePath}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex h-9 min-w-[112px] items-center justify-center gap-2 rounded-sm border border-slate-200 bg-white px-3 text-xs font-semibold text-[#155BFF] transition hover:bg-slate-50"
-                              >
-                                <FaExternalLinkAlt />
-                                Open
-                              </a>
-                            ) : null}
-                            <button
-                              type="button"
-                              onClick={() => saveComparePage(row)}
-                              disabled={actionDisabled}
-                              className="inline-flex h-9 min-w-[112px] items-center justify-center gap-2 rounded-sm bg-[#155BFF] px-3 text-xs font-semibold text-white transition hover:bg-[#0f4ae0] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                {pageRows.map((row) => {
+                  const actionDisabled =
+                    actionKey === row.groupKey ||
+                    (!row.comparePageId && !row.canCreatePage);
+                  const actionLabel = row.comparePageId
+                    ? row.status === "published"
+                      ? "Refresh alive"
+                      : "Make live"
+                    : row.canCreatePage
+                      ? "Create page"
+                      : "No page";
+                  return (
+                    <tr key={row.groupKey}>
+                      <td>
+                        <div className="hooks-table-compare-summary">
+                          <strong>
+                            {row.products
+                              .map((product) => product.product_name)
+                              .join(" vs ") || row.title}
+                          </strong>
+                          <small>{row.productCount} products</small>
+                        </div>
+                      </td>
+                      <td>{row.productTypeLabel}</td>
+                      <td>{formatNumber(row.compareCount)}</td>
+                      <td>{formatNumber(row.uniqueUsers)}</td>
+                      <td><DateTimeStack value={row.lastComparedAt} /></td>
+                      <td>
+                        <div className="hooks-table-compare-actions">
+                          {row.routePath ? (
+                            <a
+                              href={`${SITE_ORIGIN}${row.routePath}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="hooks-table-compare-open"
+                              aria-label={`Open comparison page for ${row.title}`}
                             >
-                              {actionKey === row.groupKey ? (
-                                <FaSpinner className="animate-spin" />
-                              ) : null}
-                              {actionLabel}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
+                              <FaExternalLinkAlt aria-hidden="true" />
+                            </a>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => saveComparePage(row)}
+                            disabled={actionDisabled}
+                            className="hooks-table-compare-action"
+                          >
+                            {actionKey === row.groupKey ? (
+                              <FaSpinner
+                                className="hooks-table-compare-spin"
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                            {actionLabel}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loading && pageRows.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="hooks-table-empty">
+                      {error
+                        ? "Comparison data could not be loaded."
+                        : "No comparisons match the selected filters."}
+                    </td>
+                  </tr>
+                ) : null}
+                {loading && rows.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="hooks-table-empty">
+                      Loading comparison data…
+                    </td>
+                  </tr>
+                ) : null}
               </tbody>
-            </table>
+            </CommonTable>
           </div>
-        </section>
-      </div>
-    </div>
+          <footer className="compare-analytics__table-footer">
+            <span>
+              Showing {filteredRows.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}–
+              {Math.min(currentPage * PAGE_SIZE, filteredRows.length)} of{" "}
+              {filteredRows.length} sets
+            </span>
+            <div className="compare-analytics__pagination">
+              <button
+                type="button"
+                aria-label="Previous page"
+                disabled={currentPage === 1}
+                onClick={() => setPage((value) => Math.max(1, value - 1))}
+              >
+                <FaChevronLeft aria-hidden="true" />
+              </button>
+              {pageNumbers.map((item, index) =>
+                item === "..." ? (
+                  <span key={`gap-${index}`} aria-hidden="true">…</span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    className={currentPage === item ? "is-current" : ""}
+                    aria-current={currentPage === item ? "page" : undefined}
+                    onClick={() => setPage(item)}
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
+              <button
+                type="button"
+                aria-label="Next page"
+                disabled={currentPage === totalPages}
+                onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+              >
+                <FaChevronRight aria-hidden="true" />
+              </button>
+            </div>
+          </footer>
+        </div>
+      </section>
+    </main>
   );
 };
 

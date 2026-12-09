@@ -32,13 +32,13 @@ const MIN_PIN_LENGTH = 7;
 const MAX_PIN_LENGTH = 7;
 
 const INPUT_WRAPPER =
-  "group relative overflow-hidden rounded-2xl border border-transparent bg-white/10 transition duration-200 focus-within:border-[#4b61ff]";
+  "group relative overflow-hidden rounded-xl border border-transparent bg-white/10 transition duration-200 focus-within:border-[#4b61ff]";
 const INPUT_ICON =
   "pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#98a1bd] transition group-focus-within:text-[#4b61ff]";
 const INPUT_FIELD =
-  "h-[46px] w-full bg-transparent pl-12 pr-4 text-[15px] text-slate-100 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:text-slate-400";
+  "h-10 w-full bg-transparent pl-12 pr-4 text-[13px] text-slate-100 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:text-slate-400";
 const PRIMARY_BUTTON =
-  "inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#3458ff] via-[#5d58ff] to-[#c13bf8] px-5 text-[15px] font-semibold text-white transition duration-200 hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3458ff] via-[#5d58ff] to-[#c13bf8] px-5 text-[13px] font-semibold text-white transition duration-200 hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60";
 const PIN_PRIMARY_BUTTON =
   "inline-flex h-[64px] w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[#4c2fff] via-[#5a27ff] to-[#7a1fff] px-6 text-[1.05rem] font-semibold text-white transition duration-200 hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60";
 
@@ -86,17 +86,16 @@ const pinPadLayout = [
 ];
 
 const HeroBrand = ({ dark = true, compact = false }) => (
-  <div className="flex items-center gap-3">
+  <div className={`flex items-center ${compact ? "gap-4" : "gap-7"}`}>
     <MobileXLogo
-      className={`${compact ? "h-9 w-[7.5rem]" : "h-11 w-[9rem]"} shrink-0`}
-      showText={false}
+      className={`${compact ? "h-8 w-auto" : "h-9 w-auto"} shrink-0`}
       darkBackground={!dark}
     />
     <div>
       <div
-        className={`${compact ? "text-[2rem]" : "text-[2.35rem]"} font-semibold leading-none tracking-[-0.01em]`}
+        className={`${compact ? "text-[1.65rem]" : "text-[2rem]"} font-semibold leading-none tracking-[-0.01em]`}
       >
-        MobileX
+        MobilesX
       </div>
       <div
         className={`mt-1 text-[10px] uppercase tracking-[0.24em] ${
@@ -121,26 +120,26 @@ const PromoFeature = ({
   const Icon = icon;
 
   return (
-    <div className="flex items-start gap-4">
+    <div className="flex items-start gap-3">
       <div
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
           darkSurface
             ? "border border-white/12 shadow-[0_16px_32px_rgba(0,0,0,0.22)]"
             : "shadow-[0_14px_28px_rgba(77,92,152,0.08)]"
         } ${iconClass}`}
       >
-        <Icon className="h-5 w-5" />
+        <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0">
         <div
-          className={`text-[15px] font-semibold leading-6 ${
+          className={`text-[13px] font-semibold leading-5 ${
             darkSurface ? "text-white" : "text-[#111936]"
           }`}
         >
           {title}
         </div>
         <p
-          className={`mt-1 text-[14px] leading-6 ${
+          className={`mt-1 text-[11px] leading-5 ${
             darkSurface ? "text-white/72" : "text-[#66708f]"
           }`}
         >
@@ -185,7 +184,7 @@ const HeroDeviceArt = () => (
     <svg
       viewBox="0 0 760 420"
       aria-hidden="true"
-      className="h-[120px] w-full max-w-[420px] md:h-[150px] md:max-w-[500px] lg:h-[170px] lg:max-w-[560px]"
+      className="h-[100px] w-full max-w-[300px] md:h-[120px] md:max-w-[340px] lg:h-[130px] lg:max-w-[360px]"
     >
       <defs>
         <linearGradient
@@ -1130,19 +1129,19 @@ const Login = ({ onLogin }) => {
     </div>
   ) : (
     <div>
-      <p className="text-[14px] font-semibold text-[#3458ff] sm:text-[15px]">
+      <p className="text-[12px] font-semibold text-[#3458ff] sm:text-[12px]">
         Welcome back! <span className="align-middle">Hi</span>
       </p>
-      <h2 className="mt-2 text-[1.8rem] font-semibold leading-tight tracking-[-0.045em] text-white sm:mt-3 sm:text-[2.25rem]">
+      <h2 className="mt-2 text-[1.8rem] font-semibold leading-tight tracking-[-0.045em] text-white sm:mt-3 sm:text-[2rem]">
         Sign in to your account
       </h2>
-      <p className="mt-2 text-[14px] leading-6 text-white/66 sm:text-[15px] sm:leading-7">
+      <p className="mt-2 text-[12px] leading-5 text-white/66">
         Enter your credentials to access your dashboard.
       </p>
 
       <form onSubmit={submit} className="mt-5 space-y-4">
         <div>
-          <label className="mb-2 block text-[14px] font-semibold text-slate-100">
+          <label className="mb-2 block text-[11px] font-semibold text-slate-100">
             Email address
           </label>
           <div className={INPUT_WRAPPER}>
@@ -1167,7 +1166,7 @@ const Login = ({ onLogin }) => {
         </div>
 
         <div>
-          <label className="mb-2 block text-[14px] font-semibold text-slate-100">
+          <label className="mb-2 block text-[11px] font-semibold text-slate-100">
             Password
           </label>
           <div className={INPUT_WRAPPER}>
@@ -1186,7 +1185,7 @@ const Login = ({ onLogin }) => {
               autoComplete="current-password"
               required
               disabled={loading}
-              className="h-12 w-full bg-transparent pl-12 pr-12 text-[15px] text-slate-100 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:text-slate-400"
+              className="h-10 w-full bg-transparent pl-12 pr-12 text-[13px] text-slate-100 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:text-slate-400"
             />
             <button
               type="button"
@@ -1204,14 +1203,14 @@ const Login = ({ onLogin }) => {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 text-[14px] text-slate-100 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 text-[11px] text-slate-100 sm:flex-row sm:items-center sm:justify-between">
           <label className="inline-flex cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={rememberMe}
               onChange={(event) => setRememberMe(event.target.checked)}
               disabled={loading}
-              className="h-4 w-4 rounded border-slate-300 accent-[#4560ff] disabled:cursor-not-allowed"
+              className="h-3.5 w-3.5 rounded border-slate-300 accent-[#4560ff] disabled:cursor-not-allowed"
             />
             <span className="font-medium text-slate-100">Remember me</span>
           </label>
@@ -1230,7 +1229,7 @@ const Login = ({ onLogin }) => {
         </button>
       </form>
 
-      <p className="mt-5 text-center text-[14px] text-white/62">
+      <p className="mt-4 text-center text-[12px] text-white/62">
         Need help?{" "}
         <a
           href="#"
@@ -1243,7 +1242,7 @@ const Login = ({ onLogin }) => {
   );
 
   return (
-    <div className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#020617_0%,#050816_38%,#0B1120_100%)] text-white">
+    <div className="relative isolate flex min-h-dvh items-center justify-center overflow-x-hidden overflow-y-auto bg-[linear-gradient(180deg,#020617_0%,#050816_38%,#0B1120_100%)] text-white">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_22%,rgba(124,58,237,0.16),transparent_22%),radial-gradient(circle_at_82%_24%,rgba(37,99,235,0.16),transparent_24%),radial-gradient(circle_at_90%_82%,rgba(124,58,237,0.18),transparent_18%)]" />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(148,163,184,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.06)_1px,transparent_1px)] [background-size:24px_24px] opacity-35 [mask-image:radial-gradient(circle_at_center,white,transparent_88%)]" />
       <div className="pointer-events-none absolute inset-y-0 left-[26%] hidden w-[380px] bg-[radial-gradient(circle,rgba(124,58,237,0.12)_1px,transparent_1px)] [background-size:10px_10px] opacity-50 [mask-image:radial-gradient(circle_at_center,white,transparent_76%)] lg:block" />
@@ -1299,14 +1298,14 @@ const Login = ({ onLogin }) => {
         </svg>
       </div>
 
-      <div className="relative mx-auto flex w-full max-w-[1080px] flex-1 flex-col justify-center px-2 sm:px-4 md:px-5 lg:px-6">
-        <div className="grid w-full items-center overflow-hidden bg-transparent md:grid-rows-[auto_1fr] lg:grid-cols-[2.7fr_2fr] lg:grid-rows-1 xl:grid-cols-[2.85fr_1.9fr]">
-          <section className="relative hidden overflow-hidden bg-transparent md:flex md:flex-col md:justify-between md:px-8 md:py-5 lg:px-10 lg:py-6">
+      <div className="relative mx-auto flex w-full max-w-[800px] flex-1 flex-col justify-center px-2 sm:px-4 md:px-5 lg:px-6">
+        <div className="grid w-full items-center overflow-hidden bg-transparent md:grid-rows-[auto_1fr] lg:grid-cols-[1.55fr_1fr] lg:grid-rows-1">
+          <section className="relative hidden overflow-hidden bg-transparent md:flex md:flex-col md:justify-between md:px-6 md:py-5 lg:px-5 lg:py-6">
             <div className="relative z-10">
               <HeroBrand dark={false} />
 
               <div className="mt-7 max-w-[470px]">
-                <h1 className="text-[2.35rem] font-semibold leading-[1.08] tracking-[-0.05em] text-white lg:text-[3rem]">
+                <h1 className="text-[2.35rem] font-semibold leading-[1.08] tracking-[-0.05em] text-white lg:text-[2.4rem]">
                   Intelligent insights.
                   <span className="block bg-gradient-to-r from-[#5A35FF] via-[#7E4CFF] to-[#4F7BFF] bg-clip-text text-transparent">
                     Smarter decisions.
@@ -1330,7 +1329,7 @@ const Login = ({ onLogin }) => {
             </div>
           </section>
 
-          <section className="relative flex flex-col bg-transparent px-2 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5 lg:px-8 lg:py-6">
+          <section className="relative flex flex-col bg-transparent px-2 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5 lg:px-5 lg:py-6">
             <div className="relative z-10 mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center lg:max-w-[460px] xl:max-w-[460px]">
               <div className="mb-3 block md:hidden">
                 <HeroBrand dark={false} compact />

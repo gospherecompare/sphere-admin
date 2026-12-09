@@ -1,6 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { FaDownload, FaExternalLinkAlt } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import { buildUrl, getAuthToken } from "../../api";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
+import CommonTable from "../Ui/CommonTable";
+
+const PAGE_SIZE = 5;
 
 const authHeaders = () => {
   const token = getAuthToken();
@@ -21,33 +26,6 @@ const formatDate = (value) => {
   }).format(parsed);
 };
 
-const StatCard = ({ label, value, tone = "default" }) => {
-  const toneClasses = {
-    default: "bg-blue-50 text-blue-600",
-    success: "bg-emerald-50 text-emerald-600",
-    warning: "bg-amber-50 text-amber-600",
-    neutral: "bg-slate-100 text-slate-600",
-  };
-
-  return (
-    <div className="border border-slate-200 bg-white px-3 py-3 sm:px-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-            {label}
-          </p>
-          <p className="mt-2 text-2xl font-black tracking-[-0.05em] text-slate-900">
-            {value}
-          </p>
-        </div>
-        <span className={`inline-flex h-10 w-10 items-center justify-center rounded-full ${toneClasses[tone]}`}>
-          <span className="h-2.5 w-2.5 rounded-full bg-current" />
-        </span>
-      </div>
-    </div>
-  );
-};
-
 const normalizeGenerationStatus = (value) => {
   const normalized = String(value ?? "not_created")
     .trim()
@@ -56,243 +34,230 @@ const normalizeGenerationStatus = (value) => {
   if (["success", "completed", "generated"].includes(normalized)) {
     return "generated";
   }
-
   if (["processing", "pending", "generating"].includes(normalized)) {
     return "pending";
   }
-
   if (["waiting_for_data", "waiting-for-data", "waiting"].includes(normalized)) {
     return "waiting_for_data";
   }
-
   if (["failed", "failure", "error"].includes(normalized)) {
     return "failed";
   }
-
-  if (["disabled"].includes(normalized)) {
-    return "disabled";
-  }
-
-  if (["not_created", "not created", "not-generated", "not generated", "empty", "null"].includes(normalized)) {
+  if (normalized === "disabled") return "disabled";
+  if (
+    ["not_created", "not created", "not-generated", "not generated", "empty", "null"].includes(
+      normalized,
+    )
+  ) {
     return "not_created";
   }
-
   return normalized || "not_created";
 };
 
 const getGenerationStatusMeta = (value) => {
   const status = normalizeGenerationStatus(value);
-
-  if (status === "generated") {
-    return {
-      label: "Completed",
-      className: "border border-emerald-200 bg-emerald-50 text-emerald-700",
-    };
-  }
-
-  if (status === "pending") {
-    return {
-      label: "Pending",
-      className: "border border-amber-200 bg-amber-50 text-amber-700",
-    };
-  }
-
-  if (status === "waiting_for_data") {
-    return {
-      label: "Waiting for data",
-      className: "border border-sky-200 bg-sky-50 text-sky-700",
-    };
-  }
-
-  if (status === "failed") {
-    return {
-      label: "Failed",
-      className: "border border-rose-200 bg-rose-50 text-rose-700",
-    };
-  }
-
-  if (status === "disabled") {
-    return {
-      label: "Disabled",
-      className: "border border-slate-200 bg-slate-50 text-slate-500",
-    };
-  }
-
-  return {
-    label: "Not generated",
-    className: "border border-slate-200 bg-slate-50 text-slate-500",
+  const metadata = {
+    generated: ["Completed", "generated"],
+    pending: ["Pending", "pending"],
+    waiting_for_data: ["Waiting for data", "waiting"],
+    failed: ["Failed", "failed"],
+    disabled: ["Disabled", "neutral"],
+    not_created: ["Not generated", "neutral"],
   };
+  const [label, tone] = metadata[status] || ["Not generated", "neutral"];
+  return {
+    label,
+    className: `hooks-table-ai-status hooks-table-ai-status--${tone}`,
+  };
+};
+
+const formatGenerationType = (value, entityType) => {
+  const type = String(value || "").trim().toLowerCase();
+  const knownTypes = {
+    key_highlights: "Key highlights",
+    news_draft: "News draft",
+    product_summary: "Product summary",
+    blog_summary: "News summary",
+  };
+  if (type === "summary") {
+    return entityType === "blog" ? "News summary" : "Product summary";
+  }
+  if (knownTypes[type]) return knownTypes[type];
+  return type
+    ? type.replace(/[_-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+    : "—";
+};
+
+const escapeCsvValue = (value) =>
+  `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+const getPageNumbers = (currentPage, totalPages) => {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+  const firstPage = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+  return Array.from({ length: 5 }, (_, index) => firstPage + index);
 };
 
 export default function GeminiGenerationList() {
   const [items, setItems] = useState([]);
+  const [contentTypes, setContentTypes] = useState([]);
+  const [models, setModels] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [entityFilter, setEntityFilter] = useState("all");
+  const [contentTypeFilter, setContentTypeFilter] = useState("all");
   const [modelFilter, setModelFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const pageSize = 10;
 
   const loadItems = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch(buildUrl("/api/admin/ai/history?limit=100"), {
-        headers: authHeaders(),
+      const params = new URLSearchParams({
+        limit: String(PAGE_SIZE),
+        offset: String((page - 1) * PAGE_SIZE),
+        content_type: contentTypeFilter,
       });
+      if (searchTerm.trim()) params.set("search", searchTerm.trim());
+      if (statusFilter !== "all") params.set("status", statusFilter);
+      if (modelFilter !== "all") params.set("model", modelFilter);
+
+      const response = await fetch(
+        buildUrl(`/api/admin/ai/history?${params.toString()}`),
+        { headers: authHeaders() },
+      );
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.message || "Failed to load generation history");
       }
+
       setItems(Array.isArray(data.items) ? data.items : []);
-      setPage(1);
+      setContentTypes(Array.isArray(data.contentTypes) ? data.contentTypes : []);
+      setModels(Array.isArray(data.models) ? data.models : []);
+      setTotalCount(Number(data.total) || 0);
     } catch (error) {
       console.error("Failed to load generation history", error);
       setItems([]);
+      setTotalCount(0);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [contentTypeFilter, modelFilter, page, searchTerm, statusFilter]);
 
   useEffect(() => {
     loadItems();
   }, [loadItems]);
 
-  const filteredItems = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-
-    return items.filter((item) => {
-      const name = (item.entity_name || `${item.entity_type || "entry"} #${item.entity_id}`).toLowerCase();
-      const statusValue = normalizeGenerationStatus(item.status);
-      const matchesSearch =
-        !normalizedSearch ||
-        name.includes(normalizedSearch) ||
-        String(item.model || "").toLowerCase().includes(normalizedSearch) ||
-        statusValue.includes(normalizedSearch) ||
-        String(item.status || "").toLowerCase().includes(normalizedSearch);
-
-      const matchesStatus =
-        statusFilter === "all" || statusValue === statusFilter;
-      const matchesEntity = entityFilter === "all" || item.entity_type === entityFilter;
-      const matchesModel = modelFilter === "all" || item.model === modelFilter;
-      return matchesSearch && matchesStatus && matchesEntity && matchesModel;
-    });
-  }, [entityFilter, items, modelFilter, searchTerm, statusFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
-  const paginatedItems = filteredItems.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  const pageNumbers = getPageNumbers(currentPage, totalPages);
+  const firstRow = totalCount ? (currentPage - 1) * PAGE_SIZE + 1 : 0;
+  const lastRow = Math.min(currentPage * PAGE_SIZE, totalCount);
 
-  const modelOptions = Array.from(
-    new Set(items.map((item) => item.model).filter(Boolean)),
-  );
-
-  const totalGenerations = items.length;
-  const generatedCount = items.filter(
-    (item) => normalizeGenerationStatus(item.status) === "generated",
-  ).length;
-  const pendingCount = items.filter(
-    (item) => normalizeGenerationStatus(item.status) === "pending",
-  ).length;
-  const waitingCount = items.filter(
-    (item) => normalizeGenerationStatus(item.status) === "waiting_for_data",
-  ).length;
-  const failureCount = items.filter(
-    (item) => normalizeGenerationStatus(item.status) === "failed",
-  ).length;
-  const notGeneratedCount = items.filter(
-    (item) => normalizeGenerationStatus(item.status) === "not_created",
-  ).length;
+  const exportCurrentPage = () => {
+    const headers = ["Generation", "Type", "Model", "Created by", "Created", "Status"];
+    const rows = items.map((item) => [
+      item.entity_name || `${item.entity_type || "Entry"} #${item.entity_id}`,
+      formatGenerationType(item.content_type, item.entity_type),
+      item.model || "",
+      item.created_by_name || item.created_by_email || "",
+      formatDate(item.created_at || item.generated_at),
+      getGenerationStatusMeta(item.status).label,
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map(escapeCsvValue).join(","))
+      .join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `gemini-generations-page-${currentPage}.csv`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
 
   return (
-    <section className="mx-auto w-full max-w-7xl">
-      <div className="space-y-5">
-        <header className="border border-slate-200 bg-white">
-          <div className="flex flex-col gap-4 p-4 sm:p-5 xl:flex-row xl:items-end xl:justify-between">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                Gemini AI
+    <section className="admin-gemini-page admin-gemini-generations">
+      <div className="admin-gemini-layout">
+        <header className="admin-gemini-header">
+          <div className="admin-gemini-header__inner">
+            <div className="admin-gemini-title-copy">
+              <h1>AI generation history</h1>
+              <p className="admin-gemini-description">
+                Review generated summaries and content, inspect outcomes and reopen records.
               </p>
-              <h1 className="mt-1 text-3xl font-black tracking-[-0.05em] text-slate-900">
-                Generated Content
-              </h1>
             </div>
-
-            <div className="flex flex-wrap gap-2">
+            <div className="admin-gemini-header__actions">
               <Link
                 to="/settings/gemini/create"
-                className="inline-flex h-11 items-center justify-center gap-2 border border-[#345CFF] bg-[#345CFF] px-4 text-sm font-semibold text-white transition hover:bg-[#264ce5]"
+                className="admin-gemini-button admin-gemini-button--primary"
               >
-                Create generation
-              </Link>
-              <Link
-                to="/settings/gemini/config"
-                className="inline-flex h-11 items-center justify-center border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                Provider config
+                New generation
               </Link>
             </div>
           </div>
         </header>
 
-        <div className="grid grid-cols-1 gap-px border border-slate-200 bg-slate-200 sm:grid-cols-2 2xl:grid-cols-6">
-          <StatCard label="Total" value={totalGenerations} tone="default" />
-          <StatCard label="Completed" value={generatedCount} tone="success" />
-          <StatCard label="Pending" value={pendingCount} tone="warning" />
-          <StatCard label="Waiting" value={waitingCount} tone="neutral" />
-          <StatCard label="Failed" value={failureCount} tone="neutral" />
-          <StatCard label="Not generated" value={notGeneratedCount} tone="neutral" />
-        </div>
+        <AdminWorkspaceTabs group="gemini" />
 
-        <section className="overflow-hidden border border-slate-200 bg-white">
-          <div className="border-b border-slate-200 px-2 py-3 sm:px-3 lg:px-4">
-            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,0.75fr))_auto]">
-              <div className="relative">
+        <section className="admin-gemini-history-panel">
+          <div className="admin-gemini-toolbar">
+            <div className="admin-gemini-filter-grid">
+              <div className="admin-gemini-search">
                 <input
                   value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Search by name, model, or status..."
-                  className="h-11 w-full border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition focus:border-[#345CFF] focus:ring-0"
+                  onChange={(event) => {
+                    setSearchTerm(event.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search by name, model or ID..."
                 />
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                <span className="admin-gemini-search__icon" aria-hidden="true">
                   ⌕
                 </span>
               </div>
 
               <select
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
-                className="h-11 border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#345CFF] focus:ring-0"
+                aria-label="Filter by generation type"
+                value={contentTypeFilter}
+                onChange={(event) => {
+                  setContentTypeFilter(event.target.value);
+                  setPage(1);
+                }}
               >
-                <option value="all">All status</option>
+                <option value="all">All generation types</option>
+                {contentTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {formatGenerationType(type)}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All statuses</option>
                 <option value="generated">Completed</option>
                 <option value="pending">Pending</option>
                 <option value="waiting_for_data">Waiting for data</option>
                 <option value="failed">Failed</option>
-                <option value="not_created">Not generated</option>
               </select>
 
               <select
-                value={entityFilter}
-                onChange={(event) => setEntityFilter(event.target.value)}
-                className="h-11 border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#345CFF] focus:ring-0"
-              >
-                <option value="all">All entities</option>
-                <option value="product">Product</option>
-                <option value="blog">News</option>
-                <option value="smartphone">Smartphone</option>
-              </select>
-
-              <select
+                aria-label="Filter by model"
                 value={modelFilter}
-                onChange={(event) => setModelFilter(event.target.value)}
-                className="h-11 border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#345CFF] focus:ring-0"
+                onChange={(event) => {
+                  setModelFilter(event.target.value);
+                  setPage(1);
+                }}
               >
                 <option value="all">All models</option>
-                {modelOptions.map((model) => (
+                {models.map((model) => (
                   <option key={model} value={model}>
                     {model}
                   </option>
@@ -301,152 +266,125 @@ export default function GeminiGenerationList() {
 
               <button
                 type="button"
-                onClick={() => {
-                  setSearchTerm("");
-                  setStatusFilter("all");
-                  setEntityFilter("all");
-                  setModelFilter("all");
-                }}
-                className="inline-flex h-11 items-center justify-center border border-slate-200 bg-white px-3 text-sm font-semibold text-[#345CFF] transition hover:bg-slate-50"
+                onClick={exportCurrentPage}
+                className="admin-gemini-button admin-gemini-button--secondary admin-gemini-export"
+                title="Export the visible page as CSV"
               >
-                Reset
+                <FaDownload aria-hidden="true" />
+                Export
               </button>
             </div>
           </div>
 
           {loading ? (
-            <div className="border-t border-slate-200 bg-white p-4 text-sm font-medium text-slate-600">
-              Loading generation history...
-            </div>
+            <div className="admin-gemini-loading">Loading generation history...</div>
           ) : (
             <>
-              <div className="hidden overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:h-0 lg:block">
-                <table className="min-w-[1100px] w-full text-sm text-slate-700">
+              <div className="admin-gemini-table-scroll">
+                <CommonTable className="hooks-table-compact">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-                      <th className="px-3 py-3 xl:px-4">Name</th>
-                      <th className="px-3 py-3">Type</th>
-                      <th className="px-3 py-3">Model</th>
-                      <th className="px-3 py-3">Status</th>
-                      <th className="px-3 py-3">Date</th>
-                      <th className="px-3 py-3 text-right xl:px-4">Actions</th>
+                    <tr>
+                      <th>Generation</th>
+                      <th>Type</th>
+                      <th>Model</th>
+                      <th>Created by</th>
+                      <th>Created</th>
+                      <th>Status</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {paginatedItems.length ? (
-                      paginatedItems.map((item) => (
-                        <tr key={item.id} className="border-b border-slate-200 transition hover:bg-slate-50">
-                          <td className="px-3 py-3 xl:px-4">
-                            <div className="min-w-0">
-                              <p className="font-semibold text-slate-900">
-                                {item.entity_name || item.entity_type || "Generated content"}
-                              </p>
-                              <p className="mt-1 text-xs text-slate-500">
-                                {item.model || "gemini-3.6-flash"}
-                              </p>
-                            </div>
-                          </td>
-                          <td className="px-3 py-3 capitalize text-slate-700">
-                            {item.entity_type || "product"}
-                          </td>
-                          <td className="px-3 py-3 text-slate-700">
-                            {item.model || "gemini-3.6-flash"}
-                          </td>
-                          <td className="px-3 py-3">
-                            <span
-                              className={`inline-flex px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] ${getGenerationStatusMeta(item.status).className}`}
-                            >
-                              {getGenerationStatusMeta(item.status).label}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3 text-slate-700">
-                            {formatDate(item.generated_at || item.updated_at)}
-                          </td>
-                          <td className="px-3 py-3 text-right xl:px-4">
-                            <div className="flex justify-end gap-2">
-                              <Link
-                                to={`/settings/gemini/generations/${item.id}`}
-                                className="inline-flex h-9 items-center justify-center border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                              >
-                                View
-                              </Link>
-                              <Link
-                                to={`/settings/gemini/generations/${item.id}/edit`}
-                                className="inline-flex h-9 items-center justify-center border border-[#345CFF] bg-[#345CFF] px-3 text-xs font-semibold text-white transition hover:bg-[#264ce5]"
-                              >
-                                Edit
-                              </Link>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
+                    {items.length ? (
+                      items.map((item) => {
+                        const status = getGenerationStatusMeta(item.status);
+                        return (
+                          <tr key={item.id}>
+                            <td>
+                              <div className="hooks-table-product-copy">
+                                <p className="hooks-table-product-name">
+                                  {item.entity_name ||
+                                    `${item.entity_type || "Entry"} #${item.entity_id}`}
+                                </p>
+                              </div>
+                            </td>
+                            <td>{formatGenerationType(item.content_type, item.entity_type)}</td>
+                            <td>{item.model || "—"}</td>
+                            <td>{item.created_by_name || item.created_by_email || "—"}</td>
+                            <td>{formatDate(item.created_at || item.generated_at)}</td>
+                            <td>
+                              <span className={status.className}>{status.label}</span>
+                            </td>
+                            <td>
+                              <div className="hooks-table-actions">
+                                <Link
+                                  to={`/settings/gemini/generations/${item.id}`}
+                                  className="hooks-table-action-link"
+                                  aria-label={`View ${item.entity_name || "generation"}`}
+                                  title="View generation"
+                                >
+                                  <FaExternalLinkAlt aria-hidden="true" />
+                                </Link>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
                     ) : (
                       <tr>
-                        <td colSpan={6} className="px-4 py-16 text-center text-slate-500">
-                          <div className="flex flex-col items-center gap-2">
-                            <span className="text-3xl">—</span>
-                            <p className="text-base font-semibold text-slate-700">No generations found</p>
-                            <p className="text-sm text-slate-500">Try adjusting your search or filters.</p>
+                        <td colSpan={7}>
+                          <div className="hooks-table-empty">
+                            No generations found. Try adjusting your search or filters.
                           </div>
                         </td>
                       </tr>
                     )}
                   </tbody>
-                </table>
+                </CommonTable>
               </div>
 
-              <div className="space-y-3 lg:hidden">
-                {paginatedItems.length ? (
-                  paginatedItems.map((item) => (
-                    <div key={item.id} className="border-b border-slate-200 bg-white p-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-base font-bold text-slate-900">
-                            {item.entity_name || item.entity_type || "Generated content"}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {item.entity_type || "product"} • {item.model || "gemini-3.6-flash"}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {item.status || "generated"} • {formatDate(item.generated_at || item.updated_at)}
-                          </p>
-                        </div>
-                        <Link
-                          to={`/settings/gemini/generations/${item.id}/edit`}
-                          className="inline-flex h-9 items-center justify-center border border-[#345CFF] bg-[#345CFF] px-3 text-xs font-semibold text-white"
-                        >
-                          Edit
-                        </Link>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="border-t border-slate-200 bg-white p-5 text-sm text-slate-500">
-                    No generation matches the current filters.
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-600 sm:px-4">
+              <div className="admin-gemini-pagination">
                 <span>
-                  Showing {paginatedItems.length ? (currentPage - 1) * pageSize + 1 : 0}–
-                  {Math.min(currentPage * pageSize, filteredItems.length)} of {filteredItems.length}
+                  Showing {firstRow}–{lastRow} of {totalCount.toLocaleString()} records
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="admin-gemini-pagination__controls">
                   <button
                     type="button"
                     onClick={() => setPage((current) => Math.max(1, current - 1))}
                     disabled={currentPage <= 1}
-                    className="flex h-9 w-9 items-center justify-center border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="admin-gemini-pagination__button"
+                    aria-label="Previous page"
                   >
                     ‹
                   </button>
-                  <span className="min-w-[48px] text-center font-semibold text-slate-700">{currentPage}</span>
+                  {pageNumbers.map((pageNumber) => (
+                    <button
+                      key={pageNumber}
+                      type="button"
+                      onClick={() => setPage(pageNumber)}
+                      className={`admin-gemini-pagination__current ${
+                        pageNumber === currentPage ? "is-active" : ""
+                      }`}
+                      aria-current={pageNumber === currentPage ? "page" : undefined}
+                    >
+                      {pageNumber}
+                    </button>
+                  ))}
+                  {currentPage < totalPages - 2 && <span className="admin-gemini-pagination__ellipsis">…</span>}
+                  {currentPage < totalPages - 2 && (
+                    <button
+                      type="button"
+                      onClick={() => setPage(totalPages)}
+                      className="admin-gemini-pagination__current"
+                    >
+                      {totalPages}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                     disabled={currentPage >= totalPages}
-                    className="flex h-9 w-9 items-center justify-center border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="admin-gemini-pagination__button"
+                    aria-label="Next page"
                   >
                     ›
                   </button>

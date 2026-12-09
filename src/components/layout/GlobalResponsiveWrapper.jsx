@@ -1,7 +1,7 @@
 /**
  * Global Responsive Component Wrapper
  * Use this to wrap existing component pages with responsive styles
- * 
+ *
  * Example:
  * <ResponsivePageWrapper title="Users" sidebar={<Sidebar />}>
  *   <YourExistingComponent />
@@ -35,29 +35,29 @@ export const ResponsivePageWrapper = ({
   const headerTextColor = headerVariant === 'gradient' ? 'text-white' : 'text-gray-900';
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div >
       {/* Header */}
       {title && (
-        <div className={`${headerClasses} sticky top-0 z-40 shadow-sm`}>
-          <div className={`${maxWidth} mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-8`}>
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <h1 className={`text-3xl md:text-4xl font-bold ${headerTextColor}`}>
+        <div >
+          <div >
+            <div >
+              <div >
+                <h1 >
                   {title}
                 </h1>
                 {subtitle && (
-                  <p className={`mt-2 text-lg ${headerVariant === 'gradient' ? 'text-purple-100' : 'text-gray-600'}`}>
+                  <p >
                     {subtitle}
                   </p>
                 )}
                 {description && (
-                  <p className={`mt-3 ${headerVariant === 'gradient' ? 'text-purple-50' : 'text-gray-500'}`}>
+                  <p >
                     {description}
                   </p>
                 )}
               </div>
               {actions && (
-                <div className="flex flex-col sm:flex-row gap-2 md:gap-3 w-full md:w-auto flex-shrink-0">
+                <div >
                   {actions}
                 </div>
               )}
@@ -67,22 +67,16 @@ export const ResponsivePageWrapper = ({
       )}
 
       {/* Main Content */}
-      <div className={`${maxWidth} mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-8`}>
+      <div >
         {layout === 'sidebar' && sidebar ? (
           // Sidebar Layout
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
+          <div >
             {/* Mobile sidebar toggle */}
             {isMobile && (
-              <div className="lg:hidden mb-4">
+              <div >
                 <button
                   onClick={() => setSidebarOpen(!sidebarOpen)}
-                  className="
-                    w-full px-4 py-2.5
-                    bg-purple-600 hover:bg-purple-700
-                    text-white rounded-lg font-medium
-                    flex items-center justify-center gap-2
-                    transition-colors
-                  "
+
                 >
                   <Menu size={18} />
                   {sidebarOpen ? 'Hide' : 'Show'} Sidebar
@@ -92,15 +86,15 @@ export const ResponsivePageWrapper = ({
 
             {/* Sidebar */}
             {(sidebarOpen || !isMobile) && (
-              <div className="lg:col-span-1">
-                <div className="bg-white rounded-lg border border-gray-200 p-6 sticky top-32">
+              <div >
+                <div >
                   {sidebar}
                 </div>
               </div>
             )}
 
             {/* Main Content */}
-            <div className="lg:col-span-3">
+            <div >
               {children}
             </div>
           </div>
@@ -133,23 +127,23 @@ export const ResponsivePageSection = ({
   };
 
   return (
-    <div className={`${spacing ? 'my-6' : ''} ${variants[variant]}`}>
+    <div >
       {(title || actions) && (
-        <div className={`${variant === 'card' ? 'px-6 py-4 border-b border-gray-200' : 'mb-6'}`}>
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex items-start gap-3 flex-1 min-w-0">
-              {icon && <span className="text-2xl text-purple-600 flex-shrink-0">{icon}</span>}
-              <div className="flex-1 min-w-0">
+        <div >
+          <div >
+            <div >
+              {icon && <span >{icon}</span>}
+              <div >
                 {title && (
-                  <h2 className="text-xl md:text-2xl font-bold text-gray-900">{title}</h2>
+                  <h2 >{title}</h2>
                 )}
                 {subtitle && (
-                  <p className="text-gray-600 text-sm md:text-base mt-1">{subtitle}</p>
+                  <p >{subtitle}</p>
                 )}
               </div>
             </div>
             {actions && (
-              <div className="flex gap-2 flex-shrink-0 w-full md:w-auto">
+              <div >
                 {actions}
               </div>
             )}
@@ -157,7 +151,7 @@ export const ResponsivePageSection = ({
         </div>
       )}
       {children && (
-        <div className={variant === 'card' ? 'p-6' : ''}>
+        <div >
           {children}
         </div>
       )}
@@ -183,9 +177,9 @@ export const ResponsiveTwoColumn = ({
   const rightColClass = ratio === '2:1' ? 'lg:col-span-1' : ratio === '1:2' ? 'lg:col-span-2' : '';
 
   return (
-    <div className={`grid grid-cols-1 gap-6 lg:gap-8 ${ratios[ratio]}`}>
-      <div className={leftColClass}>{left}</div>
-      <div className={rightColClass}>{right}</div>
+    <div >
+      <div >{left}</div>
+      <div >{right}</div>
     </div>
   );
 };
@@ -199,7 +193,7 @@ export const ResponsiveThreeColumn = ({
   right,
 }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+    <div >
       <div>{left}</div>
       <div>{center}</div>
       <div>{right}</div>
@@ -216,14 +210,7 @@ export const ResponsiveCardGrid = ({
   gap = 'gap-6',
 }) => {
   return (
-    <div className={`
-      grid
-      grid-cols-${cols.mobile}
-      sm:grid-cols-${cols.sm}
-      md:grid-cols-${cols.md}
-      lg:grid-cols-${cols.lg}
-      ${gap}
-    `}>
+    <div >
       {children}
     </div>
   );
@@ -245,19 +232,15 @@ export const ResponsiveItemCard = ({
   return (
     <div
       onClick={onClick}
-      className={`
-        bg-white rounded-lg border border-gray-200
-        overflow-hidden hover:shadow-lg transition-all
-        ${onClick ? 'cursor-pointer' : ''}
-      `}
+
     >
       {/* Image/Icon */}
       {(image || icon) && (
-        <div className="relative h-32 md:h-40 bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center overflow-hidden">
-          {image && <img src={image} alt={title} className="w-full h-full object-cover" />}
-          {icon && <span className="text-5xl">{icon}</span>}
+        <div >
+          {image && <img src={image} alt={title}  />}
+          {icon && <span >{icon}</span>}
           {badge && (
-            <span className="absolute top-2 right-2 bg-red-500 text-white px-2 py-1 rounded-full text-xs font-semibold">
+            <span >
               {badge}
             </span>
           )}
@@ -265,19 +248,19 @@ export const ResponsiveItemCard = ({
       )}
 
       {/* Content */}
-      <div className="p-4 md:p-6">
+      <div >
         {title && (
-          <h3 className="text-lg font-bold text-gray-900 truncate">{title}</h3>
+          <h3 >{title}</h3>
         )}
         {subtitle && (
-          <p className="text-gray-600 text-sm mt-1 line-clamp-2">{subtitle}</p>
+          <p >{subtitle}</p>
         )}
-        {children && <div className="mt-4">{children}</div>}
+        {children && <div >{children}</div>}
       </div>
 
       {/* Actions */}
       {actions && (
-        <div className="px-4 md:px-6 py-3 md:py-4 border-t border-gray-100 flex gap-2">
+        <div >
           {actions}
         </div>
       )}

@@ -103,21 +103,21 @@ export default function PublishAction({
   }
 
   return (
-    <div className="relative inline-block" ref={ref}>
+    <div  ref={ref}>
       <button
         onClick={(e) => {
           e.stopPropagation();
           setOpen((v) => !v);
         }}
-        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+
         title="Actions"
       >
         <FaEllipsisV />
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-          <div className="px-3 py-2 text-sm text-gray-700 border-b border-gray-100">
+        <div >
+          <div >
             Actions
           </div>
           <button
@@ -125,22 +125,22 @@ export default function PublishAction({
               e.stopPropagation();
               if (!loading) togglePublish();
             }}
-            className="w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-gray-50 transition-colors"
+
           >
             {published ? (
-              <FaToggleOn className="text-green-500 text-xl" />
+              <FaToggleOn  />
             ) : (
-              <FaToggleOff className="text-gray-400 text-xl" />
+              <FaToggleOff  />
             )}
-            <div className="flex-1">
-              <div className="font-medium">
+            <div >
+              <div >
                 {published ? "Unpublish" : "Publish"}
               </div>
-              <div className="text-xs text-gray-500">
+              <div >
                 {published ? "Disable visibility" : "Make visible to users"}
               </div>
             </div>
-            <div className="text-xs text-gray-400">{loading ? "..." : ""}</div>
+            <div >{loading ? "..." : ""}</div>
           </button>
         </div>
       )}

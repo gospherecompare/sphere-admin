@@ -1,0 +1,96 @@
+.spec-manager-page {
+  min-height: calc(100vh - 140px);
+  background: #f4f7fb;
+}
+
+.spec-manager-heading { margin-bottom: 18px; }
+.spec-manager-heading .admin-inventory-primary-button { min-height: 36px; }
+.spec-manager-stats { margin-bottom: 18px; }
+.spec-manager-stat-card { position: relative; min-height: 88px; padding-right: 30px; }
+.spec-manager-stat-trend { position: absolute; top: 14px; right: 16px; color: #0aa65a; font-size: 9px; font-weight: 650; }
+.spec-manager-tools-nav { margin-bottom: 0; }
+.spec-manager-category-nav { gap: 20px; min-height: 43px; margin: 0 0 14px; }
+.spec-manager-category-nav button { min-height: 42px; padding: 0 4px; }
+.spec-manager-controls { margin-bottom: 12px; }
+.spec-manager-controls .admin-inventory-search { flex-basis: 250px; }
+.spec-manager-controls .admin-inventory-select { flex-basis: 120px; }
+.spec-manager-controls .admin-inventory-export-button { min-height: 36px; }
+.spec-manager-table-scroll { border-radius: 9px 9px 0 0; }
+.spec-manager-table-scroll table { min-width: 980px; table-layout: fixed; }
+.spec-manager-table-scroll th:nth-child(1),
+.spec-manager-table-scroll td:nth-child(1) { width: 22%; }
+.spec-manager-table-scroll th:nth-child(2),
+.spec-manager-table-scroll td:nth-child(2) { width: 13%; }
+.spec-manager-table-scroll th:nth-child(3),
+.spec-manager-table-scroll td:nth-child(3) { width: 9%; }
+.spec-manager-table-scroll th:nth-child(4),
+.spec-manager-table-scroll td:nth-child(4) { width: 14%; }
+.spec-manager-table-scroll th:nth-child(5),
+.spec-manager-table-scroll td:nth-child(5) { width: 15%; }
+.spec-manager-table-scroll th:nth-child(6),
+.spec-manager-table-scroll td:nth-child(6) { width: 15%; }
+.spec-manager-table-scroll th:nth-child(7),
+.spec-manager-table-scroll td:nth-child(7) { width: 12%; }
+.spec-manager-group-cell { display: grid; min-width: 0; gap: 4px; }
+.spec-manager-group-cell strong { overflow: hidden; color: #34435e; font-size: 10px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.spec-manager-group-cell small { overflow: hidden; color: #8794aa; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.spec-manager-status { display: inline-flex; min-height: 21px; align-items: center; border-radius: 999px; padding: 0 8px; font-size: 9px; font-weight: 650; white-space: nowrap; }
+.spec-manager-status.is-active { background: #e9fbf1; color: #078342; }
+.spec-manager-status.is-review { background: #fff5e8; color: #b45309; }
+.spec-manager-table-panel .admin-inventory-table-footer { min-height: 48px; }
+
+.spec-manager-toast { position: fixed; z-index: 150; top: 20px; right: 20px; display: flex; width: min(360px, calc(100vw - 32px)); align-items: flex-start; gap: 10px; border: 1px solid #bbf7d0; border-radius: 9px; padding: 12px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1); color: #16a34a; }
+.spec-manager-toast.is-error { border-color: #fecaca; color: #dc2626; }
+.spec-manager-toast > span { margin-top: 1px; }
+.spec-manager-toast > div { display: grid; gap: 3px; }
+.spec-manager-toast strong { color: #334155; font-size: 11px; }
+.spec-manager-toast small { color: #64748b; font-size: 10px; line-height: 1.45; }
+
+.spec-manager-modal-backdrop { position: fixed; z-index: 160; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(15, 23, 42, 0.42); }
+.spec-manager-modal { width: min(580px, 100%); overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24); }
+.spec-manager-modal > header { display: flex; align-items: center; gap: 11px; border-bottom: 1px solid #e9edf3; padding: 17px 19px; }
+.spec-manager-modal-icon { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border-radius: 9px; background: #edf4ff; color: #2563eb; font-size: 13px; }
+.spec-manager-modal-icon.is-warning { background: #fff5e8; color: #d97706; }
+.spec-manager-modal h2 { margin: 0; color: #26344d; font-size: 15px; }
+.spec-manager-modal header p { margin: 4px 0 0; color: #8290a8; font-size: 10px; }
+.spec-manager-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 18px 19px; }
+.spec-manager-form-grid label { display: grid; gap: 6px; color: #44536d; font-size: 10px; font-weight: 650; }
+.spec-manager-form-grid input { width: 100%; min-height: 37px; border: 1px solid #d8e0ed; border-radius: 7px; padding: 0 10px; color: #334155; font: inherit; font-size: 11px; }
+.spec-manager-form-grid input:focus { border-color: #93b4f6; outline: 2px solid rgba(37, 99, 235, 0.12); }
+.spec-manager-form-wide { grid-column: 1 / -1; }
+.spec-manager-modal > footer { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid #e9edf3; padding: 12px 19px; }
+.spec-manager-modal > footer button { min-height: 35px; font-size: 10px; }
+.spec-manager-delete-modal { width: min(440px, 100%); }
+.spec-manager-delete-button { display: inline-flex; min-height: 35px; align-items: center; justify-content: center; gap: 7px; border: 1px solid #dc2626; border-radius: 8px; padding: 0 12px; background: #dc2626; color: #fff; cursor: pointer; font: inherit; font-size: 10px; font-weight: 650; }
+.spec-manager-delete-button:hover { background: #b91c1c; }
+
+@media (max-width: 1100px) {
+  .spec-manager-stat-trend { right: 11px; }
+}
+
+@media (max-width: 760px) {
+  .spec-manager-page { min-height: calc(100vh - 180px); }
+  .spec-manager-heading { margin-bottom: 14px; }
+  .spec-manager-heading > button { margin-top: 10px; }
+  .spec-manager-stats { margin-bottom: 14px; }
+  .spec-manager-stat-card { min-height: 68px; padding-right: 24px; }
+  .spec-manager-stat-trend { display: none; }
+  .spec-manager-tools-nav { margin-bottom: 0; }
+  .spec-manager-category-nav { gap: 17px; margin-bottom: 10px; }
+  .spec-manager-category-nav button { padding: 0 3px; }
+  .spec-manager-controls { margin-bottom: 10px; }
+  .spec-manager-controls .admin-inventory-search { flex-basis: auto; }
+  .spec-manager-controls .admin-inventory-select { width: 100%; flex: auto; }
+  .spec-manager-controls .admin-inventory-export-button { grid-column: 2; grid-row: 3; }
+  .spec-manager-table-panel .admin-inventory-pagination-buttons { display: none; }
+  .spec-manager-table-panel .admin-inventory-table-footer { min-height: 43px; }
+  .spec-manager-toast { top: 78px; right: 12px; }
+  .spec-manager-form-grid { gap: 11px; padding: 14px; }
+  .spec-manager-modal > header,
+  .spec-manager-modal > footer { padding-right: 14px; padding-left: 14px; }
+}
+
+@media (max-width: 400px) {
+  .spec-manager-category-nav { gap: 14px; }
+  .spec-manager-modal > footer { flex-wrap: wrap; }
+}

@@ -70,16 +70,16 @@ const ImportExcel = ({
         type="file"
         accept=".xlsx,.xls,.csv"
         onChange={handleFile}
-        style={{ display: "none" }}
+
       />
       <button
         type="button"
         onClick={handleClick}
         disabled={isUploading}
-        className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold transition-all duration-150"
+
         title="Import categories from Excel"
       >
-        {isUploading ? <FaSpinner className="animate-spin" /> : <FaUpload />}
+        {isUploading ? <FaSpinner  /> : <FaUpload />}
         <span>{isUploading ? "Importing..." : buttonLabel}</span>
       </button>
     </div>

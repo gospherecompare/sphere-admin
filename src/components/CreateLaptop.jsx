@@ -924,28 +924,26 @@ const CreateLaptop = () => {
     };
 
     const icon = {
-      success: <FaCheckCircle className="text-green-500 text-xl" />,
-      error: <FaExclamationCircle className="text-red-500 text-xl" />,
-      warning: <FaExclamationCircle className="text-yellow-500 text-xl" />,
-      info: <FaInfoCircle className="text-blue-500 text-xl" />,
+      success: <FaCheckCircle  />,
+      error: <FaExclamationCircle  />,
+      warning: <FaExclamationCircle  />,
+      info: <FaInfoCircle  />,
     };
 
     return (
       <div
-        className={`bg-white rounded-lg shadow-lg border p-4 max-w-sm w-full flex items-start space-x-3 ${
-          bgColor[toast.type]
-        }`}
+
       >
         {icon[toast.type]}
-        <div className="flex-1">
-          <p className="text-sm font-medium text-gray-900">{toast.title}</p>
-          <p className="text-sm text-gray-600 mt-0.5">{toast.message}</p>
+        <div >
+          <p >{toast.title}</p>
+          <p >{toast.message}</p>
         </div>
         <button
           onClick={() => removeToast(toast.id)}
-          className="text-gray-400 hover:text-gray-600"
+
         >
-          <FaTimesCircle className="text-sm" />
+          <FaTimesCircle  />
         </button>
       </div>
     );
@@ -966,44 +964,36 @@ const CreateLaptop = () => {
     type = "brand",
   }) => {
     return (
-      <div className="relative" ref={dropdownRef}>
+      <div  ref={dropdownRef}>
         <button
           type="button"
           onClick={() => {
             setIsOpen(!isOpen);
             setSearchValue("");
           }}
-          className={`w-full px-4 py-2.5 border-2 transition-all rounded-lg bg-white text-left flex items-center justify-between ${
-            value
-              ? "border-blue-400 shadow-sm hover:shadow-md"
-              : "border-gray-300 hover:border-gray-400 hover:shadow-sm"
-          }`}
+
         >
           <span
-            className={`${
-              value ? "text-gray-900 font-medium" : "text-gray-500"
-            } truncate text-sm`}
+
           >
             {selectedLabel || placeholder}
           </span>
           <FaChevronDown
-            className={`text-gray-400 text-sm flex-shrink-0 ml-2 ${
-              isOpen ? "transform rotate-180" : ""
-            } transition-transform duration-200`}
+
           />
         </button>
 
         {isOpen && (
-          <div className="absolute z-50 mt-2 w-full bg-white border-2 border-blue-200 rounded-lg shadow-xl overflow-hidden">
+          <div >
             {/* Search input */}
-            <div className="sticky top-0 bg-gradient-to-r from-blue-50 to-white p-3 border-b-2 border-blue-100">
-              <div className="relative">
-                <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-blue-400 text-sm" />
+            <div >
+              <div >
+                <FaSearch  />
                 <input
                   type="text"
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 border-2 border-gray-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+
                   placeholder={`Search ${
                     type === "brand" ? "brands" : "categories"
                   }...`}
@@ -1013,45 +1003,35 @@ const CreateLaptop = () => {
             </div>
 
             {/* Options list */}
-            <div className="max-h-64 overflow-y-auto">
+            <div >
               {filteredOptions.length > 0 ? (
                 filteredOptions.map((option, idx) => (
                   <button
                     key={type === "brand" ? option.id : option.value}
                     type="button"
                     onClick={() => onSelect(option)}
-                    className={`w-full text-left px-4 py-3 transition-colors flex items-center space-x-3 ${
-                      (
-                        type === "brand"
-                          ? option.id === value
-                          : option.value === value
-                      )
-                        ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white font-medium shadow-md"
-                        : idx % 2 === 0
-                          ? "hover:bg-blue-50 text-gray-700"
-                          : "hover:bg-blue-100 text-gray-700"
-                    } ${idx !== filteredOptions.length - 1 ? "border-b border-gray-100" : ""}`}
+
                   >
-                    <span className="flex-1 truncate text-sm">
+                    <span >
                       {type === "brand" ? option.name : option.label}
                     </span>
                     {(type === "brand"
                       ? option.id === value
                       : option.value === value) && (
-                      <span className="flex-shrink-0">
-                        <FaCheckCircle className="text-lg" />
+                      <span >
+                        <FaCheckCircle  />
                       </span>
                     )}
                   </button>
                 ))
               ) : (
-                <div className="px-4 py-8 text-center text-gray-500 text-sm">
+                <div >
                   <p>
                     {type === "brand"
                       ? "No brands found"
                       : "No categories found"}
                   </p>
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p >
                     Try different search term
                   </p>
                 </div>
@@ -1121,27 +1101,19 @@ const CreateLaptop = () => {
     };
 
     return (
-      <div className="relative" ref={datePickerRef}>
+      <div  ref={datePickerRef}>
         <button
           type="button"
           onClick={() => setShowDatePicker(!showDatePicker)}
-          className={`w-full px-4 py-2.5 border-2 transition-all rounded-lg bg-white text-left flex items-center justify-between ${
-            formData.laptop.launch_date
-              ? "border-blue-400 shadow-sm"
-              : "border-gray-300 hover:border-gray-400"
-          } hover:shadow-md`}
+
         >
-          <div className="flex items-center space-x-3">
+          <div >
             <FaCalendar
-              className={`text-lg ${formData.laptop.launch_date ? "text-blue-500" : "text-gray-400"}`}
+
             />
             <div>
               <span
-                className={`block font-medium ${
-                  formData.laptop.launch_date
-                    ? "text-gray-900"
-                    : "text-gray-500"
-                }`}
+
               >
                 {formData.laptop.launch_date
                   ? new Date(formData.laptop.launch_date).toLocaleDateString(
@@ -1155,7 +1127,7 @@ const CreateLaptop = () => {
                   : "Select Launch Date"}
               </span>
               {formData.laptop.launch_date && (
-                <span className="text-xs text-gray-500">
+                <span >
                   {new Date(formData.laptop.launch_date).toLocaleDateString(
                     "en-US",
                     {
@@ -1167,20 +1139,18 @@ const CreateLaptop = () => {
             </div>
           </div>
           <FaChevronDown
-            className={`text-gray-400 text-lg ${
-              showDatePicker ? "transform rotate-180" : ""
-            } transition-transform duration-300`}
+
           />
         </button>
 
         {showDatePicker && (
-          <div className="absolute z-50 mt-2 w-96 bg-white border-2 border-blue-200 rounded-xl shadow-2xl p-5 backdrop-blur-sm bg-opacity-95">
+          <div >
             {/* Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-blue-500 rounded-lg p-4 mb-4 text-white">
-              <h3 className="text-lg font-bold text-center">
+            <div >
+              <h3 >
                 {months[selectedDate.month]} {selectedDate.year}
               </h3>
-              <p className="text-center text-blue-100 text-sm mt-1">
+              <p >
                 {selectedDate.day
                   ? `${selectedDate.day} ${months[selectedDate.month]} ${selectedDate.year}`
                   : "Pick a date"}
@@ -1188,16 +1158,16 @@ const CreateLaptop = () => {
             </div>
 
             {/* Month/Year Navigation */}
-            <div className="flex items-center justify-between mb-5 pb-4 border-b border-gray-200">
+            <div >
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-gray-700 font-bold"
+
               >
-                <FaChevronDown className="transform rotate-90 text-lg" />
+                <FaChevronDown  />
               </button>
 
-              <div className="flex gap-3">
+              <div >
                 <select
                   value={selectedDate.month}
                   onChange={(e) =>
@@ -1206,7 +1176,7 @@ const CreateLaptop = () => {
                       month: parseInt(e.target.value),
                     }))
                   }
-                  className="px-3 py-1.5 border-2 border-gray-300 rounded-lg text-sm font-semibold focus:outline-none focus:border-blue-500 bg-white hover:border-blue-400 transition-colors"
+
                 >
                   {months.map((month, idx) => (
                     <option key={month} value={idx}>
@@ -1223,7 +1193,7 @@ const CreateLaptop = () => {
                       year: parseInt(e.target.value),
                     }))
                   }
-                  className="px-3 py-1.5 border-2 border-gray-300 rounded-lg text-sm font-semibold focus:outline-none focus:border-blue-500 bg-white hover:border-blue-400 transition-colors"
+
                 >
                   {generateYears().map((year) => (
                     <option key={year} value={year}>
@@ -1236,18 +1206,18 @@ const CreateLaptop = () => {
               <button
                 type="button"
                 onClick={handleNextMonth}
-                className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-gray-700 font-bold"
+
               >
-                <FaChevronDown className="transform -rotate-90 text-lg" />
+                <FaChevronDown  />
               </button>
             </div>
 
             {/* Weekday Headers */}
-            <div className="grid grid-cols-7 gap-2 mb-3">
+            <div >
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
                 <div
                   key={day}
-                  className="text-center text-xs font-bold text-gray-600 py-2 bg-gray-50 rounded-md"
+
                 >
                   {day}
                 </div>
@@ -1255,22 +1225,14 @@ const CreateLaptop = () => {
             </div>
 
             {/* Calendar Grid */}
-            <div className="grid grid-cols-7 gap-2 mb-5">
+            <div >
               {calendarDays.map((day, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleDaySelect(day)}
                   disabled={!day}
-                  className={`w-full aspect-square rounded-lg text-sm font-semibold transition-all transform ${
-                    !day
-                      ? "text-transparent cursor-default"
-                      : isToday(day)
-                        ? "bg-amber-100 text-amber-900 border-2 border-amber-400 shadow-md"
-                        : day === selectedDate.day
-                          ? "bg-blue-600 text-white shadow-lg scale-105"
-                          : "text-gray-700 bg-gray-50 hover:bg-blue-50 hover:border-2 hover:border-blue-300 hover:scale-105"
-                  } disabled:cursor-default`}
+
                 >
                   {day}
                 </button>
@@ -1278,26 +1240,26 @@ const CreateLaptop = () => {
             </div>
 
             {/* Today & Action Buttons */}
-            <div className="flex justify-between items-center pt-3 border-t border-gray-200">
+            <div >
               <button
                 type="button"
                 onClick={handleToday}
-                className="px-3 py-1.5 text-xs font-semibold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors border border-blue-300"
+
               >
                 Today
               </button>
-              <div className="flex space-x-2">
+              <div >
                 <button
                   type="button"
                   onClick={() => setShowDatePicker(false)}
-                  className="px-4 py-1.5 text-sm font-semibold border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleDateSelect}
-                  className="px-4 py-1.5 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-md"
+
                 >
                   Apply
                 </button>
@@ -1310,61 +1272,61 @@ const CreateLaptop = () => {
   };
 
   return (
-    <div className="min-h-full bg-gray-50 p-1 sm:p-2 md:p-2">
+    <div >
       {/* Toast Container */}
-      <div className="fixed top-4 right-4 z-50 space-y-2">
+      <div >
         {toasts.map((toast) => (
           <Toast key={toast.id} toast={toast} />
         ))}
       </div>
 
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
+      <div >
+        <div >
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+            <h1 >
               Create New Laptop
             </h1>
-            <p className="text-gray-600 mt-1">
+            <p >
               Add a new laptop to your inventory
             </p>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div >
             <button
               onClick={() => window.history.back()}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md font-medium hover:bg-gray-50"
+
             >
               Cancel
             </button>
             <button
               onClick={handleSubmit}
               disabled={isLoading}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+
             >
-              {isLoading ? <FaSpinner className="animate-spin" /> : <FaSave />}
+              {isLoading ? <FaSpinner  /> : <FaSave />}
               {isLoading ? "Creating..." : "Create Laptop"}
             </button>
           </div>
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div >
         {/* Basic Information Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("basic")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                <FaLaptop className="text-blue-600" />
+            <div >
+              <div >
+                <FaLaptop  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Basic Information
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   Name, brand, model and category
                 </p>
               </div>
@@ -1373,10 +1335,10 @@ const CreateLaptop = () => {
           </button>
 
           {expandedSections.basic && (
-            <div className="p-4 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div >
+              <div >
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Laptop Name *
                   </label>
                   <input
@@ -1385,13 +1347,13 @@ const CreateLaptop = () => {
                     value={formData.product.name}
                     onChange={handleChange}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="e.g., HP Pavilion 13"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Brand *
                   </label>
                   <CustomDropdown
@@ -1410,7 +1372,7 @@ const CreateLaptop = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Model *
                   </label>
                   <input
@@ -1419,13 +1381,13 @@ const CreateLaptop = () => {
                     value={formData.laptop.model}
                     onChange={handleLaptopChange}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+
                     placeholder="e.g., 14-dv2056TU"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label >
                     Category *
                   </label>
                   <CustomDropdown
@@ -1448,8 +1410,8 @@ const CreateLaptop = () => {
                   />
                 </div>
 
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                <div >
+                  <label >
                     Launch Date
                   </label>
                   <DatePicker />
@@ -1460,18 +1422,18 @@ const CreateLaptop = () => {
         </div>
 
         {/* Images Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("images")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                <FaCamera className="text-purple-600" />
+            <div >
+              <div >
+                <FaCamera  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Images</h2>
-                <p className="text-sm text-gray-600">
+              <div >
+                <h2 >Images</h2>
+                <p >
                   {formData.images.length} images uploaded
                 </p>
               </div>
@@ -1480,22 +1442,22 @@ const CreateLaptop = () => {
           </button>
 
           {expandedSections.images && (
-            <div className="p-4">
+            <div >
               {formData.images.length > 0 && (
-                <div className="mb-4">
-                  <div className="flex flex-wrap gap-2">
+                <div >
+                  <div >
                     {formData.images.map((src, idx) => (
-                      <div key={idx} className="relative">
-                        <div className="w-20 h-20 bg-gray-100 border border-gray-200 rounded-md overflow-hidden">
+                      <div key={idx} >
+                        <div >
                           <img
                             src={src}
                             alt={`img-${idx}`}
-                            className="w-full h-full object-cover"
+
                           />
                         </div>
                         <button
                           onClick={() => removeImage(idx)}
-                          className="absolute -top-1 -right-1 bg-red-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs"
+
                         >
                           ×
                         </button>
@@ -1505,7 +1467,7 @@ const CreateLaptop = () => {
                 </div>
               )}
 
-              <div className="relative">
+              <div >
                 <input
                   type="file"
                   accept="image/*"
@@ -1514,14 +1476,14 @@ const CreateLaptop = () => {
                     const files = Array.from(e.target.files || []);
                     if (files.length) handleImageUpload(files);
                   }}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+
                 />
-                <div className="border-2 border-dashed border-gray-300 rounded-md p-4 text-center hover:border-blue-400 transition-colors">
-                  <FaCamera className="text-gray-400 text-xl mx-auto mb-2" />
-                  <p className="text-sm text-gray-600">
+                <div >
+                  <FaCamera  />
+                  <p >
                     {isLoading ? "Uploading..." : "Click to upload images"}
                   </p>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p >
                     PNG, JPG, GIF up to 10MB each
                   </p>
                 </div>
@@ -1531,18 +1493,18 @@ const CreateLaptop = () => {
         </div>
 
         {/* Colors Section with name and color picker */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("colors")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-pink-100 rounded-lg flex items-center justify-center">
-                <FaPalette className="text-pink-600" />
+            <div >
+              <div >
+                <FaPalette  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Colors</h2>
-                <p className="text-sm text-gray-600">
+              <div >
+                <h2 >Colors</h2>
+                <p >
                   {formData.laptop.colors.length} colors added
                 </p>
               </div>
@@ -1551,22 +1513,22 @@ const CreateLaptop = () => {
           </button>
 
           {expandedSections.colors && (
-            <div className="p-4 space-y-3">
+            <div >
               <button
                 onClick={addColor}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+
               >
-                <FaPlus className="text-sm" />
+                <FaPlus  />
                 <span>Add Color</span>
               </button>
 
               {formData.laptop.colors.map((color, index) => (
                 <div
                   key={index}
-                  className="p-3 bg-gray-50 rounded-md space-y-3"
+
                 >
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-medium text-gray-700">
+                  <div >
+                    <h4 >
                       Color #{index + 1}
                     </h4>
                     <button
@@ -1579,15 +1541,15 @@ const CreateLaptop = () => {
                           laptop: { ...prev.laptop, colors: newColors },
                         }));
                       }}
-                      className="text-red-500 hover:text-red-700 text-sm"
+
                     >
                       <FaTrash />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div >
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Color Name
                       </label>
                       <input
@@ -1605,17 +1567,17 @@ const CreateLaptop = () => {
                           }));
                         }}
                         placeholder="e.g., Natural Silver, Space Gray"
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Color Code
                       </label>
-                      <div className="flex items-center space-x-2">
+                      <div >
                         <div
-                          className="w-8 h-8 rounded border border-gray-300"
-                          style={{ backgroundColor: color.code }}
+
+
                         />
                         <input
                           type="color"
@@ -1631,7 +1593,7 @@ const CreateLaptop = () => {
                               laptop: { ...prev.laptop, colors: newColors },
                             }));
                           }}
-                          className="flex-1 h-10 cursor-pointer"
+
                         />
                       </div>
                     </div>
@@ -1643,18 +1605,18 @@ const CreateLaptop = () => {
         </div>
 
         {/* Features Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("features")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                <FaStar className="text-green-600" />
+            <div >
+              <div >
+                <FaStar  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">Features</h2>
-                <p className="text-sm text-gray-600">
+              <div >
+                <h2 >Features</h2>
+                <p >
                   {formData.laptop.features.length} features added
                 </p>
               </div>
@@ -1663,19 +1625,19 @@ const CreateLaptop = () => {
           </button>
 
           {expandedSections.features && (
-            <div className="p-4 space-y-3">
+            <div >
               <button
                 onClick={addFeature}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+
               >
-                <FaPlus className="text-sm" />
+                <FaPlus  />
                 <span>Add Feature</span>
               </button>
 
               {formData.laptop.features.map((feature, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-3 bg-gray-50 rounded-md"
+
                 >
                   <input
                     type="text"
@@ -1689,7 +1651,7 @@ const CreateLaptop = () => {
                       }));
                     }}
                     placeholder="e.g., Backlit Keyboard"
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+
                   />
                   <button
                     onClick={() => {
@@ -1701,13 +1663,13 @@ const CreateLaptop = () => {
                         laptop: { ...prev.laptop, features: newFeatures },
                       }));
                     }}
-                    className="ml-3 text-red-500 hover:text-red-700"
+
                   >
                     <FaTrash />
                   </button>
                 </div>
               ))}
-              <p className="text-xs text-gray-500">
+              <p >
                 Tip: Add features like "Fingerprint Sensor", "Backlit Keyboard",
                 "Webcam", "Numeric Keypad", "HDMI Port", "USB-C", etc.
               </p>
@@ -1716,20 +1678,20 @@ const CreateLaptop = () => {
         </div>
 
         {/* Variants Section with updated store fields */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("variants")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
-                <FaBoxOpen className="text-orange-600" />
+            <div >
+              <div >
+                <FaBoxOpen  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Variants & Stores
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   {formData.variants.length} variants added
                 </p>
               </div>
@@ -1738,22 +1700,22 @@ const CreateLaptop = () => {
           </button>
 
           {expandedSections.variants && (
-            <div className="p-4 space-y-4">
+            <div >
               <button
                 onClick={addVariant}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+
               >
-                <FaPlus className="text-sm" />
+                <FaPlus  />
                 <span>Add Variant</span>
               </button>
 
               {formData.variants.map((variant, index) => (
                 <div
                   key={index}
-                  className="p-4 border border-gray-200 rounded-md"
+
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-medium text-gray-800">
+                  <div >
+                    <h3 >
                       Variant #{index + 1}
                     </h3>
                     <button
@@ -1766,15 +1728,15 @@ const CreateLaptop = () => {
                           variants: newVariants,
                         }));
                       }}
-                      className="text-red-500 hover:text-red-700"
+
                     >
                       <FaTrash />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                  <div >
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         RAM
                       </label>
                       <CustomDropdown
@@ -1829,7 +1791,7 @@ const CreateLaptop = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Storage
                       </label>
                       <CustomDropdown
@@ -1886,7 +1848,7 @@ const CreateLaptop = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label >
                         Base Price (₹)
                       </label>
                       <input
@@ -1904,21 +1866,21 @@ const CreateLaptop = () => {
                           }));
                         }}
                         placeholder="e.g., 65999"
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+
                       />
                     </div>
                   </div>
 
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-sm font-medium text-gray-700">
+                  <div >
+                    <div >
+                      <h4 >
                         Stores
                       </h4>
                       <button
                         onClick={() => addStoreToVariant(index)}
-                        className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
+
                       >
-                        <FaPlus className="text-xs" />
+                        <FaPlus  />
                         Add Store
                       </button>
                     </div>
@@ -1926,11 +1888,11 @@ const CreateLaptop = () => {
                     {variant.stores.map((store, storeIndex) => (
                       <div
                         key={storeIndex}
-                        className="p-3 bg-gray-50 rounded-md mb-3"
+
                       >
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
+                        <div >
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Store Name
                             </label>
                             <CustomDropdown
@@ -1999,7 +1961,7 @@ const CreateLaptop = () => {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Price (₹)
                             </label>
                             <input
@@ -2017,15 +1979,15 @@ const CreateLaptop = () => {
                                 }));
                               }}
                               placeholder="Actual price"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
+                        <div >
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
-                              <FaTag className="inline mr-1 text-gray-400" />
+                            <label >
+                              <FaTag  />
                               Discount (%)
                             </label>
                             <input
@@ -2045,12 +2007,12 @@ const CreateLaptop = () => {
                                 }));
                               }}
                               placeholder="e.g., 15"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
-                          <div className="md:col-span-2">
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
-                              <FaPercent className="inline mr-1 text-gray-400" />
+                          <div >
+                            <label >
+                              <FaPercent  />
                               Special Offers
                             </label>
                             <input
@@ -2068,14 +2030,14 @@ const CreateLaptop = () => {
                                 }));
                               }}
                               placeholder="e.g., Bank Offer, Exchange Bonus"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
+                        <div >
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Affiliate URL
                             </label>
                             <input
@@ -2093,11 +2055,11 @@ const CreateLaptop = () => {
                                 }));
                               }}
                               placeholder="https://store.com/product"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label >
                               Offer Text
                             </label>
                             <input
@@ -2115,7 +2077,7 @@ const CreateLaptop = () => {
                                 }));
                               }}
                               placeholder="e.g., Limited time offer"
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
                             />
                           </div>
                         </div>
@@ -2129,20 +2091,20 @@ const CreateLaptop = () => {
         </div>
 
         {/* Specifications Section */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("specs")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
-                <FaMicrochip className="text-indigo-600" />
+            <div >
+              <div >
+                <FaMicrochip  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Technical Specifications
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   Configure all technical details
                 </p>
               </div>
@@ -2151,23 +2113,19 @@ const CreateLaptop = () => {
           </button>
 
           {expandedSections.specs && (
-            <div className="p-4">
+            <div >
               {/* Specification Tabs */}
-              <div className="mb-4">
-                <div className="flex overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div >
+                <div >
                   {specTabs.map((tab) => {
                     const Icon = tab.icon;
                     return (
                       <button
                         key={tab.id}
                         onClick={() => setActiveSpecTab(tab.id)}
-                        className={`flex-shrink-0 flex items-center space-x-2 px-3 py-2 rounded text-sm font-medium mx-1 ${
-                          activeSpecTab === tab.id
-                            ? "bg-blue-600 text-white"
-                            : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                        }`}
+
                       >
-                        <Icon className="text-sm" />
+                        <Icon  />
                         <span>{tab.label}</span>
                       </button>
                     );
@@ -2176,11 +2134,11 @@ const CreateLaptop = () => {
               </div>
 
               {/* Specification Fields */}
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div >
+                <div >
                   {getDefaultFields(activeSpecTab).map((field) => (
                     <div key={field}>
-                      <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+                      <label >
                         {field.replace(/_/g, " ")}
                       </label>
                       <input
@@ -2193,7 +2151,7 @@ const CreateLaptop = () => {
                             e.target.value,
                           )
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                         placeholder={`Enter ${field.replace(/_/g, " ")}`}
                       />
                     </div>
@@ -2201,8 +2159,8 @@ const CreateLaptop = () => {
 
                   {(customJsonFields[activeSpecTab] || []).map(
                     (customField) => (
-                      <div key={customField} className="relative">
-                        <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+                      <div key={customField} >
+                        <label >
                           {customField.replace(/_/g, " ")}
                         </label>
                         <input
@@ -2217,7 +2175,7 @@ const CreateLaptop = () => {
                               e.target.value,
                             )
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                           placeholder={`Enter ${customField.replace(
                             /_/g,
                             " ",
@@ -2227,9 +2185,9 @@ const CreateLaptop = () => {
                           onClick={() =>
                             removeCustomJsonField(activeSpecTab, customField)
                           }
-                          className="absolute right-2 top-7 text-red-500 hover:text-red-700"
+
                         >
-                          <FaTrash className="text-sm" />
+                          <FaTrash  />
                         </button>
                       </div>
                     ),
@@ -2238,9 +2196,9 @@ const CreateLaptop = () => {
 
                 <button
                   onClick={() => addCustomJsonField(activeSpecTab)}
-                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+
                 >
-                  <FaPlus className="text-xs" />
+                  <FaPlus  />
                   <span>Add Custom Field</span>
                 </button>
               </div>
@@ -2249,20 +2207,20 @@ const CreateLaptop = () => {
         </div>
 
         {/* Warranty Section (expanded for easy access) */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div >
           <button
             onClick={() => toggleSection("warranty")}
-            className="w-full px-4 py-3 border-b border-gray-200 flex items-center justify-between hover:bg-gray-50"
+
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                <FaShieldAlt className="text-purple-600" />
+            <div >
+              <div >
+                <FaShieldAlt  />
               </div>
-              <div className="text-left">
-                <h2 className="font-semibold text-gray-800">
+              <div >
+                <h2 >
                   Warranty Details
                 </h2>
-                <p className="text-sm text-gray-600">
+                <p >
                   Warranty information and support
                 </p>
               </div>
@@ -2271,10 +2229,10 @@ const CreateLaptop = () => {
           </button>
 
           {expandedSections.warranty && (
-            <div className="p-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div >
+              <div >
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                  <label >
                     Warranty Years
                   </label>
                   <input
@@ -2283,12 +2241,12 @@ const CreateLaptop = () => {
                     onChange={(e) =>
                       handleJsonbChange("warranty", "years", e.target.value)
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                     placeholder="e.g., 1 year"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                  <label >
                     Warranty Type
                   </label>
                   <input
@@ -2297,12 +2255,12 @@ const CreateLaptop = () => {
                     onChange={(e) =>
                       handleJsonbChange("warranty", "type", e.target.value)
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+
                     placeholder="e.g., Onsite, Carry-in"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                  <label >
                     Onsite Service
                   </label>
                   <select
@@ -2314,7 +2272,7 @@ const CreateLaptop = () => {
                         e.target.value,
                       )
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
+
                   >
                     <option value="">Select</option>
                     <option value="Yes">Yes</option>
@@ -2322,7 +2280,7 @@ const CreateLaptop = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                  <label >
                     International Warranty
                   </label>
                   <select
@@ -2336,7 +2294,7 @@ const CreateLaptop = () => {
                         e.target.value,
                       )
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
+
                   >
                     <option value="">Select</option>
                     <option value="Yes">Yes</option>
@@ -2344,7 +2302,7 @@ const CreateLaptop = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                  <label >
                     Extendable
                   </label>
                   <select
@@ -2356,7 +2314,7 @@ const CreateLaptop = () => {
                         e.target.value,
                       )
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
+
                   >
                     <option value="">Select</option>
                     <option value="Yes">Yes</option>
@@ -2375,26 +2333,22 @@ const CreateLaptop = () => {
         />
 
         {/* Publish Toggle */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
+        <div >
+          <div >
+            <div >
+              <div >
                 <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                    publishEnabled ? "bg-green-100" : "bg-gray-100"
-                  }`}
+
                 >
                   <FaStar
-                    className={
-                      publishEnabled ? "text-green-600" : "text-gray-600"
-                    }
+
                   />
                 </div>
                 <div>
-                  <div className="font-semibold text-gray-800">
+                  <div >
                     Publish Status
                   </div>
-                  <div className="text-sm text-gray-600">
+                  <div >
                     {publishEnabled
                       ? "Laptop will be published immediately"
                       : "Save as draft"}
@@ -2404,11 +2358,7 @@ const CreateLaptop = () => {
 
               <button
                 onClick={() => setPublishEnabled(!publishEnabled)}
-                className={`px-4 py-2 rounded-md font-medium ${
-                  publishEnabled
-                    ? "bg-green-600 hover:bg-green-700 text-white"
-                    : "bg-gray-200 hover:bg-gray-300 text-gray-800"
-                }`}
+
               >
                 {publishEnabled ? "Published" : "Draft"}
               </button>
@@ -2417,15 +2367,15 @@ const CreateLaptop = () => {
         </div>
 
         {/* Form Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-4">
+        <div >
           <button
             onClick={handleSubmit}
             disabled={isLoading}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+
           >
             {isLoading ? (
               <>
-                <FaSpinner className="animate-spin" />
+                <FaSpinner  />
                 <span>Creating...</span>
               </>
             ) : (
@@ -2438,7 +2388,7 @@ const CreateLaptop = () => {
 
           <button
             onClick={() => window.history.back()}
-            className="px-6 py-3 border border-gray-300 text-gray-700 rounded-md font-medium hover:bg-gray-50"
+
           >
             Cancel
           </button>

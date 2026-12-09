@@ -1,3 +1,4 @@
+import CommonTable from "./Ui/CommonTable";
 import React, { useEffect, useState } from "react";
 import { FaPlus, FaSave, FaSpinner, FaSyncAlt } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../api";
@@ -324,25 +325,25 @@ const MerchantProductSync = () => {
   };
 
   return (
-    <div className={PAGE_CLASS}>
-      <div className={CARD_CLASS}>
-        <div className={SECTION_HEADER_CLASS}>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div >
+      <div >
+        <div >
+          <div >
             <div>
-              <p className="text-lg font-semibold text-slate-900">Merchant Product Sync</p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p >Merchant Product Sync</p>
+              <p >
                 Create and manage merchant sync metadata for product records.
               </p>
             </div>
             <button
               type="button"
-              className={SECONDARY_BUTTON_CLASS}
+
               onClick={fetchRecords}
               disabled={loading || saving}
             >
               {loading ? (
                 <>
-                  <FaSpinner className="animate-spin" /> Refreshing
+                  <FaSpinner  /> Refreshing
                 </>
               ) : (
                 "Refresh"
@@ -351,10 +352,10 @@ const MerchantProductSync = () => {
           </div>
         </div>
 
-        <div className="space-y-4 p-4 sm:p-5">
-          <div className="grid gap-4 lg:grid-cols-[1fr,1fr,1fr]">
+        <div >
+          <div >
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
+              <label >
                 Product ID
               </label>
               <input
@@ -362,12 +363,12 @@ const MerchantProductSync = () => {
                 name="product_id"
                 value={createData.product_id}
                 onChange={(event) => handleCreateChange("product_id", event.target.value)}
-                className={FIELD_CLASS}
+
                 placeholder="Enter product id"
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
+              <label >
                 Merchant Product ID
               </label>
               <input
@@ -375,12 +376,12 @@ const MerchantProductSync = () => {
                 name="merchant_product_id"
                 value={createData.merchant_product_id}
                 onChange={(event) => handleCreateChange("merchant_product_id", event.target.value)}
-                className={FIELD_CLASS}
+
                 placeholder="Optional merchant product id"
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
+              <label >
                 Sync Status
               </label>
               <input
@@ -388,60 +389,60 @@ const MerchantProductSync = () => {
                 name="status"
                 value={createData.status}
                 onChange={(event) => handleCreateChange("status", event.target.value)}
-                className={FIELD_CLASS}
+
                 placeholder="e.g. synced, pending"
               />
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[1fr,1fr]">
+          <div >
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
+              <label >
                 Last Synced At
               </label>
               <input
                 type="datetime-local"
                 value={createData.last_synced_at}
                 onChange={(event) => handleCreateChange("last_synced_at", event.target.value)}
-                className={FIELD_CLASS}
+
               />
             </div>
-            <div className="flex items-center gap-3 rounded-md border border-slate-200 bg-white px-3 py-4">
-              <label className="text-sm font-medium text-slate-700">Sync Enabled</label>
+            <div >
+              <label >Sync Enabled</label>
               <input
                 type="checkbox"
                 checked={Boolean(createData.enabled)}
                 onChange={(event) => handleCreateChange("enabled", event.target.checked)}
-                className="h-5 w-5 rounded border-slate-300 text-[#4C35F2] focus:ring-[#4C35F2]"
+
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
+            <label >
               Issues
             </label>
             <textarea
               value={createData.issues}
               onChange={(event) => handleCreateChange("issues", event.target.value)}
-              className={TEXTAREA_CLASS}
+
               placeholder='Enter JSON array, e.g. ["price mismatch"]'
             />
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-slate-500">
+          <div >
+            <p >
               Use this form to create a new merchant sync record. Existing product ids will be updated automatically.
             </p>
             <button
               type="button"
               onClick={handleCreate}
-              className={PRIMARY_BUTTON_CLASS}
+
               disabled={saving}
             >
               {saving ? (
                 <>
-                  <FaSpinner className="animate-spin" /> Saving
+                  <FaSpinner  /> Saving
                 </>
               ) : (
                 <>
@@ -453,28 +454,28 @@ const MerchantProductSync = () => {
         </div>
       </div>
 
-      <div className={CARD_CLASS}>
-        <div className={SECTION_HEADER_CLASS}>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div >
+        <div >
+          <div >
             <div>
-              <p className="text-lg font-semibold text-slate-900">Sync Records</p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p >Sync Records</p>
+              <p >
                 Update merchant sync metadata for existing product records.
               </p>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="text-sm text-slate-500">
+            <div >
+              <div >
                 {loading ? "Loading records..." : `${records.length} record(s)`}
               </div>
               <button
                 type="button"
                 onClick={handleSaveAll}
-                className={PRIMARY_BUTTON_CLASS}
+
                 disabled={bulkSaving || saving || loading || !records.length}
               >
                 {bulkSaving ? (
                   <>
-                    <FaSpinner className="animate-spin" /> Saving all
+                    <FaSpinner  /> Saving all
                   </>
                 ) : (
                   <>
@@ -486,83 +487,83 @@ const MerchantProductSync = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto p-4 sm:p-5">
+        <div >
           {error ? (
-            <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+            <div >
               {error}
             </div>
           ) : null}
 
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+          <CommonTable >
             <thead>
-              <tr className="text-slate-600">
-                <th className="px-3 py-3 font-semibold">Product ID</th>
-                <th className="px-3 py-3 font-semibold">Enabled</th>
-                <th className="px-3 py-3 font-semibold">Merchant Product ID</th>
-                <th className="px-3 py-3 font-semibold">Status</th>
-                <th className="px-3 py-3 font-semibold">Last Synced At</th>
-                <th className="px-3 py-3 font-semibold">Issues</th>
-                <th className="px-3 py-3 font-semibold">Actions</th>
+              <tr>
+                <th>Product ID</th>
+                <th>Enabled</th>
+                <th>Merchant Product ID</th>
+                <th>Status</th>
+                <th>Last Synced At</th>
+                <th>Issues</th>
+                <th>Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody>
               {records.map((row) => (
-                <tr key={row.product_id} className="bg-white">
-                  <td className="px-3 py-3 align-top text-slate-800">{row.product_id}</td>
-                  <td className="px-3 py-3 align-top">
-                    <label className="inline-flex items-center gap-2">
+                <tr key={row.product_id}>
+                  <td>{row.product_id}</td>
+                  <td>
+                    <label >
                       <input
                         type="checkbox"
                         checked={Boolean(getEditValue(row, "enabled"))}
                         onChange={(event) => handleEditChange(row.product_id, "enabled", event.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 text-[#4C35F2] focus:ring-[#4C35F2]"
+
                       />
                     </label>
                   </td>
-                  <td className="px-3 py-3 align-top">
+                  <td>
                     <input
                       type="text"
                       value={getEditValue(row, "merchant_product_id")}
                       onChange={(event) => handleEditChange(row.product_id, "merchant_product_id", event.target.value)}
-                      className={FIELD_CLASS}
+
                       placeholder="Merchant product id"
                     />
                   </td>
-                  <td className="px-3 py-3 align-top">
+                  <td>
                     <input
                       type="text"
                       value={getEditValue(row, "status")}
                       onChange={(event) => handleEditChange(row.product_id, "status", event.target.value)}
-                      className={FIELD_CLASS}
+
                       placeholder="Status"
                     />
                   </td>
-                  <td className="px-3 py-3 align-top">
+                  <td>
                     <input
                       type="datetime-local"
                       value={getEditValue(row, "last_synced_at")}
                       onChange={(event) => handleEditChange(row.product_id, "last_synced_at", event.target.value)}
-                      className={FIELD_CLASS}
+
                     />
                   </td>
-                  <td className="px-3 py-3 align-top">
+                  <td>
                     <textarea
                       value={getEditValue(row, "issues")}
                       onChange={(event) => handleEditChange(row.product_id, "issues", event.target.value)}
-                      className={TEXTAREA_CLASS}
+
                       placeholder='JSON array or comma-separated list'
                     />
                   </td>
-                  <td className="px-3 py-3 align-top">
+                  <td>
                     <button
                       type="button"
                       onClick={() => handleSaveRow(row)}
-                      className={TABLE_ACTION_BUTTON_CLASS}
+
                       disabled={saving}
                     >
                       {saving ? (
                         <>
-                          <FaSpinner className="animate-spin" /> Save
+                          <FaSpinner  /> Save
                         </>
                       ) : (
                         <>
@@ -575,31 +576,27 @@ const MerchantProductSync = () => {
               ))}
               {!records.length && !loading ? (
                 <tr>
-                  <td className="px-3 py-10 text-center text-slate-500" colSpan={7}>
+                  <td colSpan={7}>
                     No merchant sync records found.
                   </td>
                 </tr>
               ) : null}
             </tbody>
-          </table>
+          </CommonTable>
         </div>
       </div>
 
       {toast ? (
-        <div className="fixed bottom-4 right-4 z-50 w-full max-w-sm rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-lg">
-          <div className="flex items-start gap-3">
+        <div >
+          <div >
             <div
-              className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-full ${
-                toast.type === "success"
-                  ? "bg-emerald-100 text-emerald-600"
-                  : "bg-rose-100 text-rose-600"
-              }`}
+
             >
               {toast.type === "success" ? "✓" : "!"}
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">{toast.type === "success" ? "Success" : "Error"}</p>
-              <p className="mt-1 text-sm text-slate-600">{toast.message}</p>
+              <p >{toast.type === "success" ? "Success" : "Error"}</p>
+              <p >{toast.message}</p>
             </div>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import CommonTable from "../Ui/CommonTable";
 import React, { useState } from "react";
 import { FaBars, FaTimes } from "react-icons/fa";
 
@@ -94,47 +95,45 @@ export const ResponsiveLayout = ({
     sidebarPosition === "right" ? "right-0 lg:order-2" : "left-0 lg:order-1";
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,_#f8fafc_0%,_#eef6ff_100%)]">
+    <div >
       {navbar && (
-        <div className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
-          <div className="mx-auto flex h-16 w-full max-w-[1720px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+        <div >
+          <div >
             {showSidebar && (
               <button
-                className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:border-slate-300 hover:bg-white lg:hidden"
+
                 onClick={() => setSidebarOpen((open) => !open)}
                 aria-label="Toggle sidebar"
               >
                 {sidebarOpen ? <FaTimes size={18} /> : <FaBars size={18} />}
               </button>
             )}
-            <div className="min-w-0 flex-1">{navbar}</div>
+            <div >{navbar}</div>
           </div>
         </div>
       )}
 
-      <div className="relative mx-auto flex w-full max-w-[1720px] gap-6 px-4 py-4 sm:px-6 lg:px-8">
+      <div >
         {showSidebar && sidebar && (
           <>
             {sidebarOpen && (
               <div
-                className="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-sm lg:hidden"
+
                 onClick={closeSidebar}
                 aria-hidden="true"
               />
             )}
             <div
-              className={`fixed bottom-0 top-16 z-50 w-[min(320px,100vw)] transition-transform duration-300 lg:sticky lg:top-24 lg:z-10 lg:block lg:w-72 ${sidebarDock} ${
-                sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-              }`}
+
             >
-              <div className={`${cardShell} h-full overflow-y-auto p-2 lg:h-auto`}>
+              <div >
                 {sidebar}
               </div>
             </div>
           </>
         )}
 
-        <div className="min-w-0 flex-1">{children}</div>
+        <div >{children}</div>
       </div>
     </div>
   );
@@ -154,7 +153,7 @@ export const ResponsiveContainer = ({
 
   return (
     <Component
-      className={`mx-auto w-full px-4 sm:px-6 lg:px-8 ${maxWidthClass} ${className}`.trim()}
+
     >
       {children}
     </Component>
@@ -185,7 +184,7 @@ export const ResponsiveGrid = ({
     xlGridCols[cols.xl] || "xl:grid-cols-5",
   ].join(" ");
 
-  return <div className={`grid ${colsClass} ${gap} ${className}`}>{children}</div>;
+  return <div >{children}</div>;
 };
 
 /**
@@ -207,7 +206,7 @@ export const ResponsiveFlex = ({
 
   return (
     <div
-      className={`flex ${mobileDirection} ${desktopDirection} ${gap} ${items} ${justify} ${className}`.trim()}
+
     >
       {children}
     </div>
@@ -232,7 +231,7 @@ export const ResponsiveCard = ({
 
   return (
     <div
-      className={`${cardShell} p-4 md:p-6 ${hoverClass} ${clickableClass} ${className}`.trim()}
+
       onClick={onClick}
       role={clickable ? "button" : undefined}
       tabIndex={clickable ? 0 : undefined}
@@ -261,18 +260,18 @@ export const ResponsiveSection = ({
     }[backgroundVariant] || "bg-white/80";
 
   return (
-    <section className={`py-6 sm:py-8 lg:py-10 ${className}`.trim()}>
+    <section >
       <ResponsiveContainer>
-        <div className={`${cardShell} ${bgClass} p-5 sm:p-6 lg:p-8`}>
+        <div >
           {(title || subtitle) && (
-            <div className="mb-6 sm:mb-8">
+            <div >
               {title && (
-                <h2 className="text-2xl font-semibold tracking-[-0.03em] text-slate-950 sm:text-3xl">
+                <h2 >
                   {title}
                 </h2>
               )}
               {subtitle && (
-                <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-base">
+                <p >
                   {subtitle}
                 </p>
               )}
@@ -285,63 +284,28 @@ export const ResponsiveSection = ({
   );
 };
 
-/**
- * ResponsiveTable Component
- * Mobile-responsive table with card view on small screens
- */
-export const ResponsiveTable = ({ headers, rows, className = "" }) => {
+/** Responsive table that keeps one table layout at every screen size. */
+export const ResponsiveTable = ({ headers, rows }) => {
   return (
-    <div className={`overflow-hidden ${className}`.trim()}>
-      <div className="space-y-3 sm:hidden">
-        {rows.map((row, rowIdx) => (
-          <div
-            key={rowIdx}
-            className={`${cardShell} space-y-3 p-4`}
-          >
-            {row.map((cell, cellIdx) => (
-              <div
-                key={cellIdx}
-                className="flex items-start justify-between gap-4 border-b border-slate-100 pb-3 last:border-b-0 last:pb-0"
-              >
-                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                  {headers[cellIdx]}
-                </span>
-                <div className="min-w-0 text-right text-sm text-slate-800">
-                  {cell}
-                </div>
-              </div>
+    <div >
+      <CommonTable >
+        <thead>
+          <tr>
+            {headers.map((header, idx) => (
+              <th key={idx}>{header}</th>
             ))}
-          </div>
-        ))}
-      </div>
-
-      <div className={`${cardShell} hidden overflow-x-auto sm:block`}>
-        <table className="min-w-full divide-y divide-slate-200">
-          <thead className="bg-slate-50/80">
-            <tr>
-              {headers.map((header, idx) => (
-                <th
-                  key={idx}
-                  className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500"
-                >
-                  {header}
-                </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, rowIdx) => (
+            <tr key={rowIdx}>
+              {row.map((cell, cellIdx) => (
+                <td key={cellIdx}>{cell}</td>
               ))}
             </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
-            {rows.map((row, rowIdx) => (
-              <tr key={rowIdx} className="hover:bg-slate-50/60">
-                {row.map((cell, cellIdx) => (
-                  <td key={cellIdx} className="px-4 py-3 text-sm text-slate-700">
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </CommonTable>
     </div>
   );
 };
@@ -370,22 +334,22 @@ export const ResponsiveModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm"
+
       onClick={onClose}
       aria-hidden="true"
     >
       <div
-        className={`${cardShell} w-full ${sizeClass} overflow-hidden`}
+
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 md:px-6">
-            <h2 className="text-lg font-semibold tracking-[-0.03em] text-slate-950 md:text-xl">
+          <div >
+            <h2 >
               {title}
             </h2>
             <button
               onClick={onClose}
-              className="rounded-2xl border border-slate-200 bg-slate-50 p-2 text-slate-500 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-800"
+
               aria-label="Close modal"
             >
               <FaTimes size={16} />
@@ -393,10 +357,10 @@ export const ResponsiveModal = ({
           </div>
         )}
 
-        <div className="px-5 py-4 md:px-6 md:py-6">{children}</div>
+        <div >{children}</div>
 
         {actions && (
-          <div className="flex flex-wrap gap-3 border-t border-slate-200 px-5 py-4 md:px-6">
+          <div >
             {actions}
           </div>
         )}

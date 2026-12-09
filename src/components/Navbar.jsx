@@ -1,16 +1,15 @@
 import React, {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import {
-  FaBars,
+  FaBell,
   FaCheckCircle,
-  FaChevronDown,
+  FaChevronRight,
   FaCog,
   FaDatabase,
   FaHeadset,
@@ -18,30 +17,12 @@ import {
   FaSearch,
   FaSignOutAlt,
   FaSpinner,
-  FaTimes,
+  FaThLarge,
   FaUser,
 } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../api";
 import { getSearchNavigationTarget } from "../utils/searchNavigation";
-
-const MOBILE_ROUTE_TITLES = [
-  {
-    match: (pathname) => pathname === "/reports/productpublishstatus",
-    title: "Product Publish Status",
-  },
-  {
-    match: (pathname) => pathname === "/reports/recentactivity",
-    title: "Recent Publish Activity",
-  },
-  {
-    match: (pathname) => pathname === "/reports/search-popularity",
-    title: "Search Popularity Report",
-  },
-  {
-    match: (pathname) => pathname === "/reports/hook-score",
-    title: "Hook Score Report",
-  },
-];
+import Breadcrumbs from "./Breadcrumbs";
 
 const getUserInitials = (value) =>
   String(value || "JD")
@@ -214,7 +195,12 @@ const UserMenu = ({ userName, role, onNavigate, onLogout }) => (
   </div>
 );
 
-const Navbar = ({ isMobile, onToggleSidebar, onLogout }) => {
+const Navbar = ({
+  breadcrumbTail,
+  isMobile,
+  onToggleSidebar,
+  onLogout,
+}) => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -224,7 +210,6 @@ const Navbar = ({ isMobile, onToggleSidebar, onLogout }) => {
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   const searchTimer = useRef(null);
   const searchContainerRef = useRef(null);
@@ -235,23 +220,11 @@ const Navbar = ({ isMobile, onToggleSidebar, onLogout }) => {
     Cookies.get("userEmail") || Cookies.get("username") || "John Doe";
   const role = Cookies.get("userRole") || Cookies.get("role") || "Super Admin";
   const userName = Cookies.get("userName") || email;
-  const mobilePageTitle = useMemo(() => {
-    const pathname = location.pathname || "";
-    return (
-      MOBILE_ROUTE_TITLES.find((entry) => entry.match(pathname))?.title || ""
-    );
-  }, [location.pathname]);
 
   useEffect(() => {
     setShowUserMenu(false);
     setShowSuggestions(false);
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (isMobile && mobileSearchOpen && searchInputRef.current) {
-      searchInputRef.current.focus();
-    }
-  }, [isMobile, mobileSearchOpen]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -330,7 +303,6 @@ const Navbar = ({ isMobile, onToggleSidebar, onLogout }) => {
       navigate(target.path, target.state ? { state: target.state } : undefined);
       setSearchQuery("");
       setShowSuggestions(false);
-      setMobileSearchOpen(false);
     },
     [navigate, searchQuery],
   );
@@ -340,7 +312,6 @@ const Navbar = ({ isMobile, onToggleSidebar, onLogout }) => {
       if (!query.trim()) return;
       navigate(`/search?q=${encodeURIComponent(query.trim())}`);
       setShowSuggestions(false);
-      setMobileSearchOpen(false);
     },
     [navigate],
   );
@@ -391,12 +362,16 @@ const Navbar = ({ isMobile, onToggleSidebar, onLogout }) => {
     setShowSuggestions(false);
   }, []);
 
-  const renderSearchBar = (mobile = false) => (
+  const renderSearchBar = (mobile = false, compact = false) => (
     <div className="relative min-w-0 flex-1" ref={searchContainerRef}>
       <form onSubmit={handleSearchSubmit} className="relative">
         <FaSearch
-          className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm ${
-            mobile ? "text-slate-400" : "text-slate-400"
+          className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${
+            mobile
+              ? compact
+                ? "left-3 text-[10px] text-slate-400"
+                : "left-4 text-sm text-slate-400"
+              : "left-3 text-[11px] text-slate-400"
           }`}
         />
         <input
@@ -411,28 +386,26 @@ const Navbar = ({ isMobile, onToggleSidebar, onLogout }) => {
           onFocus={() => {
             if (searchQuery.trim()) setShowSuggestions(true);
           }}
-          placeholder="Search for products, brands, categories, articles..."
+          placeholder="Search anything..."
           className={
-            mobile
+            compact
+              ? "hooks-admin-search h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-12 text-[10px] text-slate-800 placeholder:text-slate-400 focus:border-[#345CFF] focus:outline-none"
+              : mobile
               ? "hooks-admin-search h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-12 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#345CFF] focus:outline-none"
-              : "hooks-admin-search h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-24 text-sm text-slate-800 placeholder:text-slate-400 shadow-[0_10px_28px_rgba(15,23,42,0.05)] focus:border-[#345CFF] focus:outline-none"
+              : "hooks-admin-search h-7 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-20 text-[10px] text-slate-800 placeholder:text-slate-400 shadow-none focus:border-[#345CFF] focus:outline-none"
           }
         />
-        {mobile ? (
+        {mobile && !compact ? (
           <button
             type="button"
-            onClick={() => {
-              setMobileSearchOpen(false);
-              setSearchQuery("");
-              setShowSuggestions(false);
-            }}
+            onClick={() => setSearchQuery("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
           >
-            <FaTimes />
+            <span aria-label="Clear search">Clear</span>
           </button>
         ) : (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-500">
-            Ctrl K
+          <span className="absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[8px] font-semibold text-slate-500">
+            {compact ? "⌘ K" : "Ctrl K"}
           </span>
         )}
 
@@ -454,111 +427,38 @@ const Navbar = ({ isMobile, onToggleSidebar, onLogout }) => {
 
   if (isMobile) {
     return (
-      <nav className="hooks-admin-topbar sticky top-0 z-40 border-b border-slate-200 bg-white shadow-[0_14px_35px_rgba(15,23,42,0.06)]">
-        <div className="px-2 py-3">
-          <div className="relative flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onToggleSidebar();
-              }}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-transparent text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-              aria-label="Open navigation menu"
-            >
-              <FaBars className="text-base" />
-            </button>
+      <nav className="hooks-admin-topbar sticky top-0 z-40 border-b border-slate-200 bg-white shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
+        <div className="flex items-center gap-2 px-3 py-2">
+          {renderSearchBar(true, true)}
 
-            {!mobileSearchOpen && mobilePageTitle ? (
-              <div className="pointer-events-none absolute left-12 right-24 flex items-center justify-center">
-                <p className="truncate px-2 text-sm font-semibold tracking-[-0.01em] text-slate-900">
-                  {mobilePageTitle}
-                </p>
-              </div>
-            ) : null}
+          <button
+            type="button"
+            onClick={() => onToggleSidebar()}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500"
+            aria-label="Open app navigation"
+          >
+            <FaThLarge className="text-[11px]" />
+          </button>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setMobileSearchOpen((prev) => !prev)}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
-                  mobileSearchOpen
-                    ? "bg-[#F6F8FF] text-[#345CFF]"
-                    : "bg-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-                aria-label={mobileSearchOpen ? "Close search" : "Open search"}
-                aria-expanded={mobileSearchOpen}
-              >
-                <FaSearch className="text-sm" />
-              </button>
+          <button
+            type="button"
+            onClick={() => navigate("/reports/recentactivity")}
+            className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500"
+            aria-label="Open recent activity"
+          >
+            <FaBell className="text-[11px]" />
+            <span className="absolute right-[5px] top-[5px] h-1.5 w-1.5 rounded-full bg-rose-500" />
+          </button>
 
-              <div className="relative" ref={userMenuRef}>
-                <button
-                  type="button"
-                  onClick={toggleUserMenu}
-                  className="flex h-9 w-9 items-center justify-center rounded-full"
-                >
-                  <ProfileBotAvatar className="h-9 w-9" iconClassName="text-base" />
-                </button>
-                {showUserMenu ? (
-                  <UserMenu
-                    userName={userName}
-                    role={role}
-                    onNavigate={(path) => {
-                      navigate(path);
-                      setShowUserMenu(false);
-                    }}
-                    onLogout={() => {
-                      onLogout();
-                      setShowUserMenu(false);
-                    }}
-                  />
-                ) : null}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {mobileSearchOpen ? (
-          <div className="border-t border-slate-100 px-2 py-3">
-            {renderSearchBar(true)}
-          </div>
-        ) : null}
-      </nav>
-    );
-  }
-
-  return (
-    <nav className="hooks-admin-topbar sticky top-0 z-40 border-b border-slate-200 bg-white shadow-[0_14px_35px_rgba(15,23,42,0.06)]">
-      <div className="hooks-admin-topbar-inner mx-auto flex w-full max-w-[1720px] items-center gap-4 px-6 py-4 lg:px-8">
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-slate-600 shadow-[0_10px_25px_rgba(15,23,42,0.05)] transition hover:bg-slate-50 hover:text-slate-900"
-        >
-          <FaBars className="text-base" />
-        </button>
-
-        <div className="min-w-0 flex-1">{renderSearchBar(false)}</div>
-
-        <div className="flex items-center gap-3">
-
-          <div className="h-8 w-px bg-slate-200" />
-
-          <div className="relative" ref={userMenuRef}>
+          <div className="relative shrink-0" ref={userMenuRef}>
             <button
               type="button"
               onClick={toggleUserMenu}
-              className="flex items-center gap-3 rounded-xl bg-white px-3 py-1.5 text-slate-900 shadow-[0_10px_25px_rgba(15,23,42,0.05)] transition hover:bg-slate-50"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8efff] text-[10px] font-semibold text-[#3157bd]"
+              aria-label={`Open profile menu for ${userName}`}
             >
-              <ProfileBotAvatar />
-              <div className="hidden text-left leading-tight xl:block">
-                <p className="text-sm font-semibold text-slate-900">{userName}</p>
-                <p className="text-xs text-slate-500">{role}</p>
-              </div>
-              <FaChevronDown className="text-xs text-slate-400" />
+              {getUserInitials(userName)}
             </button>
-
             {showUserMenu ? (
               <UserMenu
                 userName={userName}
@@ -574,6 +474,69 @@ const Navbar = ({ isMobile, onToggleSidebar, onLogout }) => {
               />
             ) : null}
           </div>
+        </div>
+      </nav>
+    );
+  }
+
+  return (
+    <nav className="hooks-admin-topbar sticky top-0 z-40 border-b border-slate-200 bg-white">
+      <div className="hooks-admin-topbar-inner mx-auto flex w-full max-w-[1720px] items-center gap-3 px-[22px] py-0">
+        <div className="hooks-admin-topbar-breadcrumb">
+          <Breadcrumbs />
+          {breadcrumbTail ? (
+            <span className="hooks-admin-topbar-breadcrumb-tail">
+              <FaChevronRight aria-hidden="true" />
+              <span>{breadcrumbTail}</span>
+            </span>
+          ) : null}
+        </div>
+
+        <div className="w-[220px] shrink-0">{renderSearchBar(false)}</div>
+
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"
+          aria-label="Toggle navigation menu"
+        >
+          <FaThLarge className="text-[10px]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate("/reports/recentactivity")}
+          className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"
+          aria-label="Open recent activity"
+        >
+          <FaBell className="text-[10px]" />
+          <span className="absolute right-[5px] top-[5px] h-1.5 w-1.5 rounded-full bg-rose-500" />
+        </button>
+
+        <div className="relative shrink-0" ref={userMenuRef}>
+          <button
+            type="button"
+            onClick={toggleUserMenu}
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e8efff] text-[9px] font-semibold text-[#3157bd]"
+            aria-label={`Open profile menu for ${userName}`}
+          >
+            {getUserInitials(userName)}
+          </button>
+
+          {showUserMenu ? (
+            <UserMenu
+              userName={userName}
+              role={role}
+              onNavigate={(path) => {
+                navigate(path);
+                setShowUserMenu(false);
+              }}
+              onLogout={() => {
+                onLogout();
+                setShowUserMenu(false);
+              }}
+            />
+          ) : null}
         </div>
       </div>
     </nav>

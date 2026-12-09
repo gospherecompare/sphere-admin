@@ -1,3 +1,5 @@
+import CommonTable from "../Ui/CommonTable";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FaArrowRight,
@@ -335,17 +337,20 @@ const ContactSubmissions = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white">
-        <div className="flex flex-col gap-5 border-b border-slate-100 px-6 py-6 lg:flex-row lg:items-center lg:justify-between">
+    <div className="admin-reference-screen admin-reference-submissions admin-reference-contact">
+      <AdminWorkspaceTabs group="reports" />
+      <AdminWorkspaceTabs group="submissions" />
+
+      <section >
+        <div >
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-600">
+            <p >
               Contact Inbox
             </p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
+            <h1 >
               Manage contact form responses
             </h1>
-            <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600">
+            <p >
               Review incoming contact requests from the public site, move them
               through a simple workflow, and keep internal notes in one place.
             </p>
@@ -355,91 +360,91 @@ const ContactSubmissions = () => {
             type="button"
             onClick={fetchSubmissions}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+
           >
-            {loading ? <FaSpinner className="animate-spin" /> : <FaSyncAlt />}
+            {loading ? <FaSpinner  /> : <FaSyncAlt />}
             Refresh inbox
           </button>
         </div>
 
-        <div className="grid gap-4 px-6 py-6 md:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-sky-100 bg-sky-50/70 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sky-600">
+        <div >
+          <div >
+            <p >
               Total
             </p>
-            <p className="mt-3 text-3xl font-black text-slate-950">
+            <p >
               {stats.total}
             </p>
-            <p className="mt-1 text-sm text-slate-600">
+            <p >
               All stored contact submissions
             </p>
           </div>
 
-          <div className="rounded-2xl border border-amber-100 bg-amber-50/80 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-600">
+          <div >
+            <p >
               New
             </p>
-            <p className="mt-3 text-3xl font-black text-slate-950">
+            <p >
               {stats.new}
             </p>
-            <p className="mt-1 text-sm text-slate-600">
+            <p >
               Messages waiting for first review
             </p>
           </div>
 
-          <div className="rounded-2xl border border-blue-100 bg-blue-50/80 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-600">
+          <div >
+            <p >
               In Progress
             </p>
-            <p className="mt-3 text-3xl font-black text-slate-950">
+            <p >
               {stats.inProgress}
             </p>
-            <p className="mt-1 text-sm text-slate-600">
+            <p >
               Conversations being handled now
             </p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-600">
+          <div >
+            <p >
               Resolved
             </p>
-            <p className="mt-3 text-3xl font-black text-slate-950">
+            <p >
               {stats.resolved}
             </p>
-            <p className="mt-1 text-sm text-slate-600">
+            <p >
               Closed messages with an outcome
             </p>
           </div>
         </div>
       </section>
 
-      <section className="rounded-[28px] border border-slate-200 bg-white p-6">
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-          <div className="xl:col-span-2">
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
+      <section >
+        <div >
+          <div >
+            <label >
               Search
             </label>
-            <div className="relative">
-              <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <div >
+              <FaSearch  />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+
                 placeholder="Name, email, subject, message"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
               Status
             </label>
-            <div className="relative">
-              <FaFilter className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <div >
+              <FaFilter  />
               <select
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+
               >
                 <option value="all">All Statuses</option>
                 {STATUS_OPTIONS.map((option) => (
@@ -452,15 +457,15 @@ const ContactSubmissions = () => {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
               Subject
             </label>
-            <div className="relative">
-              <FaEnvelope className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <div >
+              <FaEnvelope  />
               <select
                 value={subjectFilter}
                 onChange={(event) => setSubjectFilter(event.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+
               >
                 <option value="all">All Subjects</option>
                 {subjectOptions.map((option) => (
@@ -473,15 +478,15 @@ const ContactSubmissions = () => {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
               Sort By
             </label>
-            <div className="relative">
-              <FaClock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <div >
+              <FaClock  />
               <select
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+
               >
                 <option value="received_desc">Newest Received</option>
                 <option value="received_asc">Oldest Received</option>
@@ -494,62 +499,62 @@ const ContactSubmissions = () => {
           </div>
         </div>
 
-        <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        <div >
           Visible results:{" "}
-          <span className="font-semibold text-slate-900">{sortedRows.length}</span>
-          <span className="mx-2 text-slate-300">|</span>
+          <span >{sortedRows.length}</span>
+          <span >|</span>
           Archived:{" "}
-          <span className="font-semibold text-slate-900">{stats.archived}</span>
+          <span >{stats.archived}</span>
         </div>
       </section>
 
       {notice ? (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        <div >
           {notice}
         </div>
       ) : null}
 
       {error ? (
-        <div className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <FaExclamationCircle className="mt-0.5" />
+        <div >
+          <FaExclamationCircle  />
           <span>{error}</span>
         </div>
       ) : null}
 
-      <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white">
-        <div className="overflow-x-auto">
-          <table className="min-w-[1100px] w-full divide-y divide-slate-200">
-            <thead className="bg-slate-50">
+      <section >
+        <div >
+          <CommonTable >
+            <thead>
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th>
                   Contact
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th>
                   Subject
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th>
                   Message
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th>
                   Status
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th>
                   Received
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th>
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
+            <tbody>
               {loading ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-12 text-center text-sm text-slate-500"
+
                   >
-                    <span className="inline-flex items-center gap-2">
-                      <FaSpinner className="animate-spin" />
+                    <span >
+                      <FaSpinner  />
                       Loading contact submissions...
                     </span>
                   </td>
@@ -558,7 +563,7 @@ const ContactSubmissions = () => {
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-12 text-center text-sm text-slate-500"
+
                   >
                     No contact submissions found for the current filters.
                   </td>
@@ -570,62 +575,62 @@ const ContactSubmissions = () => {
                   const isSavingRow = savingKey.startsWith(`${row.id}:`);
 
                   return (
-                    <tr key={row.id} className="align-top hover:bg-slate-50/70">
-                      <td className="px-4 py-4 text-sm text-slate-700">
-                        <div className="font-semibold text-slate-950">
+                    <tr key={row.id}>
+                      <td>
+                        <div >
                           {row.full_name || "-"}
                         </div>
-                        <div className="mt-1 text-xs text-slate-600">
+                        <div >
                           {row.email || "-"}
                         </div>
-                        <div className="mt-1 text-xs text-slate-500">
+                        <div >
                           Source: {row.source || "-"}
                         </div>
                       </td>
 
-                      <td className="px-4 py-4 text-sm text-slate-700">
-                        <div className="font-semibold text-slate-950">
+                      <td>
+                        <div >
                           {row.subject_label || "-"}
                         </div>
-                        <div className="mt-1 text-xs text-slate-500">
+                        <div >
                           Key: {row.subject || "-"}
                         </div>
                       </td>
 
-                      <td className="px-4 py-4 text-sm text-slate-700">
-                        <p className="max-w-md leading-6 text-slate-600">
+                      <td>
+                        <p >
                           {truncateText(row.message)}
                         </p>
                         {row.admin_notes ? (
-                          <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-                            <FaStickyNote className="text-[10px]" />
+                          <div >
+                            <FaStickyNote  />
                             Note saved
                           </div>
                         ) : null}
                       </td>
 
-                      <td className="px-4 py-4 text-sm">
+                      <td>
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${meta.chip}`}
+
                         >
                           {meta.label}
                         </span>
                         {row.resolved_at ? (
-                          <div className="mt-2 text-xs text-slate-500">
+                          <div >
                             Resolved: {formatDateTime(row.resolved_at)}
                           </div>
                         ) : null}
                       </td>
 
-                      <td className="px-4 py-4 text-sm text-slate-700">
+                      <td>
                         <div>{formatDateTime(row.created_at)}</div>
-                        <div className="mt-1 text-xs text-slate-500">
+                        <div >
                           Updated: {formatDateTime(row.updated_at)}
                         </div>
                       </td>
 
-                      <td className="px-4 py-4 text-sm">
-                        <div className="flex min-w-[220px] flex-col gap-2">
+                      <td>
+                        <div >
                           <select
                             value={status}
                             onChange={(event) =>
@@ -638,7 +643,7 @@ const ContactSubmissions = () => {
                               )
                             }
                             disabled={isSavingRow}
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+
                           >
                             {STATUS_OPTIONS.map((option) => (
                               <option key={option.value} value={option.value}>
@@ -647,20 +652,20 @@ const ContactSubmissions = () => {
                             ))}
                           </select>
 
-                          <div className="flex flex-wrap gap-2">
+                          <div >
                             <a
                               href={buildReplyMailto(row)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100"
+
                             >
-                              <FaEnvelope className="text-[10px]" />
+                              <FaEnvelope  />
                               Reply
                             </a>
                             <button
                               type="button"
                               onClick={() => setActiveId(row.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
+
                             >
-                              <FaArrowRight className="text-[10px]" />
+                              <FaArrowRight  />
                               Open
                             </button>
                             {status !== "resolved" ? (
@@ -674,15 +679,15 @@ const ContactSubmissions = () => {
                                   )
                                 }
                                 disabled={isSavingRow}
-                                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
+
                               >
-                                <FaCheckCircle className="text-[10px]" />
+                                <FaCheckCircle  />
                                 Resolve
                               </button>
                             ) : null}
                             {isSavingRow ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                                <FaSpinner className="animate-spin" />
+                              <span >
+                                <FaSpinner  />
                                 Saving...
                               </span>
                             ) : null}
@@ -694,30 +699,30 @@ const ContactSubmissions = () => {
                 })
               )}
             </tbody>
-          </table>
+          </CommonTable>
         </div>
       </section>
 
       {activeRow ? (
-        <div className="fixed inset-0 z-40 flex justify-end bg-slate-950/45">
+        <div >
           <button
             type="button"
             aria-label="Close contact details"
-            className="flex-1 cursor-default"
+
             onClick={() => setActiveId(null)}
           />
 
-          <aside className="relative h-full w-full max-w-2xl overflow-y-auto bg-white shadow-[0_24px_80px_rgba(15,23,42,0.35)]">
-            <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-6 py-5 backdrop-blur">
-              <div className="flex items-start justify-between gap-4">
+          <aside >
+            <div >
+              <div >
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-600">
+                  <p >
                     Contact Submission
                   </p>
-                  <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950">
+                  <h2 >
                     {activeRow.full_name || "Contact request"}
                   </h2>
-                  <p className="mt-2 text-sm text-slate-600">
+                  <p >
                     Received {formatDateTime(activeRow.created_at)}
                   </p>
                 </div>
@@ -725,54 +730,52 @@ const ContactSubmissions = () => {
                 <button
                   type="button"
                   onClick={() => setActiveId(null)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-700"
+
                 >
                   <FaTimesCircle />
                 </button>
               </div>
             </div>
 
-            <div className="space-y-6 px-6 py-6">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <div >
+              <div >
+                <div >
+                  <p >
                     Email
                   </p>
-                  <p className="mt-2 text-sm font-semibold text-slate-950">
+                  <p >
                     {activeRow.email || "-"}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <div >
+                  <p >
                     Subject
                   </p>
-                  <p className="mt-2 text-sm font-semibold text-slate-950">
+                  <p >
                     {activeRow.subject_label || "-"}
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex flex-wrap items-center gap-3">
+              <div >
+                <div >
                   <span
-                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      getStatusMeta(activeRow.status).chip
-                    }`}
+
                   >
                     {getStatusMeta(activeRow.status).label}
                   </span>
-                  <span className="text-xs text-slate-500">
+                  <span >
                     Updated {formatDateTime(activeRow.updated_at)}
                   </span>
                   {activeRow.resolved_at ? (
-                    <span className="text-xs text-slate-500">
+                    <span >
                       Resolved {formatDateTime(activeRow.resolved_at)}
                     </span>
                   ) : null}
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div >
                   {STATUS_OPTIONS.map((option) => {
                     const isActive =
                       normalizeStatus(activeRow.status) === option.value;
@@ -789,11 +792,7 @@ const ContactSubmissions = () => {
                           )
                         }
                         disabled={savingKey.startsWith(`${activeRow.id}:`)}
-                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                          isActive
-                            ? "bg-slate-900 text-white"
-                            : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                        } disabled:opacity-60`}
+
                       >
                         {option.label}
                       </button>
@@ -802,35 +801,35 @@ const ContactSubmissions = () => {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex items-center justify-between gap-4">
+              <div >
+                <div >
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    <p >
                       Message
                     </p>
-                    <h3 className="mt-2 text-lg font-bold text-slate-950">
+                    <h3 >
                       {activeRow.subject_label || "Contact message"}
                     </h3>
                   </div>
 
                   <a
                     href={buildReplyMailto(activeRow)}
-                    className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
+
                   >
-                    <FaEnvelope className="text-sm" />
+                    <FaEnvelope  />
                     Reply by email
                   </a>
                 </div>
 
-                <div className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700">
+                <div >
                   {activeRow.message || "-"}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex items-center gap-2">
-                  <FaStickyNote className="text-slate-400" />
-                  <h3 className="text-lg font-bold text-slate-950">
+              <div >
+                <div >
+                  <FaStickyNote  />
+                  <h3 >
                     Internal notes
                   </h3>
                 </div>
@@ -840,12 +839,12 @@ const ContactSubmissions = () => {
                   onChange={(event) =>
                     updateNoteDraft(activeRow.id, event.target.value)
                   }
-                  className="mt-4 min-h-[180px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+
                   placeholder="Add follow-up notes, ownership details, or resolution context..."
                 />
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-slate-500">
+                <div >
+                  <p >
                     Saved notes stay attached to this submission for the admin
                     team.
                   </p>
@@ -856,10 +855,10 @@ const ContactSubmissions = () => {
                       !activeNoteChanged ||
                       savingKey.startsWith(`${activeRow.id}:`)
                     }
-                    className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+
                   >
                     {savingKey.startsWith(`${activeRow.id}:`) ? (
-                      <FaSpinner className="animate-spin" />
+                      <FaSpinner  />
                     ) : (
                       <FaCheckCircle />
                     )}

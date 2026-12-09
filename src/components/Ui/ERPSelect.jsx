@@ -127,7 +127,7 @@ export const ERPMultiSelect = ({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full ${className}`}
+
       onKeyDown={handleKeyDown}
     >
       {/* Trigger Button */}
@@ -135,45 +135,34 @@ export const ERPMultiSelect = ({
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className={`
-          w-full px-4 py-2.5
-          border-2 border-slate-200
-          rounded-lg
-          bg-white text-left
-          transition-all duration-200
-          focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-50
-          hover:border-slate-300
-          disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed
-          ${error ? "border-red-500 focus:border-red-500 focus:ring-red-50" : ""}
-          ${isOpen ? "border-blue-600 ring-2 ring-blue-50" : ""}
-        `}
+
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
+        <div >
+          <div >
             {Icon && (
-              <Icon className="text-slate-400 flex-shrink-0" size={18} />
+              <Icon  size={18} />
             )}
 
             {selected.length === 0 ? (
-              <span className="text-slate-400">{placeholder}</span>
+              <span >{placeholder}</span>
             ) : (
-              <div className="flex items-center flex-wrap gap-2">
+              <div >
                 {selected.slice(0, 2).map((option) => (
                   <span
                     key={option.value}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-700"
+
                   >
                     {option.label}
                     <button
                       onClick={(e) => handleRemoveTag(option.value, e)}
-                      className="hover:text-blue-900"
+
                     >
                       <X size={14} />
                     </button>
                   </span>
                 ))}
                 {selected.length > 2 && (
-                  <span className="text-sm text-slate-600 font-medium">
+                  <span >
                     +{selected.length - 2} more
                   </span>
                 )}
@@ -183,27 +172,27 @@ export const ERPMultiSelect = ({
 
           <ChevronDown
             size={18}
-            className={`flex-shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+
           />
         </div>
       </button>
 
       {/* Count Badge */}
       {showCount && selected.length > 0 && (
-        <span className="absolute -top-2 -right-2 inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-white bg-blue-600 rounded-full">
+        <span >
           {selected.length}
         </span>
       )}
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white border-2 border-slate-200 rounded-lg shadow-lg z-50 animate-slide-up">
+        <div >
           {/* Search Input */}
           {searchable && (
-            <div className="p-3 border-b border-slate-100 sticky top-0 bg-white rounded-t-lg">
-              <div className="relative">
+            <div >
+              <div >
                 <Search
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"
+
                   size={16}
                 />
                 <input
@@ -215,16 +204,16 @@ export const ERPMultiSelect = ({
                     setSearchTerm(e.target.value);
                     setHighlightedIndex(0);
                   }}
-                  className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-md focus:outline-none focus:border-blue-600 text-sm"
+
                 />
               </div>
             </div>
           )}
 
           {/* Options List */}
-          <div className="max-h-64 overflow-y-auto">
+          <div >
             {filteredOptions.length === 0 ? (
-              <div className="p-4 text-center text-slate-500 text-sm">
+              <div >
                 No options found
               </div>
             ) : groupedOptions ? (
@@ -239,7 +228,7 @@ export const ERPMultiSelect = ({
               ).map(([group, groupItems]) => (
                 <div key={group}>
                   {/* Group Header */}
-                  <div className="px-4 py-2 bg-slate-50 font-semibold text-sm text-slate-700 border-b border-slate-100">
+                  <div >
                     {group}
                   </div>
 
@@ -249,39 +238,34 @@ export const ERPMultiSelect = ({
                       key={option.value}
                       type="button"
                       onClick={() => handleSelectOption(option)}
-                      className={`
-                        w-full px-4 py-2.5 text-left flex items-center gap-3
-                        transition-all duration-150
-                        ${highlightedIndex === filteredOptions.indexOf(option) ? "bg-blue-50" : "hover:bg-slate-50"}
-                        ${isSelected(option.value) ? "bg-blue-50 border-l-4 border-blue-600" : ""}
-                      `}
+
                     >
                       {/* Checkbox */}
                       <div
-                        className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 ${isSelected(option.value) ? "bg-blue-600 border-blue-600" : "border-slate-300"}`}
+
                       >
                         {isSelected(option.value) && (
-                          <Check size={14} className="text-white" />
+                          <Check size={14}  />
                         )}
                       </div>
 
                       {/* Option Content */}
-                      <div className="flex-1 min-w-0">
+                      <div >
                         {renderOption ? (
                           renderOption(option)
                         ) : (
-                          <div className="flex items-center gap-2">
+                          <div >
                             {option.icon && (
-                              <span className="text-lg flex-shrink-0">
+                              <span >
                                 {option.icon}
                               </span>
                             )}
-                            <div className="truncate">
-                              <p className="font-medium text-slate-900 truncate">
+                            <div >
+                              <p >
                                 {option.label}
                               </p>
                               {option.description && (
-                                <p className="text-xs text-slate-500">
+                                <p >
                                   {option.description}
                                 </p>
                               )}
@@ -292,7 +276,7 @@ export const ERPMultiSelect = ({
 
                       {/* Badge */}
                       {option.badge && (
-                        <span className="text-xs font-medium text-slate-600 bg-slate-100 px-2 py-1 rounded flex-shrink-0">
+                        <span >
                           {option.badge}
                         </span>
                       )}
@@ -312,40 +296,34 @@ export const ERPMultiSelect = ({
                     selected.length >= maxSelected &&
                     !isSelected(option.value)
                   }
-                  className={`
-                    w-full px-4 py-2.5 text-left flex items-center gap-3
-                    transition-all duration-150
-                    disabled:opacity-50 disabled:cursor-not-allowed
-                    ${highlightedIndex === idx ? "bg-blue-50" : "hover:bg-slate-50"}
-                    ${isSelected(option.value) ? "bg-blue-50 border-l-4 border-blue-600" : ""}
-                  `}
+
                 >
                   {/* Checkbox */}
                   <div
-                    className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 ${isSelected(option.value) ? "bg-blue-600 border-blue-600" : "border-slate-300"}`}
+
                   >
                     {isSelected(option.value) && (
-                      <Check size={14} className="text-white" />
+                      <Check size={14}  />
                     )}
                   </div>
 
                   {/* Option Content */}
-                  <div className="flex-1 min-w-0">
+                  <div >
                     {renderOption ? (
                       renderOption(option)
                     ) : (
-                      <div className="flex items-center gap-2">
+                      <div >
                         {option.icon && (
-                          <span className="text-lg flex-shrink-0">
+                          <span >
                             {option.icon}
                           </span>
                         )}
-                        <div className="truncate">
-                          <p className="font-medium text-slate-900 truncate">
+                        <div >
+                          <p >
                             {option.label}
                           </p>
                           {option.description && (
-                            <p className="text-xs text-slate-500">
+                            <p >
                               {option.description}
                             </p>
                           )}
@@ -356,7 +334,7 @@ export const ERPMultiSelect = ({
 
                   {/* Badge */}
                   {option.badge && (
-                    <span className="text-xs font-medium text-slate-600 bg-slate-100 px-2 py-1 rounded flex-shrink-0">
+                    <span >
                       {option.badge}
                     </span>
                   )}
@@ -367,7 +345,7 @@ export const ERPMultiSelect = ({
 
           {/* Max Selected Warning */}
           {maxSelected && selected.length >= maxSelected && (
-            <div className="px-4 py-2 bg-amber-50 border-t border-amber-100 text-xs text-amber-700 font-medium">
+            <div >
               Maximum {maxSelected} items selected
             </div>
           )}
@@ -376,9 +354,9 @@ export const ERPMultiSelect = ({
 
       {/* Error Message */}
       {error && (
-        <div className="flex items-center gap-2 mt-2 text-red-600">
+        <div >
           <AlertCircle size={16} />
-          <span className="text-sm">{error}</span>
+          <span >{error}</span>
         </div>
       )}
     </div>
@@ -472,7 +450,7 @@ export const ERPSelect = ({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full ${className}`}
+
       onKeyDown={handleKeyDown}
     >
       {/* Trigger Button */}
@@ -480,55 +458,44 @@ export const ERPSelect = ({
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className={`
-          w-full px-4 py-2.5
-          border-2 border-slate-200
-          rounded-lg
-          bg-white text-left
-          transition-all duration-200
-          focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-50
-          hover:border-slate-300
-          disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed
-          ${error ? "border-red-500 focus:border-red-500 focus:ring-red-50" : ""}
-          ${isOpen ? "border-blue-600 ring-2 ring-blue-50" : ""}
-        `}
+
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
+        <div >
+          <div >
             {Icon && (
-              <Icon className="text-slate-400 flex-shrink-0" size={18} />
+              <Icon  size={18} />
             )}
             {selectedOption ? (
-              <div className="flex items-center gap-2 flex-1 min-w-0">
+              <div >
                 {selectedOption.icon && (
-                  <span className="text-lg flex-shrink-0">
+                  <span >
                     {selectedOption.icon}
                   </span>
                 )}
-                <span className="text-slate-900 font-medium truncate">
+                <span >
                   {selectedOption.label}
                 </span>
               </div>
             ) : (
-              <span className="text-slate-400">{placeholder}</span>
+              <span >{placeholder}</span>
             )}
           </div>
           <ChevronDown
             size={18}
-            className={`flex-shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+
           />
         </div>
       </button>
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white border-2 border-slate-200 rounded-lg shadow-lg z-50 animate-slide-up">
+        <div >
           {/* Search Input */}
           {searchable && (
-            <div className="p-3 border-b border-slate-100 sticky top-0 bg-white rounded-t-lg">
-              <div className="relative">
+            <div >
+              <div >
                 <Search
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"
+
                   size={16}
                 />
                 <input
@@ -540,16 +507,16 @@ export const ERPSelect = ({
                     setSearchTerm(e.target.value);
                     setHighlightedIndex(0);
                   }}
-                  className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-md focus:outline-none focus:border-blue-600 text-sm"
+
                 />
               </div>
             </div>
           )}
 
           {/* Options List */}
-          <div className="max-h-64 overflow-y-auto">
+          <div >
             {filteredOptions.length === 0 ? (
-              <div className="p-4 text-center text-slate-500 text-sm">
+              <div >
                 No options found
               </div>
             ) : (
@@ -558,28 +525,23 @@ export const ERPSelect = ({
                   key={option.value}
                   type="button"
                   onClick={() => handleSelectOption(option)}
-                  className={`
-                    w-full px-4 py-2.5 text-left flex items-center gap-3
-                    transition-all duration-150
-                    ${highlightedIndex === idx ? "bg-blue-50" : "hover:bg-slate-50"}
-                    ${value === option.value ? "bg-blue-50 border-l-4 border-blue-600" : ""}
-                  `}
+
                 >
                   {/* Checkmark */}
                   {value === option.value && (
-                    <Check size={18} className="text-blue-600 flex-shrink-0" />
+                    <Check size={18}  />
                   )}
 
                   {/* Option Content */}
-                  <div className="flex-1">
+                  <div >
                     {option.icon && (
-                      <span className="text-lg flex-shrink-0">
+                      <span >
                         {option.icon}
                       </span>
                     )}
-                    <p className="font-medium text-slate-900">{option.label}</p>
+                    <p >{option.label}</p>
                     {option.description && (
-                      <p className="text-xs text-slate-500">
+                      <p >
                         {option.description}
                       </p>
                     )}
@@ -587,7 +549,7 @@ export const ERPSelect = ({
 
                   {/* Badge */}
                   {option.badge && (
-                    <span className="text-xs font-medium text-slate-600 bg-slate-100 px-2 py-1 rounded flex-shrink-0">
+                    <span >
                       {option.badge}
                     </span>
                   )}
@@ -600,9 +562,9 @@ export const ERPSelect = ({
 
       {/* Error Message */}
       {error && (
-        <div className="flex items-center gap-2 mt-2 text-red-600">
+        <div >
           <AlertCircle size={16} />
-          <span className="text-sm">{error}</span>
+          <span >{error}</span>
         </div>
       )}
     </div>

@@ -1,12 +1,14 @@
+import CommonTable from "./Ui/CommonTable";
 // PermissionManagement.jsx
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import { buildUrl } from "../api";
 import Cookies from "js-cookie";
+import "./Permissionmangement.css";
 import PermissionsMatrix from "./PermissionsMatrix";
 import {
   deletePermission as deleteStoredPermission,
-  listActivities,
   listPermissions as listStoredPermissions,
   listRoles as listStoredRoles,
   listUsers as listStoredUsers,
@@ -20,24 +22,18 @@ import {
 } from "../utils/rbacCatalog";
 import { useToast } from "./Ui/ToastProvider";
 import {
-  FaBell,
-  FaCheck,
   FaChevronLeft,
   FaChevronRight,
+  FaDownload,
   FaEdit,
-  FaFilter,
-  FaInfoCircle,
   FaSearch,
   FaTrash,
   FaPlus,
-  FaLock,
   FaKey,
   FaShieldAlt,
   FaUsers,
   FaUserShield,
 } from "react-icons/fa";
-
-const joinClasses = (...classes) => classes.filter(Boolean).join(" ");
 
 const normalizePermissionList = (values = []) =>
   Array.from(
@@ -47,12 +43,6 @@ const normalizePermissionList = (values = []) =>
         .filter(Boolean),
     ),
   );
-
-const getEffectivePermissionList = (value = {}) => {
-  const serverEffective = normalizePermissionList(value?.effective_permissions);
-  if (serverEffective.length) return serverEffective;
-  return expandPermissionSet(value?.permissions || []);
-};
 
 const mergeRoleCatalog = (remoteRoles = [], localRoles = []) => {
   const roleMap = new Map();
@@ -111,20 +101,6 @@ const mergePermissionCatalog = (remotePermissions = [], localPermissions = []) =
   );
 };
 
-const PAGE_CLASS =
-  "mx-auto w-full max-w-[1720px] space-y-4 bg-[radial-gradient(circle_at_top,rgba(76,53,242,0.035),transparent_28%),linear-gradient(180deg,#ffffff_0%,#fcfdff_100%)] px-2 py-3 sm:px-3 md:px-4";
-const PANEL_CLASS =
-  "overflow-hidden rounded-md border border-slate-200 bg-white shadow-none";
-const CARD_CLASS =
-  "overflow-hidden rounded-md border border-slate-200 bg-white shadow-none";
-const FIELD_CLASS =
-  "h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#4C35F2] focus:bg-white focus:ring-0 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
-const TEXTAREA_CLASS = joinClasses(FIELD_CLASS, "min-h-[112px] resize-y py-3");
-const PRIMARY_BUTTON_CLASS =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-[#4C35F2] bg-[#4C35F2] px-4 text-sm font-semibold text-white transition hover:bg-[#3E29DE] disabled:cursor-not-allowed disabled:opacity-60";
-const SECONDARY_BUTTON_CLASS =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60";
-
 const formatDateLabel = (value) => {
   if (!value) return "Not tracked";
   const date = new Date(value);
@@ -132,50 +108,84 @@ const formatDateLabel = (value) => {
   return date.toLocaleDateString();
 };
 
-const formatRelativeTime = (value) => {
-  if (!value) return "Just now";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Just now";
+const ROLE_ACCESS_MODULES = [
+  { key: "products", label: "Products" },
+  { key: "content", label: "Content" },
+  { key: "reports", label: "Reports" },
+  { key: "settings", label: "Settings" },
+];
 
-  const diffMs = Date.now() - date.getTime();
-  const diffMinutes = Math.max(0, Math.floor(diffMs / 60000));
-  if (diffMinutes < 1) return "Just now";
-  if (diffMinutes < 60) return `${diffMinutes} min ago`;
+const ROLE_PAGE_SIZE = 10;
 
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
+const getPermissionModuleKey = (permission, permissionRecords) => {
+  const record = permissionRecords.find(
+    (item) =>
+      normalizePermissionToken(item?.name || item?.id || "") === permission,
+  );
+  const moduleName = String(
+    record?.module || permission.split(".")[0] || "",
+  ).toLowerCase();
 
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
-
-  return date.toLocaleDateString();
-};
-
-const getActivityTone = (entry = {}) => {
-  const moduleName = String(entry.module || "").toLowerCase();
-  if (moduleName.includes("permission")) return "blue";
-  if (moduleName.includes("role")) return "emerald";
-  if (moduleName.includes("user")) return "violet";
-  return "slate";
-};
-
-const getActivityIcon = (entry = {}) => {
-  const moduleName = String(entry.module || "").toLowerCase();
-  if (moduleName.includes("permission")) return FaShieldAlt;
-  if (moduleName.includes("role")) return FaUserShield;
-  if (moduleName.includes("user")) return FaUsers;
-  return FaBell;
-};
-
-const getRoleBadgeClass = (tone) => {
-  switch (tone) {
-    case "error":
-      return "border-rose-200 bg-rose-50 text-rose-700";
-    case "warning":
-      return "border-amber-200 bg-amber-50 text-amber-700";
-    default:
-      return "border-blue-200 bg-blue-50 text-blue-700";
+  if (moduleName.includes("product")) return "products";
+  if (
+    moduleName.includes("content") ||
+    moduleName.includes("news") ||
+    moduleName.includes("article")
+  ) {
+    return "content";
   }
+  if (
+    moduleName.includes("report") ||
+    moduleName.includes("analytic") ||
+    moduleName.includes("activity")
+  ) {
+    return "reports";
+  }
+  if (
+    moduleName.includes("setting") ||
+    moduleName.includes("user") ||
+    moduleName.includes("role") ||
+    moduleName.includes("permission") ||
+    moduleName.includes("system")
+  ) {
+    return "settings";
+  }
+  return "";
+};
+
+const getRoleModuleAccess = (role, moduleKey, permissionRecords) => {
+  const granted = normalizePermissionList(role?.permissions);
+  if (granted.includes("*") || granted.includes(`${moduleKey}.*`)) return "full";
+
+  let level = "none";
+  granted.forEach((permission) => {
+    const module = getPermissionModuleKey(permission, permissionRecords);
+    if (module !== moduleKey) return;
+
+    const action = permission.split(".").pop();
+    if (action === "*" || action === "manage") {
+      level = "full";
+    } else if (
+      level !== "full" &&
+      ["create", "edit", "update", "delete", "write", "publish", "approve"].includes(
+        action,
+      )
+    ) {
+      level = "edit";
+    } else if (level === "none" && ["view", "read", "list", "export"].includes(action)) {
+      level = "view";
+    }
+  });
+  return level;
+};
+
+const getRoleAssignedValue = (user) =>
+  normalizePermissionToken(user?.role || user?.default_role || "");
+
+const csvCell = (value) => {
+  let text = String(value ?? "");
+  if (/^[=+\-@]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
 };
 
 const ModalShell = ({
@@ -196,23 +206,22 @@ const ModalShell = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-transparent p-3 sm:p-4"
+      className="admin-permission-modal-backdrop"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
         }
       }}
     >
-      <div className={joinClasses("flex min-h-full w-full items-center", placementClass)}>
+      <div className={`admin-permission-modal-position ${placementClass}`}>
         <div
-          className={joinClasses("w-full", maxWidth)}
+          className="admin-permission-modal"
+          data-max-width={maxWidth}
           onClick={(event) => event.stopPropagation()}
           role="dialog"
           aria-modal="true"
         >
-        <div className={joinClasses(PANEL_CLASS, "max-h-[calc(100vh-2rem)]")}>
-          {children}
-        </div>
+          <div className="admin-permission-modal-content">{children}</div>
         </div>
       </div>
     </div>
@@ -245,6 +254,11 @@ const PermissionManagement = () => {
   const [permissionSearch, setPermissionSearch] = useState("");
   const [permissionPage, setPermissionPage] = useState(1);
   const [matrixExpanded, setMatrixExpanded] = useState(false);
+  const [roleSearch, setRoleSearch] = useState("");
+  const [roleTypeFilter, setRoleTypeFilter] = useState("all");
+  const [accessScopeFilter, setAccessScopeFilter] = useState("all");
+  const [rolePage, setRolePage] = useState(1);
+  const [showPermissionCatalog, setShowPermissionCatalog] = useState(false);
 
   useEffect(() => {
     const token = Cookies.get("authToken");
@@ -539,95 +553,85 @@ const PermissionManagement = () => {
     }
   };
 
-  const getRoleBadgeColor = (role) => {
-    const rolePermissions = Array.isArray(role?.permissions)
-      ? role.permissions
-      : [];
-    if (
-      rolePermissions.some((permission) => String(permission || "").trim() === "*")
-    ) {
-      return "error";
-    }
-    if (
-      rolePermissions.some((permission) =>
-        String(permission || "").trim().toLowerCase().endsWith(".manage"),
-      )
-    ) {
-      return "warning";
-    }
-    return "primary";
-  };
-
+  const allUsers = listStoredUsers({ includeInactive: true });
   const displayedRoles = useMemo(
     () =>
-      [...roles].sort((a, b) => {
-        const aBuiltIn = Boolean(a?.built_in);
-        const bBuiltIn = Boolean(b?.built_in);
-
-        if (aBuiltIn !== bBuiltIn) {
-          return aBuiltIn ? -1 : 1;
-        }
-        return String(a?.title || a?.name || "").localeCompare(
-          String(b?.title || b?.name || ""),
-        );
-      }),
-    [roles],
+      roles
+        .filter((role) => {
+          const query = roleSearch.trim().toLowerCase();
+          const roleText = `${role.title || ""} ${role.name || ""} ${
+            role.description || ""
+          }`.toLowerCase();
+          if (query && !roleText.includes(query)) return false;
+          if (roleTypeFilter === "built-in" && !role.built_in) return false;
+          if (roleTypeFilter === "custom" && role.built_in) return false;
+          if (accessScopeFilter !== "all") {
+            const accessLevels = ROLE_ACCESS_MODULES.map(({ key }) =>
+              getRoleModuleAccess(role, key, permissions),
+            );
+            const hasScope =
+              accessScopeFilter === "none"
+                ? accessLevels.every((level) => level === "none")
+                : accessLevels.includes(accessScopeFilter);
+            if (!hasScope) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          if (Boolean(a?.built_in) !== Boolean(b?.built_in)) {
+            return a?.built_in ? -1 : 1;
+          }
+          return String(a?.title || a?.name || "").localeCompare(
+            String(b?.title || b?.name || ""),
+          );
+        }),
+    [accessScopeFilter, permissions, roleSearch, roleTypeFilter, roles],
   );
+  const rolePageCount = Math.max(1, Math.ceil(displayedRoles.length / ROLE_PAGE_SIZE));
 
-  const allUsers = listStoredUsers({ includeInactive: true });
-  const assignedUsers = allUsers.filter((user) => Boolean(user.role));
-  const activeUsers = allUsers.filter((user) => user.status !== "inactive");
-  const recentActivities = listActivities().slice(0, 5);
-  const activeSessionCount = Math.max(
-    4,
-    Math.min(24, activeUsers.length + Math.min(recentActivities.length, 6)),
-  );
-  const systemHealthy = !loading;
+  useEffect(() => {
+    setRolePage((page) => Math.min(Math.max(1, page), rolePageCount));
+  }, [rolePageCount]);
 
-  const workspaceStats = [
-    {
-      label: "Total Roles",
-      value: roles.length,
-      hint: "Role presets available to assign",
-      icon: FaUsers,
-      iconClass: "bg-blue-50 text-blue-600",
-      dotClass: "bg-blue-500",
-    },
-    {
-      label: "Total Permissions",
-      value: permissions.length,
-      hint: "Permission catalog entries",
-      icon: FaShieldAlt,
-      iconClass: "bg-emerald-50 text-emerald-600",
-      dotClass: "bg-emerald-500",
-    },
-    {
-      label: "Users Assigned",
-      value: assignedUsers.length,
-      hint: "Users with a default role",
-      icon: FaUserShield,
-      iconClass: "bg-violet-50 text-violet-600",
-      dotClass: "bg-violet-500",
-    },
-    {
-      label: "Active Sessions",
-      value: activeSessionCount,
-      hint: "View active sessions",
-      icon: FaKey,
-      iconClass: "bg-amber-50 text-amber-600",
-      dotClass: "bg-amber-500",
-    },
-    {
-      label: "System Status",
-      value: systemHealthy ? "Healthy" : "Syncing",
-      hint: systemHealthy
-        ? "All systems operational"
-        : "Refreshing the access workspace",
-      icon: FaCheck,
-      iconClass: systemHealthy ? "bg-cyan-50 text-cyan-600" : "bg-amber-50 text-amber-600",
-      dotClass: systemHealthy ? "bg-cyan-500" : "bg-amber-500",
-    },
-  ];
+  useEffect(() => {
+    setRolePage(1);
+  }, [roleSearch, roleTypeFilter, accessScopeFilter]);
+
+  const visibleRoles = useMemo(() => {
+    const start = (rolePage - 1) * ROLE_PAGE_SIZE;
+    return displayedRoles.slice(start, start + ROLE_PAGE_SIZE);
+  }, [displayedRoles, rolePage]);
+  const roleStart = displayedRoles.length ? (rolePage - 1) * ROLE_PAGE_SIZE + 1 : 0;
+  const roleEnd = Math.min(rolePage * ROLE_PAGE_SIZE, displayedRoles.length);
+
+  const getRoleUserCount = (role) =>
+    allUsers.filter((user) => getRoleAssignedValue(user) === role.name).length;
+
+  const exportRoles = () => {
+    const headers = [
+      "Role",
+      "Users",
+      ...ROLE_ACCESS_MODULES.map((module) => module.label),
+    ];
+    const rows = displayedRoles.map((role) => [
+      role.title || role.name,
+      getRoleUserCount(role),
+      ...ROLE_ACCESS_MODULES.map(({ key }) =>
+        getRoleModuleAccess(role, key, permissions),
+      ),
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map(csvCell).join(","))
+      .join("\r\n");
+    const link = document.createElement("a");
+    const objectUrl = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    link.href = objectUrl;
+    link.download = "roles-permissions.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+  };
 
   const filteredPermissions = useMemo(() => {
     const query = permissionSearch.trim().toLowerCase();
@@ -699,435 +703,369 @@ const PermissionManagement = () => {
     return items;
   }, [permissionPage, totalPermissionPages]);
 
-  const scrollToSection = (sectionId) => {
-    if (typeof document === "undefined") return;
-    document.getElementById(sectionId)?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  };
-
   return (
-    <div className={PAGE_CLASS}>
-      <div className="border-b border-slate-200 pb-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#4C35F2]">
-              Administration
-            </p>
-            <div className="mt-3 flex items-center gap-3">
-              <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-                Roles & Permission Management
-              </h1>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-violet-200 bg-violet-50 text-violet-600 shadow-none">
-                <FaUserShield className="text-base" />
-              </div>
-            </div>
-            <p className="mt-2 max-w-3xl text-sm text-slate-500">
-              Create role presets, review the permission catalog, and manage access
-              control across the platform.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <button
-              type="button"
-              onClick={handleCreateClick}
-              className={PRIMARY_BUTTON_CLASS}
-            >
-              <FaPlus className="text-sm" />
-              <span>Add Permission</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleOpenRoleDialog()}
-              className={SECONDARY_BUTTON_CLASS}
-            >
-              <FaUserShield className="text-sm" />
-              <span>Add Role</span>
-            </button>
-          </div>
+    <main className="admin-reference-screen admin-permission-management">
+      <header className="admin-reference-heading">
+        <div>
+          <h1>Roles &amp; permissions</h1>
+          <p>Define role-based access for products, content, reporting, and settings.</p>
         </div>
-      </div>
+        {showPermissionCatalog ? (
+          <button
+            className="admin-action-button is-primary"
+            type="button"
+            onClick={handleCreateClick}
+          >
+            <FaPlus aria-hidden="true" />
+            Add permission
+          </button>
+        ) : (
+          <button
+            className="admin-action-button is-primary"
+            type="button"
+            onClick={() => handleOpenRoleDialog()}
+          >
+            <FaPlus aria-hidden="true" />
+            Create role
+          </button>
+        )}
+      </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {workspaceStats.map((item) => {
+      <section className="admin-permission-summary-grid" aria-label="Role summary">
+        {[
+          {
+            label: "Total roles",
+            value: roles.length,
+            icon: FaUserShield,
+            tone: "blue",
+          },
+          {
+            label: "Built-in roles",
+            value: roles.filter((role) => role.built_in).length,
+            icon: FaShieldAlt,
+            tone: "green",
+          },
+          {
+            label: "Custom roles",
+            value: roles.filter((role) => !role.built_in).length,
+            icon: FaUsers,
+            tone: "orange",
+          },
+          {
+            label: "Permissions",
+            value: permissions.length,
+            icon: FaKey,
+            tone: "purple",
+          },
+        ].map((item) => {
           const Icon = item.icon;
-
           return (
-            <div key={item.label} className={CARD_CLASS}>
-              <div className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5">
-                <div>
-                  <p className="text-sm font-medium text-slate-500">{item.label}</p>
-                  <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
-                    {item.value}
-                  </p>
-                  <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-                    <span className={joinClasses("h-2.5 w-2.5 rounded-full", item.dotClass)} />
-                    <span>{item.hint}</span>
-                  </div>
-                </div>
-                <div
-                  className={joinClasses(
-                    "flex h-12 w-12 shrink-0 items-center justify-center rounded-md",
-                    item.iconClass,
-                  )}
-                >
-                  <Icon className="text-lg" />
-                </div>
+            <article className="admin-permission-summary-card" key={item.label}>
+              <span className={`admin-permission-summary-icon tone-${item.tone}`}>
+                <Icon aria-hidden="true" />
+              </span>
+              <div className="admin-permission-summary-copy">
+                <div className="admin-permission-summary-value">{item.value}</div>
+                <div className="admin-permission-summary-label">{item.label}</div>
               </div>
-            </div>
+            </article>
           );
         })}
-      </div>
-
-      <section id="role-presets" className={PANEL_CLASS}>
-        <div className="flex flex-col gap-4 border-b border-slate-200 px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Role Presets</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Click a role card to edit its title, description, or permission matrix.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => scrollToSection("role-presets")}
-            className={SECONDARY_BUTTON_CLASS}
-          >
-            View All Roles
-            <FaChevronRight className="text-xs" />
-          </button>
-        </div>
-
-        <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-5">
-          {displayedRoles.map((role) => {
-            const badgeTone = getRoleBadgeColor(role);
-            const permissionCount = getEffectivePermissionList(role).length;
-
-            return (
-              <button
-                key={role.id || role.name}
-                type="button"
-                onClick={() => handleOpenRoleDialog(role)}
-                className="group relative rounded-md border border-slate-200 bg-white p-4 text-left shadow-none transition hover:border-blue-200 hover:bg-blue-50/20"
-              >
-                {role.built_in ? (
-                  <span className="absolute right-4 top-4 inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-700">
-                    Built-in
-                  </span>
-                ) : null}
-
-                <div className="max-w-[210px]">
-                  <h3 className="text-lg font-bold tracking-[-0.03em] text-slate-900">
-                    {role.title || role.name}
-                  </h3>
-                  <span
-                    className={joinClasses(
-                    "mt-3 inline-flex items-center rounded-md border px-2.5 py-1 text-[11px] font-semibold",
-                      getRoleBadgeClass(badgeTone),
-                    )}
-                  >
-                    {role.name}
-                  </span>
-                  <p className="mt-3 min-h-[54px] text-sm leading-6 text-slate-500">
-                    {role.description || "No description configured for this role."}
-                  </p>
-                </div>
-
-                <div className="mt-5 space-y-2 text-xs text-slate-500">
-                  <div className="flex items-center gap-2">
-                    <FaShieldAlt className="text-[11px] text-slate-400" />
-                    <span>{permissionCount} permissions</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <FaKey className="text-[11px] text-slate-400" />
-                    <span>Created: {formatDateLabel(role.created_at)}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <FaUserShield className="text-[11px] text-slate-400" />
-                    <span>ID: {role.id || role.name}</span>
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-4">
-        <section id="permission-matrix" className={PANEL_CLASS}>
-          <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-3 py-4 sm:px-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                  Permission Matrix (Catalog)
-                </p>
-                <FaInfoCircle className="text-sm text-slate-400" />
-              </div>
+      <nav className="admin-workspace-tabs" aria-label="User access sections">
+        <Link className="admin-workspace-tab" to="/user-management">
+          Users
+        </Link>
+        <span className="admin-workspace-tab is-active" aria-current="page">
+          Roles &amp; Permissions
+        </span>
+      </nav>
+
+      <section className="admin-reference-table-card">
+        {showPermissionCatalog ? (
+          <>
+            <div className="admin-reference-toolbar admin-permission-toolbar">
+              <button
+                type="button"
+                className="admin-permission-back"
+                onClick={() => setShowPermissionCatalog(false)}
+              >
+                <FaChevronLeft aria-hidden="true" />
+                Back to roles
+              </button>
+              <label className="admin-reference-search">
+                <FaSearch aria-hidden="true" />
+                <input
+                  type="search"
+                  value={permissionSearch}
+                  onChange={(event) => setPermissionSearch(event.target.value)}
+                  placeholder="Search permissions..."
+                  aria-label="Search permissions"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setMatrixExpanded(true)}
+                title="View permission matrix"
+              >
+                <FaShieldAlt aria-hidden="true" />
+                View matrix
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setMatrixExpanded(true)}
-              className={SECONDARY_BUTTON_CLASS}
-            >
-              View Full Screen
-              <FaChevronRight className="text-xs" />
-            </button>
-          </div>
 
-          <div className="p-3 sm:p-4">
-            <PermissionsMatrix
-              permissions={permissions.map((permission) => permission.name)}
-              readOnly
-              showHeader={false}
-              className="space-y-0"
-            />
-          </div>
-        </section>
+            <div className="admin-reference-table-scroll">
+              <CommonTable className="hooks-table-compact">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Permission</th>
+                    <th>Description</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr><td colSpan={5}>Loading permissions...</td></tr>
+                  ) : visiblePermissions.length === 0 ? (
+                    <tr><td colSpan={5}>No permissions found.</td></tr>
+                  ) : (
+                    visiblePermissions.map((permission) => (
+                      <tr key={permission.id}>
+                        <td>{permission.id}</td>
+                        <td>
+                          <span className="hooks-table-permission-code">
+                            <FaKey aria-hidden="true" />
+                            {permission.name}
+                          </span>
+                        </td>
+                        <td>{permission.description || "No description"}</td>
+                        <td>{formatDateLabel(permission.created_at)}</td>
+                        <td>
+                          <div className="hooks-table-permission-actions">
+                            <button
+                              type="button"
+                              onClick={() => handleEditClick(permission)}
+                              title="Edit permission"
+                              aria-label={`Edit ${permission.name}`}
+                            >
+                              <FaEdit aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(permission.id)}
+                              title="Delete permission"
+                              aria-label={`Delete ${permission.name}`}
+                            >
+                              <FaTrash aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </CommonTable>
+            </div>
 
-        <section id="all-permissions" className={PANEL_CLASS}>
-          <div className="flex flex-col gap-4 border-b border-slate-200 px-3 py-4 sm:px-4">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">All Permissions</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Showing {permissionStart}-{permissionEnd} of {filteredPermissions.length} permissions
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-[260px] flex-1">
-                  <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
-                  <input
-                    value={permissionSearch}
-                    onChange={(event) => setPermissionSearch(event.target.value)}
-                    placeholder="Search permissions..."
-                    className={joinClasses(FIELD_CLASS, "pl-11")}
-                  />
-                </div>
+            <div className="admin-reference-pagination admin-permission-pagination">
+              <p>
+                {filteredPermissions.length
+                  ? `Showing ${permissionStart} to ${permissionEnd} of ${filteredPermissions.length} permissions`
+                  : "No permissions available"}
+              </p>
+              <div className="admin-reference-pagination-controls">
                 <button
                   type="button"
-                  onClick={() => {
-                    setPermissionSearch("");
-                    setPermissionPage(1);
-                  }}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 shadow-none transition hover:bg-slate-50"
-                  aria-label="Clear permission search"
+                  onClick={() => setPermissionPage((page) => Math.max(1, page - 1))}
+                  disabled={permissionPage <= 1}
+                  aria-label="Previous page"
                 >
-                  <FaFilter className="text-sm" />
+                  <FaChevronLeft aria-hidden="true" />
+                </button>
+                {paginationItems.map((item) =>
+                  typeof item === "string" ? (
+                    <span key={item}>...</span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setPermissionPage(item)}
+                      className={permissionPage === item ? "is-active" : ""}
+                      aria-current={permissionPage === item ? "page" : undefined}
+                    >
+                      {item}
+                    </button>
+                  ),
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPermissionPage((page) => Math.min(totalPermissionPages, page + 1))
+                  }
+                  disabled={permissionPage >= totalPermissionPages}
+                  aria-label="Next page"
+                >
+                  <FaChevronRight aria-hidden="true" />
                 </button>
               </div>
             </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left">
-              <thead className="bg-slate-50">
-                <tr className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                  <th className="px-4 py-3 sm:px-6">ID</th>
-                  <th className="px-4 py-3">Permission</th>
-                  <th className="px-4 py-3">Description</th>
-                  <th className="px-4 py-3">Created</th>
-                  <th className="px-4 py-3 sm:px-6">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="px-6 py-10 text-center text-sm text-slate-500"
-                    >
-                      Loading permissions...
-                    </td>
-                  </tr>
-                ) : visiblePermissions.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="px-6 py-10 text-center text-sm text-slate-500"
-                    >
-                      No permissions found.
-                    </td>
-                  </tr>
-                ) : (
-                  visiblePermissions.map((permission) => (
-                    <tr
-                      key={permission.id}
-                      className="border-t border-slate-200 text-sm transition hover:bg-slate-50/80"
-                    >
-                      <td className="px-4 py-4 sm:px-6 text-slate-600">
-                        {permission.id}
-                      </td>
-                      <td className="px-4 py-4">
-                        <span className="inline-flex items-center gap-2 rounded-md border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
-                          <FaKey className="text-[11px]" />
-                          {permission.name}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 text-slate-600">
-                        {permission.description || "No description"}
-                      </td>
-                      <td className="px-4 py-4 text-slate-600">
-                        {formatDateLabel(permission.created_at)}
-                      </td>
-                      <td className="px-4 py-4 sm:px-6">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleEditClick(permission)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-none transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                            title="Edit permission"
-                          >
-                            <FaEdit className="text-sm" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(permission.id)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-none transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-                            title="Delete permission"
-                          >
-                            <FaTrash className="text-sm" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="flex flex-col gap-3 border-t border-slate-200 px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-            <p className="text-xs text-slate-500">
-              {filteredPermissions.length
-                ? `Showing ${permissionStart} to ${permissionEnd} of ${filteredPermissions.length} permissions`
-                : "No permissions available"}
-            </p>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPermissionPage((page) => Math.max(1, page - 1))}
-                disabled={permissionPage <= 1}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 shadow-none transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="Previous page"
-              >
-                <FaChevronLeft className="text-xs" />
-              </button>
-
-              {paginationItems.map((item) =>
-                typeof item === "string" ? (
-                  <span key={item} className="px-2 text-sm text-slate-400">
-                    ...
-                  </span>
-                ) : (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setPermissionPage(item)}
-                    className={joinClasses(
-                      "inline-flex h-9 min-w-9 items-center justify-center rounded-md border px-3 text-sm font-semibold shadow-none transition",
-                      permissionPage === item
-                        ? "border-blue-200 bg-blue-50 text-blue-700"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700",
-                    )}
-                  >
-                    {item}
-                  </button>
-                ),
-              )}
-
-              <button
-                type="button"
-                onClick={() =>
-                  setPermissionPage((page) => Math.min(totalPermissionPages, page + 1))
-                }
-                disabled={permissionPage >= totalPermissionPages}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 shadow-none transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="Next page"
-              >
-                <FaChevronRight className="text-xs" />
-              </button>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <section id="recent-activity" className={PANEL_CLASS}>
-        <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-3 py-4 sm:px-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Recent Activity</h2>
-            <p className="mt-1 text-sm text-slate-500">Latest RBAC changes and updates.</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => scrollToSection("recent-activity")}
-            className={SECONDARY_BUTTON_CLASS}
-          >
-            View All
-            <FaChevronRight className="text-xs" />
-          </button>
-        </div>
-
-        <div className="space-y-3 p-4">
-          {recentActivities.length ? (
-            recentActivities.map((entry) => {
-              const ActivityIcon = getActivityIcon(entry);
-              const tone = getActivityTone(entry);
-              const toneClass =
-                tone === "blue"
-                  ? "border-blue-100 bg-blue-50 text-blue-600"
-                  : tone === "emerald"
-                    ? "border-emerald-100 bg-emerald-50 text-emerald-600"
-                    : tone === "violet"
-                      ? "border-violet-100 bg-violet-50 text-violet-600"
-                      : "border-slate-200 bg-slate-50 text-slate-600";
-
-              return (
-                <article
-                  key={entry.id}
-                  className="rounded-md border border-slate-200 bg-slate-50/70 p-4 shadow-none transition hover:border-blue-200 hover:bg-blue-50/30"
+          </>
+        ) : (
+          <>
+            <div className="admin-reference-toolbar admin-permission-toolbar">
+              <label className="admin-reference-search">
+                <FaSearch aria-hidden="true" />
+                <input
+                  type="search"
+                  value={roleSearch}
+                  onChange={(event) => setRoleSearch(event.target.value)}
+                  placeholder="Search by name, model or SKU..."
+                  aria-label="Search roles"
+                />
+              </label>
+              <label className="admin-permission-filter">
+                <span className="sr-only">Role type</span>
+                <select
+                  value={roleTypeFilter}
+                  onChange={(event) => setRoleTypeFilter(event.target.value)}
+                  aria-label="Filter by role type"
                 >
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={joinClasses(
-                        "mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md border",
-                        toneClass,
-                      )}
-                    >
-                      <ActivityIcon className="text-sm" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-900">
-                        {String(entry.target || "").trim()
-                          ? `${entry.module || "Item"} "${entry.target}" ${String(
-                              entry.action || "",
-                            ).replace(/_/g, " ")}`
-                          : `${entry.module || "Item"} ${String(
-                              entry.action || "",
-                            ).replace(/_/g, " ")}`}
-                      </p>
-                      <p className="mt-1 text-sm leading-6 text-slate-600">
-                        {entry.note || "No additional details available."}
-                      </p>
-                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                        <span>by {entry.actor || "System"}</span>
-                        <span className="text-slate-300">|</span>
-                        <span>{formatRelativeTime(entry.at)}</span>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })
-          ) : (
-            <div className="border border-dashed border-slate-200 bg-slate-50 px-5 py-8 text-center text-sm text-slate-500">
-              No recent activity yet.
+                  <option value="all">Role type: All</option>
+                  <option value="built-in">Built-in</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </label>
+              <label className="admin-permission-filter">
+                <span className="sr-only">Access scope</span>
+                <select
+                  value={accessScopeFilter}
+                  onChange={(event) => setAccessScopeFilter(event.target.value)}
+                  aria-label="Filter by access scope"
+                >
+                  <option value="all">Access scope: All</option>
+                  <option value="full">Full access</option>
+                  <option value="edit">Can edit</option>
+                  <option value="view">View only</option>
+                  <option value="none">No access</option>
+                </select>
+              </label>
+              <button type="button" onClick={exportRoles} className="admin-permission-export">
+                <FaDownload aria-hidden="true" />
+                Export
+              </button>
             </div>
-          )}
-        </div>
+
+            <div className="admin-reference-table-scroll">
+              <CommonTable className="hooks-table-compact">
+                <thead>
+                  <tr>
+                    <th className="hooks-table-permission-col-role">Role</th>
+                    <th className="hooks-table-permission-col-users">Users</th>
+                    {ROLE_ACCESS_MODULES.map((module) => (
+                      <th key={module.key}>{module.label}</th>
+                    ))}
+                    <th className="hooks-table-permission-col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr><td colSpan={7}>Loading roles and permissions...</td></tr>
+                  ) : visibleRoles.length === 0 ? (
+                    <tr><td colSpan={7}>No roles match the current search or filters.</td></tr>
+                  ) : (
+                    visibleRoles.map((role) => (
+                      <tr key={role.id || role.name}>
+                        <td>
+                          <span className="hooks-table-permission-role">
+                            {role.title || role.name}
+                          </span>
+                        </td>
+                        <td>{getRoleUserCount(role)}</td>
+                        {ROLE_ACCESS_MODULES.map((module) => {
+                          const level = getRoleModuleAccess(role, module.key, permissions);
+                          const label = {
+                            full: "Full",
+                            edit: "Edit",
+                            view: "View",
+                            none: "None",
+                          }[level];
+                          return (
+                            <td key={module.key}>
+                              <span
+                                className="hooks-table-permission-level"
+                                data-level={level}
+                              >
+                                {label}
+                              </span>
+                            </td>
+                          );
+                        })}
+                        <td>
+                          <div className="hooks-table-permission-actions">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenRoleDialog(role)}
+                              title={role.built_in ? "View role" : "Edit role"}
+                              aria-label={`${role.built_in ? "View" : "Edit"} ${
+                                role.title || role.name
+                              }`}
+                            >
+                              <FaEdit aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </CommonTable>
+            </div>
+
+            <div className="admin-reference-pagination admin-permission-pagination">
+              <p>
+                Showing {roleStart}-{roleEnd} of {displayedRoles.length} roles
+              </p>
+              <div className="admin-reference-pagination-controls">
+                <button
+                  type="button"
+                  onClick={() => setRolePage((page) => Math.max(1, page - 1))}
+                  disabled={rolePage <= 1}
+                  aria-label="Previous page"
+                >
+                  <FaChevronLeft aria-hidden="true" />
+                </button>
+                {Array.from({ length: rolePageCount }, (_, index) => index + 1)
+                  .slice(Math.max(0, rolePage - 2), rolePage + 1)
+                  .map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setRolePage(page)}
+                      className={rolePage === page ? "is-active" : ""}
+                      aria-current={rolePage === page ? "page" : undefined}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                <button
+                  type="button"
+                  onClick={() => setRolePage((page) => Math.min(rolePageCount, page + 1))}
+                  disabled={rolePage >= rolePageCount}
+                  aria-label="Next page"
+                >
+                  <FaChevronRight aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className="admin-permission-catalog-link">
+              <button type="button" onClick={() => setShowPermissionCatalog(true)}>
+                Manage permission catalog ({permissions.length})
+              </button>
+            </div>
+          </>
+        )}
       </section>
 
       <ModalShell
@@ -1136,24 +1074,23 @@ const PermissionManagement = () => {
         maxWidth="max-w-7xl"
         placement="center"
       >
-        <div className="border-b border-slate-200 px-4 py-4 sm:px-5">
-          <div className="flex items-start justify-between gap-4">
+        <div className="admin-permission-modal-header">
+          <div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+              <p className="admin-permission-modal-eyebrow">
                 Permission Matrix
               </p>
-              <h2 className="mt-2 text-xl font-bold text-slate-900">Catalog Matrix</h2>
+              <h2>Catalog Matrix</h2>
             </div>
             <button
               type="button"
               onClick={() => setMatrixExpanded(false)}
-              className={SECONDARY_BUTTON_CLASS}
             >
               Close
             </button>
           </div>
         </div>
-        <div className="max-h-[calc(100vh-8rem)] overflow-y-auto p-4 sm:p-5">
+        <div className="admin-permission-modal-body">
           <PermissionsMatrix
             permissions={permissions.map((permission) => permission.name)}
             readOnly
@@ -1170,20 +1107,24 @@ const PermissionManagement = () => {
         placement="center"
       >
         <form
-          className="flex max-h-[calc(100vh-2rem)] flex-col"
+          className="admin-permission-modal-form"
           onSubmit={(event) => {
             event.preventDefault();
             handleSaveRole();
           }}
         >
-          <div className="shrink-0 border-b border-slate-200 bg-slate-50 px-4 py-4 text-slate-900 sm:px-5">
-            <div className="flex items-start justify-between gap-4">
+          <div >
+            <div >
               <div>
-                <h2 className="flex items-center gap-2 text-lg font-semibold">
-                  <FaUserShield className="text-sm" />
-                  {roleDialogMode === "create" ? "Create Role" : "Edit Role"}
+                <h2>
+                  <FaUserShield  />
+                  {roleDialogMode === "create"
+                    ? "Create role"
+                    : currentRole.built_in
+                      ? "Role details"
+                      : "Edit role"}
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p>
                   Configure role identity and assign the module actions this role
                   can perform.
                 </p>
@@ -1191,94 +1132,98 @@ const PermissionManagement = () => {
               <button
                 type="button"
                 onClick={() => setRoleDialogOpen(false)}
-                className={SECONDARY_BUTTON_CLASS}
+
               >
                 Close
               </button>
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <div className="grid gap-4 p-4 md:grid-cols-3 sm:p-5">
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">
+          <div >
+            <div >
+              <label>
+                <span >
                   Role Name
                 </span>
                 <input
                   name="name"
                   value={currentRole.name}
                   onChange={handleRoleInputChange}
-                  className={FIELD_CLASS}
+
                   placeholder="news_analyst"
                   disabled={roleDialogMode === "edit" || currentRole.built_in}
                 />
-                <span className="mt-2 block text-xs text-slate-500">
+                <span >
                   Use a stable identifier like `news_analyst` or `product_editor`.
                 </span>
               </label>
 
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">
+              <label>
+                <span >
                   Title
                 </span>
                 <input
                   name="title"
                   value={currentRole.title}
                   onChange={handleRoleInputChange}
-                  className={FIELD_CLASS}
                   placeholder="News Analyst"
+                  disabled={currentRole.built_in}
                 />
-                <span className="mt-2 block text-xs text-slate-500">
+                <span >
                   Human readable label shown in the admin UI.
                 </span>
               </label>
 
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">
+              <label>
+                <span >
                   Description
                 </span>
                 <input
                   name="description"
                   value={currentRole.description}
                   onChange={handleRoleInputChange}
-                  className={FIELD_CLASS}
                   placeholder="Short summary of what this role can do"
+                  disabled={currentRole.built_in}
                 />
-                <span className="mt-2 block text-xs text-slate-500">
+                <span >
                   Keep this short and useful for admins assigning roles.
                 </span>
               </label>
             </div>
 
-            <div className="px-4 pb-4 sm:px-5 sm:pb-5">
-              <div className={joinClasses(CARD_CLASS, "p-3 sm:p-4")}>
+            <div >
+              <div >
                 <PermissionsMatrix
                   permissions={currentRole.permissions}
                   onToggle={handleToggleRolePermission}
                   title="Role Permission Matrix"
                   description="Toggle the actions this role is allowed to perform."
                   compact
+                  readOnly={currentRole.built_in}
                   maxBodyHeight="max-h-[42vh]"
                 />
               </div>
             </div>
           </div>
 
-          <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
-            <div className="flex flex-wrap justify-end gap-3">
+          <div >
+            <div >
             <button
               type="button"
               onClick={() => setRoleDialogOpen(false)}
-              className={SECONDARY_BUTTON_CLASS}
+
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={!currentRole.name.trim() || !currentRole.title.trim()}
-              className={PRIMARY_BUTTON_CLASS}
+              disabled={
+                currentRole.built_in ||
+                !currentRole.name.trim() ||
+                !currentRole.title.trim()
+              }
             >
-              {roleDialogMode === "create" ? "Create Role" : "Save Role"}
+              {roleDialogMode === "create" ? "Create role" : "Save role"}
             </button>
             </div>
           </div>
@@ -1292,82 +1237,82 @@ const PermissionManagement = () => {
         placement="left"
       >
         <form
-          className="flex max-h-[calc(100vh-2rem)] flex-col"
+          className="admin-permission-modal-form"
           onSubmit={(event) => {
             event.preventDefault();
             handleSubmit();
           }}
         >
-          <div className="shrink-0 border-b border-slate-200 bg-slate-50 px-4 py-4 text-slate-900 sm:px-5">
-            <div className="flex items-start justify-between gap-4">
+          <div >
+            <div >
               <div>
-                <h2 className="flex items-center gap-2 text-lg font-semibold">
-                  <FaShieldAlt className="text-sm" />
+                <h2 >
+                  <FaShieldAlt  />
                   {dialogMode === "create"
                     ? "Create New Permission"
                     : "Edit Permission"}
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p >
                   Add or update an RBAC permission entry in the catalog.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpenDialog(false)}
-                className={SECONDARY_BUTTON_CLASS}
+
               >
                 Close
               </button>
             </div>
           </div>
 
-          <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 sm:p-5">
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+          <div >
+            <label >
+              <span >
                 Permission Name
               </span>
               <input
                 name="name"
                 value={currentPermission.name}
                 onChange={handleInputChange}
-                className={FIELD_CLASS}
+
                 required
                 disabled={dialogMode === "edit"}
                 placeholder="create_smartphone"
               />
-              <span className="mt-2 block text-xs text-slate-500">
+              <span >
                 Unique name for the permission, for example `create_smartphone`.
               </span>
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
+            <label >
+              <span >
                 Description
               </span>
               <textarea
                 name="description"
                 value={currentPermission.description}
                 onChange={handleInputChange}
-                className={TEXTAREA_CLASS}
+
                 rows={4}
                 placeholder="Brief description of what this permission allows"
               />
             </label>
           </div>
 
-          <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
-            <div className="flex flex-wrap justify-end gap-3">
+          <div >
+            <div >
             <button
               type="button"
               onClick={() => setOpenDialog(false)}
-              className={SECONDARY_BUTTON_CLASS}
+
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!currentPermission.name.trim()}
-              className={PRIMARY_BUTTON_CLASS}
+
             >
               {dialogMode === "create" ? "Create Permission" : "Update Permission"}
             </button>
@@ -1375,7 +1320,7 @@ const PermissionManagement = () => {
           </div>
         </form>
       </ModalShell>
-    </div>
+    </main>
   );
 };
 

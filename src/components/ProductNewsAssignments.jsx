@@ -266,26 +266,26 @@ const ProductNewsAssignments = ({
   };
 
   return (
-    <section className="rounded-md border border-slate-200 bg-white">
-      <div className="border-b border-slate-200 px-4 py-4 sm:px-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+    <section >
+      <div >
+        <div >
           <div>
-            <div className="flex items-center gap-2">
-              <FaNewspaper className="text-sm text-[#4C35F2]" />
-              <h2 className="text-lg font-semibold text-slate-950">
+            <div >
+              <FaNewspaper  />
+              <h2 >
                 Linked News Articles
               </h2>
             </div>
-            <p className="mt-2 text-sm text-slate-500">
+            <p >
               Search existing news stories and manually align multiple articles
               with this {productLabel.toLowerCase()}.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 text-sm text-slate-500">
+          <div >
             <span>
               Selected:{" "}
-              <span className="font-semibold text-slate-900">
+              <span >
                 {selectedArticleIds.length}
               </span>
             </span>
@@ -294,17 +294,17 @@ const ProductNewsAssignments = ({
                 type="button"
                 onClick={handleSave}
                 disabled={saving || !isDirty}
-                className={PRIMARY_BUTTON_CLASS}
+
               >
                 {saving ? (
-                  <FaSpinner className="animate-spin text-sm" />
+                  <FaSpinner  />
                 ) : (
-                  <FaSave className="text-sm" />
+                  <FaSave  />
                 )}
                 <span>Save Linked News</span>
               </button>
             ) : (
-              <span className="inline-flex items-center rounded-md border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700">
+              <span >
                 Saved after create
               </span>
             )}
@@ -312,16 +312,16 @@ const ProductNewsAssignments = ({
         </div>
       </div>
 
-      <div className="space-y-4 px-4 py-5 sm:px-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 flex-1">
-            <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      <div >
+        <div >
+          <div >
+            <FaSearch  />
             <input
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search title, slug, primary product, or brand..."
-              className={`${FIELD_CLASS} pl-10`}
+
             />
           </div>
 
@@ -329,87 +329,87 @@ const ProductNewsAssignments = ({
             type="button"
             onClick={() => fetchLinkedNews(searchQuery, isEditMode && isDirty)}
             disabled={loading}
-            className={GHOST_BUTTON_CLASS}
+
           >
             {loading ? (
-              <FaSpinner className="animate-spin text-sm" />
+              <FaSpinner  />
             ) : (
-              <FaSearch className="text-sm" />
+              <FaSearch  />
             )}
             <span>Refresh Search</span>
           </button>
         </div>
 
         {!isEditMode ? (
-          <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">
+          <div >
             The selected articles will be linked automatically once this{" "}
             {productLabel.toLowerCase()} is created.
           </div>
         ) : null}
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="rounded-md border border-slate-200 bg-slate-50/40">
-            <div className="border-b border-slate-200 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <FaLink className="text-xs text-[#4C35F2]" />
-                <h3 className="text-sm font-semibold text-slate-900">
+        <div >
+          <div >
+            <div >
+              <div >
+                <FaLink  />
+                <h3 >
                   Selected Articles
                 </h3>
               </div>
             </div>
-            <div className="max-h-[420px] space-y-3 overflow-y-auto px-4 py-4">
+            <div >
               {selectedArticles.length ? (
                 selectedArticles.map((article) => (
                   <article
                     key={`selected-article-${article.id}`}
-                    className="rounded-md border border-slate-200 bg-white px-4 py-3"
+
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="line-clamp-2 font-semibold text-slate-900">
+                    <div >
+                      <div >
+                        <p >
                           {article.title || "Untitled article"}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p >
                           {article.slug ? `/${article.slug}` : "No slug"}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleRemoveArticle(article.id)}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+
                         title="Remove from linked news"
                       >
-                        <FaTimes className="text-xs" />
+                        <FaTimes  />
                       </button>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <div >
                       <EditorStatusChip
                         label={article.status === "published" ? "Published" : "Draft"}
                         tone={getStatusTone(article.status)}
-                        className="rounded-md"
+
                       />
                       {article.primary_product_name ? (
                         <EditorStatusChip
                           label={`Primary: ${article.primary_product_name}`}
                           tone="info"
-                          className="rounded-md"
+
                         />
                       ) : null}
                       {article.linked_product_count ? (
                         <EditorStatusChip
                           label={`${article.linked_product_count} linked products`}
                           tone="neutral"
-                          className="rounded-md"
+
                         />
                       ) : null}
                     </div>
-                    <p className="mt-3 text-xs text-slate-500">
+                    <p >
                       Updated {formatDate(article.updated_at || article.published_at)}
                     </p>
                   </article>
                 ))
               ) : (
-                <div className="rounded-md border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
+                <div >
                   No news articles selected yet. Search on the right and tick the
                   articles you want to align.
                 </div>
@@ -417,16 +417,16 @@ const ProductNewsAssignments = ({
             </div>
           </div>
 
-          <div className="rounded-md border border-slate-200 bg-white">
-            <div className="border-b border-slate-200 px-4 py-3">
-              <h3 className="text-sm font-semibold text-slate-900">
+          <div >
+            <div >
+              <h3 >
                 {searchQuery.trim() ? "Search Results" : "Recent Articles"}
               </h3>
             </div>
-            <div className="max-h-[420px] space-y-3 overflow-y-auto px-4 py-4">
+            <div >
               {loading && !searchResults.length ? (
-                <div className="py-10 text-center">
-                  <FaSpinner className="mx-auto animate-spin text-2xl text-[#4C35F2]" />
+                <div >
+                  <FaSpinner  />
                 </div>
               ) : searchResults.length ? (
                 searchResults.map((article) => {
@@ -437,66 +437,58 @@ const ProductNewsAssignments = ({
                   return (
                     <article
                       key={`search-article-${article.id}`}
-                      className={`rounded-md border px-4 py-3 transition ${
-                        isSelected
-                          ? "border-violet-200 bg-violet-50/60"
-                          : "border-slate-200 bg-white"
-                      }`}
+
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="line-clamp-2 font-semibold text-slate-900">
+                      <div >
+                        <div >
+                          <p >
                             {article.title || "Untitled article"}
                           </p>
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p >
                             {article.slug ? `/${article.slug}` : "No slug"}
                           </p>
                         </div>
                         <label
-                          className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold transition ${
-                            isSelected
-                              ? "border-violet-200 bg-violet-100 text-violet-700"
-                              : "border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                          }`}
+
                         >
                           <input
                             type="checkbox"
                             checked={Boolean(isSelected)}
                             onChange={() => handleSelectToggle(article)}
-                            className="h-4 w-4 rounded border-slate-300 text-[#4C35F2] focus:ring-[#4C35F2]"
+
                           />
                           <span>{isSelected ? "Selected" : "Select"}</span>
                         </label>
                       </div>
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <div >
                         <EditorStatusChip
                           label={article.status === "published" ? "Published" : "Draft"}
                           tone={getStatusTone(article.status)}
-                          className="rounded-md"
+
                         />
                         {article.primary_product_name ? (
                           <EditorStatusChip
                             label={`Primary: ${article.primary_product_name}`}
                             tone="neutral"
-                            className="rounded-md"
+
                           />
                         ) : null}
                         {article.linked_product_count ? (
                           <EditorStatusChip
                             label={`${article.linked_product_count} linked products`}
                             tone="neutral"
-                            className="rounded-md"
+
                           />
                         ) : null}
                       </div>
-                      <p className="mt-3 text-xs text-slate-500">
+                      <p >
                         Updated {formatDate(article.updated_at || article.published_at)}
                       </p>
                     </article>
                   );
                 })
               ) : (
-                <div className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+                <div >
                   {searchQuery.trim()
                     ? "No matching news articles were found for this search."
                     : "No recent news articles are available yet."}

@@ -2,33 +2,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import Drawer from "@mui/material/Drawer";
 import { Link, useLocation } from "react-router-dom";
 import {
-  FaArrowRight,
-  FaBolt,
   FaChartBar,
-  FaChartLine,
-  FaChevronDown,
   FaClipboardList,
   FaCog,
-  FaEnvelope,
   FaExchangeAlt,
-  FaFileAlt,
-  FaFileExcel,
-  FaHeartbeat,
   FaHome,
-  FaLaptopCode,
-  FaLink,
-  FaMemory,
   FaMobileAlt,
   FaNewspaper,
-  FaRobot,
-  FaSearch,
-  FaSignal,
-  FaStore,
-  FaSyncAlt,
-  FaTags,
   FaTimes,
-  FaTv,
-  FaUserCog,
   FaUserShield,
   FaUsers,
 } from "react-icons/fa";
@@ -38,323 +19,136 @@ import {
   getCurrentRole,
 } from "../utils/access";
 import { getRouteAccessConfig } from "../utils/routePermissions";
-import MobileXLogo from "./Ui/hooklogo";
 
-const DESKTOP_SECTIONS = [
+const SidebarLogo = () => (
+  <span className="hooks-sidebar-logo-mark" aria-hidden="true">
+    <img src="/mobilex-admin-logo.svg" alt="" />
+  </span>
+);
+
+const MENU_ITEMS = [
   {
-    title: "MAIN",
-    items: [
-      {
-        label: "Dashboard",
-        icon: FaHome,
-        path: "/dashboard",
-        prefixes: ["/dashboard"],
-      },
+    label: "Dashboard",
+    icon: FaHome,
+    path: "/dashboard",
+    prefixes: ["/dashboard"],
+    accessPaths: ["/dashboard"],
+  },
+  {
+    label: "Products",
+    icon: FaMobileAlt,
+    path: "/products/smartphones/inventory",
+    prefixes: ["/products", "/merchant-product-sync", "/create-home-appliance", "/smartphonesrating", "/edit-mobile"],
+    accessPaths: [
+      "/products/smartphones/inventory",
+      "/products/laptops/inventory",
+      "/products/tvs/inventory",
+      "/products/homeappliances/inventory",
+      "/products/smartphones/upcoming",
+      "/products/smartphones/create",
+      "/products/laptops/create",
+      "/products/tvs/create",
+      "/products/tvs/import",
+      "/products/appliances/create",
+      "/create-home-appliance",
+      "/merchant-product-sync",
+      "/smartphonesrating",
     ],
   },
   {
-    title: "CATALOG",
-    items: [
-      {
-        label: "Smartphone Catalog",
-        icon: FaMobileAlt,
-        path: "/products/smartphones/inventory",
-        prefixes: ["/products/smartphones"],
-        chevron: true,
-        children: [
-          {
-            label: "Inventory",
-            path: "/products/smartphones/inventory",
-            prefixes: ["/products/smartphones/inventory"],
-          },
-          {
-            label: "Create Smartphone",
-            path: "/products/smartphones/create",
-            prefixes: ["/products/smartphones/create"],
-          },
-          {
-            label: "Launch Pipeline",
-            path: "/products/smartphones/upcoming",
-            prefixes: ["/products/smartphones/upcoming"],
-          },
-        ],
-      },
-      {
-        label: "Laptop Catalog",
-        icon: FaLaptopCode,
-        path: "/products/laptops/inventory",
-        prefixes: ["/products/laptops"],
-        chevron: true,
-        children: [
-          {
-            label: "Inventory",
-            path: "/products/laptops/inventory",
-            prefixes: ["/products/laptops/inventory"],
-          },
-          {
-            label: "Create Laptop",
-            path: "/products/laptops/create",
-            prefixes: ["/products/laptops/create"],
-          },
-        ],
-      },
-      {
-        label: "TV Catalog",
-        icon: FaTv,
-        path: "/products/tvs/inventory",
-        prefixes: ["/products/tvs", "/products/homeappliances"],
-        chevron: true,
-        children: [
-          {
-            label: "Inventory",
-            path: "/products/tvs/inventory",
-            prefixes: [
-              "/products/tvs/inventory",
-              "/products/homeappliances/inventory",
-            ],
-          },
-          {
-            label: "Create TV",
-            path: "/products/tvs/create",
-            prefixes: ["/products/tvs/create", "/products/appliances/create"],
-          },
-          {
-            label: "Import Excel",
-            icon: FaFileExcel,
-            path: "/products/tvs/import",
-            prefixes: ["/products/tvs/import"],
-          },
-        ],
-      },
-      {
-        label: "Merchant Sync",
-        icon: FaSyncAlt,
-        path: "/merchant-product-sync",
-        prefixes: ["/merchant-product-sync"],
-      },
+    label: "Specifications",
+    icon: FaClipboardList,
+    path: "/specifications-manager",
+    prefixes: ["/specifications", "/specifications-manager"],
+    accessPaths: [
+      "/specifications-manager",
+      "/specifications/brands",
+      "/specifications/categories",
+      "/specifications/store",
+      "/specifications/memory-storage/configurations",
     ],
   },
   {
-    title: "INTELLIGENCE",
-    items: [
-      {
-        label: "Compare Intelligence",
-        icon: FaExchangeAlt,
-        path: "/reports/compare-analytics",
-        prefixes: [
-          "/reports/compare-analytics",
-          "/settings/compare-pages",
-          "/settings/compare-scoring",
-          "/settings/spec-score-algorithms",
-        ],
-        chevron: true,
-        children: [
-          {
-            label: "User Compare Manager",
-            path: "/reports/compare-analytics",
-            prefixes: ["/reports/compare-analytics"],
-          },
-          {
-            label: "Compare Pages",
-            path: "/settings/compare-pages",
-            prefixes: ["/settings/compare-pages"],
-          },
-          {
-            label: "Scoring Rules",
-            path: "/settings/compare-scoring",
-            prefixes: ["/settings/compare-scoring"],
-          },
-          {
-            label: "Spec Score Algorithms",
-            path: "/settings/spec-score-algorithms",
-            prefixes: ["/settings/spec-score-algorithms"],
-          },
-        ],
-      },
-      {
-        label: "Trend Intelligence",
-        icon: FaSignal,
-        path: "/reports/trending",
-        prefixes: ["/reports/trending"],
-        chevron: true,
-        children: [
-          {
-            label: "Trending Manager",
-            path: "/reports/trending",
-            prefixes: ["/reports/trending"],
-            searchParam: { key: "section", value: "manager", allowEmpty: true },
-          },
-        ],
-      },
+    label: "Compare",
+    icon: FaExchangeAlt,
+    path: "/settings/compare-pages",
+    prefixes: [
+      "/settings/compare-pages",
+      "/settings/compare-scoring",
+      "/settings/spec-score-algorithms",
+    ],
+    accessPaths: [
+      "/settings/compare-pages",
+      "/settings/compare-scoring",
+      "/settings/spec-score-algorithms",
     ],
   },
   {
-    title: "MASTER DATA",
-    items: [
-      {
-        label: "Brands",
-        icon: FaTags,
-        path: "/specifications/brands",
-        prefixes: ["/specifications/brands"],
-      },
-      {
-        label: "Categories",
-        icon: FaClipboardList,
-        path: "/specifications/categories",
-        prefixes: ["/specifications/categories"],
-      },
-      {
-        label: "Stores",
-        icon: FaStore,
-        path: "/specifications/store",
-        prefixes: ["/specifications/store"],
-      },
-      {
-        label: "RAM / Storage",
-        icon: FaMemory,
-        path: "/specifications/memory-storage/configurations",
-        prefixes: ["/specifications/memory-storage"],
-      },
+    label: "Content",
+    icon: FaNewspaper,
+    path: "/content/news-articles",
+    prefixes: ["/content", "/admin/email-updates"],
+    accessPaths: ["/content/news-articles", "/admin/email-updates"],
+  },
+  {
+    label: "Reports",
+    icon: FaChartBar,
+    path: "/reports/useractivity",
+    prefixes: [
+      "/reports/productcategories",
+      "/reports/productpublishstatus",
+      "/reports/launch-timing",
+      "/reports/useractivity",
+      "/reports/recentactivity",
+      "/reports/trending",
+      "/reports/hook-score",
+      "/reports/feature-clicks",
+      "/reports/search-popularity",
+      "/reports/career-submissions",
+      "/reports/contact-submissions",
+      "/reports/compare-analytics",
+      "/analytics",
+    ],
+    accessPaths: [
+      "/reports/useractivity",
+      "/reports/productpublishstatus",
+      "/reports/launch-timing",
+      "/reports/recentactivity",
+      "/reports/trending",
+      "/reports/hook-score",
+      "/reports/feature-clicks",
+      "/reports/search-popularity",
+      "/reports/career-submissions",
+      "/reports/contact-submissions",
+      "/reports/productcategories",
+      "/reports/compare-analytics",
     ],
   },
   {
-    title: "CONTENT OPS",
-    items: [
-      {
-        label: "News CMS",
-        icon: FaNewspaper,
-        path: "/content/news-articles",
-        prefixes: ["/content/news-articles"],
-      },
-      {
-        label: "Banner Campaigns",
-        icon: FaFileAlt,
-        path: "/marketing/banners",
-        prefixes: ["/marketing/banners"],
-      },
-      {
-        label: "Affiliate Links",
-        icon: FaLink,
-        path: "/marketing/affiliate-links",
-        prefixes: ["/marketing/affiliate-links"],
-      },
-    ],
+    label: "Users",
+    icon: FaUsers,
+    path: "/user-management",
+    prefixes: ["/user-management", "/users", "/roles", "/permission-management"],
+    accessPaths: ["/user-management", "/permission-management"],
   },
   {
-    title: "ANALYTICS",
-    items: [
-      {
-        label: "Publishing by User",
-        icon: FaUserCog,
-        path: "/reports/useractivity",
-        prefixes: ["/reports/useractivity", "/analytics"],
-      },
-      {
-        label: "Publish Status",
-        icon: FaChartLine,
-        path: "/reports/productpublishstatus",
-        prefixes: ["/reports/productpublishstatus"],
-      },
-      {
-        label: "Launch Timing",
-        icon: FaChartBar,
-        path: "/reports/launch-timing",
-        prefixes: ["/reports/launch-timing"],
-      },
-      {
-        label: "Recent Activity",
-        icon: FaUsers,
-        path: "/reports/recentactivity",
-        prefixes: ["/reports/recentactivity"],
-      },
-      {
-        label: "Feature Clicks",
-        icon: FaLink,
-        path: "/reports/feature-clicks",
-        prefixes: ["/reports/feature-clicks"],
-      },
-      {
-        label: "Search Popularity",
-        icon: FaSearch,
-        path: "/reports/search-popularity",
-        prefixes: ["/reports/search-popularity"],
-      },
-      {
-        label: "MobilesX Score",
-        icon: FaRobot,
-        path: "/reports/hook-score",
-        prefixes: ["/reports/hook-score"],
-      },
-      {
-        label: "Career Submissions",
-        icon: FaHeartbeat,
-        path: "/reports/career-submissions",
-        prefixes: ["/reports/career-submissions"],
-      },
-      {
-        label: "Contact Inbox",
-        icon: FaEnvelope,
-        path: "/reports/contact-submissions",
-        prefixes: ["/reports/contact-submissions"],
-      },
-      {
-        label: "Product Categories",
-        icon: FaClipboardList,
-        path: "/reports/productcategories",
-        prefixes: ["/reports/productcategories"],
-      },
+    label: "Settings",
+    icon: FaCog,
+    path: "/settings/gemini",
+    prefixes: [
+      "/settings/gemini",
+      "/account-management",
+      "/change-password",
+      "/api-tester",
     ],
-  },
-  {
-    title: "ADMIN",
-    items: [
-      {
-        label: "Email Subscribers",
-        icon: FaEnvelope,
-        path: "/admin/email-updates",
-        prefixes: ["/admin/email-updates"],
-        allowedRoles: ["admin", "ceo"],
-      },
-      {
-        label: "Users",
-        icon: FaUserCog,
-        path: "/user-management",
-        prefixes: ["/user-management"],
-      },
-      {
-        label: "Roles & Permissions",
-        icon: FaUserShield,
-        path: "/permission-management",
-        prefixes: ["/permission-management"],
-      },
-      {
-        label: "Gemini AI Settings",
-        icon: FaRobot,
-        path: "/settings/gemini",
-        prefixes: ["/settings/gemini"],
-        allowedRoles: ["admin"],
-      },
-    ],
-  },
-  {
-    title: "SYSTEM",
-    items: [
-      {
-        label: "API Tester",
-        icon: FaBolt,
-        path: "/api-tester",
-        prefixes: ["/api-tester"],
-      },
-      {
-        label: "Account Settings",
-        icon: FaCog,
-        path: "/account-management",
-        prefixes: ["/account-management", "/change-password"],
-      },
+    accessPaths: [
+      "/settings/gemini",
+      "/account-management",
+      "/change-password",
+      "/api-tester",
     ],
   },
 ];
-
 const matchesPath = (pathname, item) =>
   (item.prefixes || []).some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -367,8 +161,8 @@ const buildTo = (item) => {
   return item.path;
 };
 
-const getItemAccessConfig = (item) => {
-  const routeConfig = getRouteAccessConfig(item?.path || "");
+const getItemAccessConfig = (item, path = item?.path) => {
+  const routeConfig = getRouteAccessConfig(path || "");
   return {
     ...(routeConfig || {}),
     requiredPermissions:
@@ -381,8 +175,8 @@ const getItemAccessConfig = (item) => {
   };
 };
 
-const canSeeNavItem = (item, role, permissions) => {
-  const config = getItemAccessConfig(item);
+const canSeeNavItem = (item, role, permissions, path = item?.path) => {
+  const config = getItemAccessConfig(item, path);
   const hasRule =
     config.moduleKey ||
     config.allowedRoles.length ||
@@ -398,29 +192,14 @@ const canSeeNavItem = (item, role, permissions) => {
 };
 
 const filterNavItems = (items, role, permissions) =>
-  items
-    .map((item) => {
-      const children = Array.isArray(item.children)
-        ? filterNavItems(item.children, role, permissions)
-        : [];
-      const selfAllowed = canSeeNavItem(item, role, permissions);
+  items.flatMap((item) => {
+    const accessPaths = item.accessPaths || [item.path];
+    const accessiblePath = accessPaths.find((path) =>
+      canSeeNavItem(item, role, permissions, path),
+    );
 
-      if (!selfAllowed && !children.length) return null;
-      return {
-        ...item,
-        path: selfAllowed ? item.path : children[0]?.path || item.path,
-        children,
-      };
-    })
-    .filter(Boolean);
-
-const filterSectionsByAccess = (sections, role, permissions) =>
-  sections
-    .map((section) => ({
-      ...section,
-      items: filterNavItems(section.items || [], role, permissions),
-    }))
-    .filter((section) => section.items.length > 0);
+    return accessiblePath ? [{ ...item, path: accessiblePath }] : [];
+  });
 
 const matchesItem = (location, item) => {
   const pathname = location.pathname || "/dashboard";
@@ -438,231 +217,105 @@ const matchesItem = (location, item) => {
   return currentValue === item.searchParam.value;
 };
 
-const getMobileExpandedState = (location, sections = DESKTOP_SECTIONS) => {
-  const nextState = {};
-
-  sections.forEach((section) => {
-    section.items.forEach((item) => {
-      if (Array.isArray(item.children) && item.children.length > 0) {
-        nextState[item.label] =
-          matchesItem(location, item) ||
-          item.children.some((child) => matchesItem(location, child));
-      }
-    });
-  });
-
-  return nextState;
-};
-
 const DesktopNavItem = ({ item, location, collapsed }) => {
   const Icon = item.icon;
-  const childItems = Array.isArray(item.children) ? item.children : [];
-  const hasActiveChild = childItems.some((child) =>
-    matchesItem(location, child),
-  );
-  const active = matchesItem(location, item) || hasActiveChild;
-  const showChildren = !collapsed && childItems.length > 0 && active;
+  const active = matchesItem(location, item);
 
   return (
-    <div>
-      <Link
-        to={buildTo(item)}
-        title={collapsed ? item.label : undefined}
-        className={`group flex items-center rounded-xl border transition ${
-          collapsed ? "justify-center px-0 py-3.5" : "px-3.5 py-3"
-        } ${
-          active
-            ? "border-white/10 bg-gradient-to-r from-[#345CFF] to-[#7A2CFF] text-white shadow-[0_18px_35px_rgba(90,73,255,0.24)]"
-            : "border-transparent text-slate-200/90 hover:border-white/10 hover:bg-white/6 hover:text-white"
-        }`}
-      >
-        <Icon
-          className={`text-[15px] ${active ? "text-white" : "text-slate-400 group-hover:text-white"}`}
-        />
-        {!collapsed ? (
-          <>
-            <span className="ml-3 flex-1 text-[15px] font-medium">
-              {item.label}
-            </span>
-            {item.chevron || childItems.length > 0 ? (
-              showChildren ? (
-                <FaChevronDown className="text-[11px] text-white/70" />
-              ) : (
-                <FaArrowRight className="text-[11px] text-slate-500" />
-              )
-            ) : null}
-          </>
-        ) : null}
-      </Link>
-
-      {showChildren ? (
-        <div className="mt-2 ml-4 space-y-1 border-l border-white/10 pl-4">
-          {childItems.map((child) => {
-            const childActive = matchesItem(location, child);
-            return (
-              <Link
-                key={`${item.label}-${child.label}`}
-                to={buildTo(child)}
-                className={`flex items-center rounded-lg px-3 py-2.5 text-[13px] font-medium transition ${
-                  childActive
-                    ? "bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
-                    : "text-slate-300/80 hover:bg-white/6 hover:text-white"
-                }`}
-              >
-                {child.label}
-              </Link>
-            );
-          })}
-        </div>
+    <Link
+      to={buildTo(item)}
+      title={collapsed ? item.label : undefined}
+      className={`hooks-sidebar-nav-link ${collapsed ? "is-collapsed" : ""} ${active ? "is-active" : ""}`}
+      aria-current={active ? "page" : undefined}
+    >
+      <Icon className="hooks-sidebar-nav-icon" />
+      {!collapsed ? (
+        <span className="hooks-sidebar-nav-label">{item.label}</span>
       ) : null}
-    </div>
+    </Link>
   );
 };
 
-const DesktopSidebar = ({ collapsed, location, sections }) => (
+const DesktopSidebar = ({ collapsed, location, items }) => (
   <aside
-    className={`hooks-admin-sidebar ${collapsed ? "hooks-admin-sidebar-collapsed" : ""} sticky top-0 hidden h-screen min-h-screen shrink-0 overflow-hidden border-r border-white/10 bg-[radial-gradient(circle_at_top,_rgba(90,73,255,0.22),_transparent_22%),linear-gradient(180deg,_#0F1833_0%,_#0A1228_50%,_#081024_100%)] text-white lg:flex lg:flex-col ${
-      collapsed ? "w-20" : "w-[214px]"
-    } transition-all duration-300`}
+    className={`hooks-admin-sidebar hooks-admin-sidebar-desktop ${collapsed ? "hooks-admin-sidebar-collapsed" : ""}`}
   >
-    <div
-      className={`flex items-center ${collapsed ? "justify-center px-3 py-5" : "px-5 py-5"}`}
-    >
+    <div className={`hooks-sidebar-brand ${collapsed ? "is-collapsed" : ""}`}>
       {collapsed ? (
-        <Link
-          to="/dashboard"
-          className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/6 ring-1 ring-white/10"
-        >
-          <MobileXLogo className="h-8 w-8" showText={false} />
+        <Link to="/dashboard" className="hooks-sidebar-brand-link is-collapsed" aria-label="MobilesX home">
+          <SidebarLogo />
         </Link>
       ) : (
-        <Link to="/dashboard" className="flex min-w-0 items-center gap-3">
-          <div className="min-w-0">
-            <MobileXLogo className="h-9 w-[7.5rem]" showText={false} />
-          </div>
+        <Link to="/dashboard" className="hooks-sidebar-brand-link">
+          <SidebarLogo />
         </Link>
       )}
     </div>
 
-    <div className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:w-0">
-      {sections.map((section) => (
-        <div key={section.title} className="mb-5">
-          {!collapsed ? (
-            <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-              {section.title}
-            </p>
-          ) : null}
-
-          <div className="space-y-1.5">
-            {section.items.map((item) => (
-              <DesktopNavItem
-                key={`${section.title}-${item.label}`}
-                item={item}
-                location={location}
-                collapsed={collapsed}
-              />
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
+    <nav className="hooks-sidebar-navigation" aria-label="Main navigation">
+      <div className="hooks-sidebar-item-list">
+        {items.map((item) => (
+          <DesktopNavItem
+            key={item.label}
+            item={item}
+            location={location}
+            collapsed={collapsed}
+          />
+        ))}
+      </div>
+    </nav>
+    {!collapsed ? (
+      <div className="hooks-sidebar-help">
+        <strong>Need assistance?</strong>
+        <span>View admin guides or contact the platform team.</span>
+      </div>
+    ) : null}
   </aside>
 );
 
-const MobileNavItem = ({
-  item,
-  location,
-  setMobileOpen,
-  expandedItems,
-  onToggleChildren,
-}) => {
+const MobileNavItem = ({ item, location, setMobileOpen }) => {
   const Icon = item.icon;
-  const childItems = Array.isArray(item.children) ? item.children : [];
-  const hasActiveChild = childItems.some((child) =>
-    matchesItem(location, child),
+  const active = matchesItem(location, item);
+  return (
+    <Link
+      to={buildTo(item)}
+      onClick={() => setMobileOpen(false)}
+      className={`hooks-sidebar-nav-link ${active ? "is-active" : ""}`}
+      aria-current={active ? "page" : undefined}
+    >
+      <Icon className="hooks-sidebar-nav-icon" />
+      <span className="hooks-sidebar-nav-label">{item.label}</span>
+    </Link>
   );
-  const active = matchesItem(location, item) || hasActiveChild;
-  const hasChildren = childItems.length > 0;
-  const showChildren = hasChildren && expandedItems[item.label];
+};
 
-  if (hasChildren) {
-    return (
-      <div>
-        <button
-          type="button"
-          onClick={() => onToggleChildren(item.label)}
-          className={`group flex w-full items-center rounded-xl border px-3.5 py-3 text-left transition ${
-            active || showChildren
-              ? "border-white/10 bg-gradient-to-r from-[#345CFF] to-[#7A2CFF] text-white shadow-[0_18px_35px_rgba(90,73,255,0.24)]"
-              : "border-transparent text-slate-200/90 hover:border-white/10 hover:bg-white/6 hover:text-white"
-          }`}
-        >
-          <Icon
-            className={`text-[15px] ${
-              active || showChildren
-                ? "text-white"
-                : "text-slate-400 group-hover:text-white"
-            }`}
-          />
-          <span className="ml-3 flex-1 text-[15px] font-medium">
-            {item.label}
-          </span>
-          <FaChevronDown
-            className={`text-[11px] transition ${
-              showChildren ? "rotate-180 text-white/70" : "text-slate-500"
-            }`}
-          />
-        </button>
-
-        {showChildren ? (
-          <div className="mt-2 ml-4 space-y-1 border-l border-white/10 pl-4">
-            {childItems.map((child) => {
-              const childActive = matchesItem(location, child);
-              return (
-                <Link
-                  key={`${item.label}-${child.label}`}
-                  to={buildTo(child)}
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center rounded-lg px-3 py-2.5 text-[13px] font-medium transition ${
-                    childActive
-                      ? "bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
-                      : "text-slate-300/80 hover:bg-white/6 hover:text-white"
-                  }`}
-                >
-                  {child.label}
-                </Link>
-              );
-            })}
-          </div>
-        ) : null}
-      </div>
-    );
-  }
+const MobileSidebarBar = ({ location, items }) => {
+  const primaryLinks = ["Dashboard", "Products", "Specifications", "Compare"]
+    .map((label) => items.find((item) => item.label === label))
+    .filter(Boolean);
 
   return (
-    <div>
-      <Link
-        to={buildTo(item)}
-        onClick={() => setMobileOpen(false)}
-        className={`group flex items-center rounded-xl border px-3.5 py-3 transition ${
-          active
-            ? "border-white/10 bg-gradient-to-r from-[#345CFF] to-[#7A2CFF] text-white shadow-[0_18px_35px_rgba(90,73,255,0.24)]"
-            : "border-transparent text-slate-200/90 hover:border-white/10 hover:bg-white/6 hover:text-white"
-        }`}
-      >
-        <Icon
-          className={`text-[15px] ${
-            active ? "text-white" : "text-slate-400 group-hover:text-white"
-          }`}
-        />
-        <span className="ml-3 flex-1 text-[15px] font-medium">
-          {item.label}
-        </span>
-        {item.chevron ? (
-          <FaArrowRight className="text-[11px] text-slate-500" />
-        ) : null}
+    <header className="hooks-mobile-sidebar-bar">
+      <Link to="/dashboard" className="hooks-mobile-sidebar-brand">
+        <SidebarLogo />
       </Link>
-    </div>
+      <nav className="hooks-mobile-sidebar-nav" aria-label="Primary navigation">
+        {primaryLinks.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.label}
+              to={item.path}
+              className={`hooks-mobile-sidebar-link ${matchesItem(location, item) ? "is-active" : ""}`}
+              aria-current={matchesItem(location, item) ? "page" : undefined}
+            >
+              <Icon aria-hidden="true" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </header>
   );
 };
 
@@ -671,19 +324,8 @@ const MobileDrawer = ({
   setMobileOpen,
   location,
   onLogout,
-  sections,
+  items,
 }) => {
-  const [expandedItems, setExpandedItems] = useState(() =>
-    getMobileExpandedState(location, sections),
-  );
-
-  useEffect(() => {
-    setExpandedItems((previous) => ({
-      ...previous,
-      ...getMobileExpandedState(location, sections),
-    }));
-  }, [location, sections]);
-
   useEffect(() => {
     if (!mobileOpen) return undefined;
 
@@ -696,13 +338,6 @@ const MobileDrawer = ({
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, [mobileOpen, setMobileOpen]);
-
-  const toggleChildren = (label) => {
-    setExpandedItems((previous) => ({
-      ...previous,
-      [label]: !previous[label],
-    }));
-  };
 
   return (
     <Drawer
@@ -721,15 +356,14 @@ const MobileDrawer = ({
         "& .MuiBackdrop-root": {
           backgroundColor: "rgba(2, 6, 23, 0.28)",
         },
-        "& .MuiDrawer-paper": {
+          "& .MuiDrawer-paper": {
           width: "88vw",
           maxWidth: "340px",
-          borderRight: "1px solid rgba(255,255,255,0.1)",
-          background:
-            "radial-gradient(circle at top, rgba(90,73,255,0.22), transparent 24%), linear-gradient(180deg, #101933 0%, #0A1228 48%, #081024 100%)",
+          borderRight: "1px solid #263349",
+          background: "var(--mx-sidebar-background)",
           color: "#fff",
-          boxShadow: "0 30px 80px rgba(3,7,18,0.55)",
-          padding: "24px 8px 20px",
+          boxShadow: "0 24px 60px rgba(3,7,18,0.32)",
+          padding: "0 8px 16px",
           overflow: "hidden",
         },
       }}
@@ -738,64 +372,48 @@ const MobileDrawer = ({
         role="dialog"
         aria-modal="true"
         aria-label="Mobile navigation"
-        className="flex h-full flex-col"
+        className="hooks-mobile-drawer"
       >
-        <div className="flex items-center justify-between">
+        <div className="hooks-mobile-drawer-brand">
           <Link
             to="/dashboard"
             onClick={() => setMobileOpen(false)}
-            className="min-w-0"
+            className="hooks-mobile-sidebar-brand"
           >
-            <div className="flex items-center gap-3">
-              <MobileXLogo className="h-9 w-9 shrink-0" showText={false} />
-              <div className="min-w-0">
-                <p className="truncate text-[1.35rem] font-bold leading-none tracking-tight text-white">
-                  MobileX
-                </p>
-              </div>
-            </div>
+            <SidebarLogo />
           </Link>
 
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 transition hover:bg-white/8 hover:text-white"
+            className="hooks-mobile-drawer-close"
             aria-label="Close sidebar"
           >
             <FaTimes className="text-base" />
           </button>
         </div>
 
-        <div className="mt-6 flex-1 overflow-y-auto pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:w-0">
-          {sections.map((section) => (
-            <div key={section.title} className="mb-6">
-              <p className="px-1 pb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                {section.title}
-              </p>
-              <div className="space-y-1.5">
-                {section.items.map((item) => (
-                  <MobileNavItem
-                    key={`${section.title}-${item.label}`}
-                    item={item}
-                    location={location}
-                    setMobileOpen={setMobileOpen}
-                    expandedItems={expandedItems}
-                    onToggleChildren={toggleChildren}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
+        <nav className="hooks-mobile-drawer-navigation" aria-label="Main navigation">
+          <div className="hooks-sidebar-item-list">
+            {items.map((item) => (
+              <MobileNavItem
+                key={item.label}
+                item={item}
+                location={location}
+                setMobileOpen={setMobileOpen}
+              />
+            ))}
+          </div>
 
           <button
             type="button"
             onClick={onLogout}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/8 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/12"
+            className="hooks-sidebar-logout"
           >
-            <FaUserShield className="text-sm text-[#A88CFF]" />
+            <FaUserShield className="hooks-sidebar-logout-icon" />
             Logout
           </button>
-        </div>
+        </nav>
       </aside>
     </Drawer>
   );
@@ -831,25 +449,23 @@ const Sidebar = ({
     };
   }, []);
 
-  const visibleSections = useMemo(
-    () =>
-      filterSectionsByAccess(
-        DESKTOP_SECTIONS,
-        authSnapshot.role,
-        authSnapshot.permissions,
-      ),
+  const visibleItems = useMemo(
+    () => filterNavItems(MENU_ITEMS, authSnapshot.role, authSnapshot.permissions),
     [authSnapshot.permissions, authSnapshot.role],
   );
 
   if (isMobile) {
     return (
-      <MobileDrawer
-        mobileOpen={mobileOpen}
-        setMobileOpen={setMobileOpen}
-        location={location}
-        onLogout={onLogout}
-        sections={visibleSections}
-      />
+      <>
+        <MobileSidebarBar location={location} items={visibleItems} />
+        <MobileDrawer
+          mobileOpen={mobileOpen}
+          setMobileOpen={setMobileOpen}
+          location={location}
+          onLogout={onLogout}
+          items={visibleItems}
+        />
+      </>
     );
   }
 
@@ -857,7 +473,7 @@ const Sidebar = ({
     <DesktopSidebar
       collapsed={collapsed}
       location={location}
-      sections={visibleSections}
+      items={visibleItems}
     />
   );
 };
