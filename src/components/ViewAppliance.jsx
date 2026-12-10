@@ -854,10 +854,6 @@ const ViewTVs = () => {
         ))}
       </div>
 
-      <nav className="admin-inventory-breadcrumb" aria-label="Breadcrumb">
-        <span>Admin</span><i>/</i><span>Products</span><i>/</i><span>TVs</span><i>/</i><strong>Inventory</strong>
-      </nav>
-
       <input
         id="tv-inventory-import-file"
         type="file"

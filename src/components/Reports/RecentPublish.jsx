@@ -171,7 +171,7 @@ const RecentPublishActivity = () => {
   );
 
   const exportReport = () => {
-    const headers = ["Activity", "Module", "User", "Date & time", "Result"];
+    const headers = ["Activity", "Module", "User", "Date & time", "Status"];
     const rows = filteredActivities.map((activity) => [
       `Updated ${activity?.product_name || "Unnamed product"}`,
       "Products",
@@ -232,7 +232,7 @@ const RecentPublishActivity = () => {
             onChange={resetPageAndSet(setStatus)}
             aria-label="Activity type"
           >
-            <option value="all">Activity type: All</option>
+            <option value="all">All activity</option>
             <option value="published">Published</option>
             <option value="draft">Draft</option>
           </select>
@@ -245,7 +245,7 @@ const RecentPublishActivity = () => {
             onChange={resetPageAndSet(setSelectedUser)}
             aria-label="User"
           >
-            <option value="all">User: All</option>
+            <option value="all">All users</option>
             {users.map((user) => (
               <option key={user} value={user}>{user}</option>
             ))}
@@ -259,10 +259,10 @@ const RecentPublishActivity = () => {
             onChange={resetPageAndSet(setTimeRange)}
             aria-label="Date range"
           >
-            <option value="week">Date range: 7 days</option>
-            <option value="today">Date range: Today</option>
-            <option value="month">Date range: 30 days</option>
-            <option value="all">Date range: All time</option>
+            <option value="week">Last 7 days</option>
+            <option value="today">Today</option>
+            <option value="month">Last 30 days</option>
+            <option value="all">All time</option>
           </select>
         </label>
 
@@ -296,7 +296,7 @@ const RecentPublishActivity = () => {
                 <th scope="col">Module</th>
                 <th scope="col">User</th>
                 <th scope="col">Date &amp; time</th>
-                <th scope="col">Result</th>
+                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -318,15 +318,21 @@ const RecentPublishActivity = () => {
               ) : (
                 pageRows.map((activity, index) => {
                   const isPublished = Boolean(activity?.is_published);
+                  const formattedUpdatedAt = formatDateTime(activity?.updated_at);
                   return (
                     <tr key={`${activity?.product_id}-${activity?.updated_at}-${index}`}>
                       <td className="admin-recent-activity__event">
                         Updated{" "}
                         {activity?.product_name || "Unnamed product"}
+                        <span className="hooks-table-recent-activity-meta">
+                          <time dateTime={activity?.updated_at}>
+                            {formattedUpdatedAt}
+                          </time>
+                        </span>
                       </td>
                       <td>Products</td>
                       <td>{activity?.user_name || "Not assigned"}</td>
-                      <td>{formatDateTime(activity?.updated_at)}</td>
+                      <td>{formattedUpdatedAt}</td>
                       <td>
                         <span
                           className={`hooks-table-status ${isPublished ? "hooks-table-status-published" : "hooks-table-status-draft"}`}

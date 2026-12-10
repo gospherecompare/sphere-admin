@@ -1710,7 +1710,6 @@ const CreateMobile = () => {
       <div className="create-mobile-header">
         <div className="create-mobile-header-inner">
           <div className="create-mobile-title-copy">
-            <p className="create-mobile-mobile-breadcrumb">Admin / Products / Smartphones / Create</p>
             <h1>Create smartphone</h1>
             <p className="create-mobile-subtitle">Add a new smartphone listing to the MobilesX catalogue.</p>
           </div>

@@ -587,19 +587,28 @@
 @media (max-width: 620px) {
   .publish-report {
     gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   .publish-report__heading {
     align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .publish-report__heading-actions {
-    flex-direction: column-reverse;
-    align-items: flex-end;
+    align-items: flex-start;
     gap: 6px;
   }
 
+  .publish-report__button--export {
+    align-self: flex-start;
+  }
+
   .publish-report__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
   }
 
@@ -621,28 +630,54 @@
   }
 
   .publish-report__filters {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
     padding: 0;
   }
 
   .publish-report__search {
+    grid-column: 1 / -1;
     width: 100%;
+    min-width: 0;
   }
 
   .publish-report__select-label {
-    flex: 1 1 140px;
+    grid-column: 1 / 2;
+    min-width: 0;
   }
 
   .publish-report__select-label select {
     width: 100%;
+    min-width: 0;
   }
 
   .publish-report__button--refresh {
+    grid-column: 2 / 3;
+    justify-self: end;
     margin-left: 0;
   }
 
-  .publish-report__filters .publish-report__button--refresh {
-    margin-left: 0;
+  .publish-report__records,
+  .publish-report__table-wrap,
+  .publish-report__table-scroll {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .publish-report__table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .publish-report__table-scroll::-webkit-scrollbar { display: none; }
+
+  .publish-report__table-footer {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 

@@ -657,7 +657,13 @@
   }
 
   .admin-user-management .admin-reference-heading {
+    flex-direction: column;
     align-items: flex-start;
+    gap: 8px;
+  }
+
+  .admin-user-management .admin-reference-heading > .admin-action-button {
+    align-self: flex-start;
   }
 
   .admin-user-stat-grid {
@@ -671,17 +677,96 @@
   }
 
   .admin-user-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
+    gap: 7px;
   }
 
   .admin-user-management .admin-user-toolbar .admin-reference-search {
+    width: 100%;
     flex-basis: 100%;
     max-width: none;
+    grid-column: 1 / -1;
   }
 
   .admin-user-filter {
+    width: 100%;
     min-width: 0;
-    flex: 1 1 30%;
+    flex: initial;
+  }
+
+  .admin-user-toolbar-button {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .admin-user-management .admin-reference-table-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-user-management .admin-reference-table-scroll .hooks-common-table {
+    min-width: 700px;
+    table-layout: fixed;
+  }
+
+  .admin-user-management .hooks-common-table th.hooks-table-user-col-user {
+    width: 128px;
+  }
+
+  .admin-user-management .hooks-common-table th.hooks-table-user-col-email {
+    width: 130px;
+  }
+
+  .admin-user-management .hooks-common-table th.hooks-table-user-col-role,
+  .admin-user-management .hooks-common-table th.hooks-table-user-col-status {
+    width: 85px;
+  }
+
+  .admin-user-management .hooks-common-table th.hooks-table-user-col-login {
+    width: 120px;
+  }
+
+  .admin-user-management .hooks-common-table th.hooks-table-user-col-added {
+    width: 100px;
+  }
+
+  .admin-user-management .hooks-common-table th.hooks-table-user-col-actions {
+    width: 52px;
+  }
+
+  .admin-user-management .hooks-common-table .hooks-table-user-identity {
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .admin-user-management .hooks-common-table tbody td {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .admin-user-management .hooks-common-table tbody td:nth-child(2),
+  .admin-user-management .hooks-common-table tbody td:nth-child(5),
+  .admin-user-management .hooks-common-table tbody td:nth-child(6) {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-user-management .hooks-common-table .hooks-table-user-role-pill,
+  .admin-user-management .hooks-common-table .hooks-table-user-status-pill {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .admin-user-management .hooks-common-table .hooks-table-user-role-label,
+  .admin-user-management .hooks-common-table .hooks-table-user-status-label,
+  .admin-user-management .hooks-common-table .hooks-table-user-phone > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .admin-user-pagination {

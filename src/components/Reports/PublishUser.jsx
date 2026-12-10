@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   FaChartLine,
   FaChevronLeft,
@@ -13,18 +12,8 @@ import {
 } from "react-icons/fa";
 import Cookies from "js-cookie";
 import { buildUrl } from "../../api";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
 import "./PublishUser.css";
-
-const REPORT_TABS = [
-  { label: "Product Categories", to: "/reports/productcategories" },
-  { label: "Publish Status", to: "/reports/productpublishstatus" },
-  { label: "Launch Timing", to: "/reports/launch-timing" },
-  { label: "User Activity", to: "/reports/useractivity" },
-  { label: "Recent Activity", to: "/reports/recentactivity" },
-  { label: "Trending", to: "/reports/trending" },
-  { label: "Analytics", to: "/reports/compare-analytics" },
-  { label: "Submissions", to: "/reports/contact-submissions" },
-];
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 const formatCount = (value) => numberFormatter.format(Number(value) || 0);
@@ -351,15 +340,15 @@ const PublishedByUserReport = () => {
   };
 
   return (
-    <div className="user-activity">
-      <header className="user-activity__heading">
+    <div className="admin-reference-screen user-activity">
+      <header className="admin-reference-heading user-activity__heading">
         <div>
           <h1>User publishing activity</h1>
           <p>Review published product contributions by team member.</p>
         </div>
-        <div className="user-activity__heading-actions">
+        <div className="admin-reference-heading-actions user-activity__heading-actions">
           <button
-            className="user-activity__button"
+            className="admin-action-button"
             type="button"
             onClick={exportReport}
             disabled={filteredUsers.length === 0}
@@ -370,21 +359,10 @@ const PublishedByUserReport = () => {
         </div>
       </header>
 
-      <nav className="user-activity__tabs" aria-label="Reports">
-        {REPORT_TABS.map((tab) => (
-          <Link
-            key={tab.to}
-            className={`user-activity__tab${tab.to === "/reports/useractivity" ? " is-active" : ""}`}
-            to={tab.to}
-            aria-current={tab.to === "/reports/useractivity" ? "page" : undefined}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <AdminWorkspaceTabs group="reports" scrollToStart />
 
       <section className="user-activity__metrics" aria-label="Publishing summary">
-        <article className="user-activity__metric">
+        <article className="admin-surface-card user-activity__metric">
           <span className="user-activity__metric-icon user-activity__metric-icon--blue">
             <FaChartLine aria-hidden="true" />
           </span>
@@ -394,7 +372,7 @@ const PublishedByUserReport = () => {
             <small>Latest 100 product records</small>
           </div>
         </article>
-        <article className="user-activity__metric">
+        <article className="admin-surface-card user-activity__metric">
           <span className="user-activity__metric-icon user-activity__metric-icon--green">
             <FaUsers aria-hidden="true" />
           </span>
@@ -404,7 +382,7 @@ const PublishedByUserReport = () => {
             <small>Updated a product this month</small>
           </div>
         </article>
-        <article className="user-activity__metric">
+        <article className="admin-surface-card user-activity__metric">
           <span className="user-activity__metric-icon user-activity__metric-icon--amber">
             <FaTrophy aria-hidden="true" />
           </span>
@@ -427,7 +405,7 @@ const PublishedByUserReport = () => {
       ) : null}
 
       <section className="user-activity__visuals">
-        <article className="user-activity__panel">
+        <article className="admin-surface-card user-activity__panel">
           <div className="user-activity__panel-heading">
             <div>
               <h2>Admin activity over time</h2>
@@ -483,7 +461,7 @@ const PublishedByUserReport = () => {
           </div>
         </article>
 
-        <article className="user-activity__panel user-activity__contributors">
+        <article className="admin-surface-card user-activity__panel user-activity__contributors">
           <div className="user-activity__panel-heading">
             <div>
               <h2>Actions by team member</h2>
@@ -537,7 +515,7 @@ const PublishedByUserReport = () => {
             </select>
           </label>
           <button
-            className="user-activity__button user-activity__button--refresh"
+            className="admin-action-button user-activity__button--refresh"
             type="button"
             onClick={fetchReportData}
             disabled={loading}
@@ -550,7 +528,7 @@ const PublishedByUserReport = () => {
           </button>
         </div>
 
-        <div className="user-activity__table-wrap">
+        <div className="admin-reference-table-card user-activity__table-wrap">
           <div className="user-activity__table-heading">
             <div>
               <h2 id="user-activity-table-title">Publishing activity by user</h2>

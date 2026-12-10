@@ -352,8 +352,6 @@ const ProductCategoryReport = () => {
 
   return (
     <div className="admin-reference-screen admin-product-category-report">
-      <AdminWorkspaceTabs group="reports" />
-
       <header className="admin-reference-heading admin-product-category-heading">
         <div>
           <h1>Product category report</h1>
@@ -369,6 +367,8 @@ const ProductCategoryReport = () => {
           Export report
         </button>
       </header>
+
+      <AdminWorkspaceTabs group="reports" />
 
       {error ? (
         <div className="admin-reference-error" role="alert">

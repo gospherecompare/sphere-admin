@@ -761,14 +761,6 @@ const NewsWorkspaceTabs = () => (
     >
       News Articles
     </button>
-    <button
-      type="button"
-      className="admin-workspace-tab"
-      disabled
-      title="Email updates are not available in this workspace yet."
-    >
-      Email Updates
-    </button>
   </nav>
 );
 
@@ -845,6 +837,7 @@ const BlogEditor = () => {
   const [bulkAuthorUserId, setBulkAuthorUserId] = useState("");
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [workspaceView, setWorkspaceView] = useState("listing");
+  const [activeEditorSection, setActiveEditorSection] = useState("article");
   const [selectedLibraryId, setSelectedLibraryId] = useState(null);
   const [loadingEntryId, setLoadingEntryId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
@@ -878,7 +871,12 @@ const BlogEditor = () => {
     if (typeof setPageBreadcrumbTail !== "function") return undefined;
 
     setPageBreadcrumbTail(
-      workspaceView === "composer" ? (blogId ? "Edit" : "Create") : null,
+      workspaceView === "composer"
+        ? {
+            label: blogId ? "Edit" : "Create",
+            onClick: () => setWorkspaceView("listing"),
+          }
+        : null,
     );
     return () => setPageBreadcrumbTail(null);
   }, [blogId, setPageBreadcrumbTail, workspaceView]);
@@ -1346,6 +1344,7 @@ const BlogEditor = () => {
   const startNewProductStory = (nextType = productType) => {
     setError("");
     setMessage("Choose one or more products to start a linked story.");
+    setActiveEditorSection("article");
     setWorkspaceView("composer");
     setComposerSidebarTab("post");
     setComposerPreviewOpen(false);
@@ -1385,6 +1384,7 @@ const BlogEditor = () => {
   const startNewGeneralArticle = () => {
     setError("");
     setMessage("Ready for a new general article.");
+    setActiveEditorSection("article");
     setWorkspaceView("composer");
     setComposerSidebarTab("post");
     setComposerPreviewOpen(false);
@@ -1747,6 +1747,7 @@ const BlogEditor = () => {
   const loadBlogArticle = async (articleId) => {
     if (!articleId) return;
 
+    setActiveEditorSection("article");
     setWorkspaceView("composer");
     setComposerSidebarTab("post");
     setComposerPreviewOpen(false);
@@ -2840,8 +2841,6 @@ const BlogEditor = () => {
   const excerptWordCountLabel = formatWordCountLabel(excerpt);
   const heroImageAltWordCountLabel = formatWordCountLabel(heroImageAlt);
   const heroImageCaptionWordCountLabel = formatWordCountLabel(heroImageCaption);
-  const metaTitleWordCountLabel = formatWordCountLabel(metaTitle);
-  const metaDescriptionWordCountLabel = formatWordCountLabel(metaDescription);
   const articlePlainText = useMemo(
     () =>
       normalizeArticleContent(renderedTemplatePreview)
@@ -2968,17 +2967,6 @@ const BlogEditor = () => {
       ) : (
         <header className="admin-reference-heading admin-news-page-header admin-news-page-header--editor">
           <div className="admin-news-editor-heading">
-            <div className="admin-news-breadcrumbs">
-              <span>Admin</span>
-              <FaChevronRight aria-hidden="true" />
-              <span>Content</span>
-              <FaChevronRight aria-hidden="true" />
-              <button type="button" onClick={() => setWorkspaceView("listing")}>
-                News articles
-              </button>
-              <FaChevronRight aria-hidden="true" />
-              <span>{blogId ? "Edit" : "Create"}</span>
-            </div>
             <div className="admin-news-editor-title-row">
               <h1>Article editor</h1>
               <span className={`admin-news-status admin-news-status--${composerStatusKey}`}>
@@ -3061,6 +3049,33 @@ const BlogEditor = () => {
       ) : null}
 
       <NewsWorkspaceTabs />
+      {workspaceView === "composer" ? (
+        <nav
+          className="admin-workspace-tabs admin-news-editor-tabs"
+          aria-label="News article editor sections"
+        >
+          <button
+            type="button"
+            className={`admin-workspace-tab ${
+              activeEditorSection === "article" ? "is-active" : ""
+            }`}
+            aria-pressed={activeEditorSection === "article"}
+            onClick={() => setActiveEditorSection("article")}
+          >
+            Article
+          </button>
+          <button
+            type="button"
+            className={`admin-workspace-tab ${
+              activeEditorSection === "seo" ? "is-active" : ""
+            }`}
+            aria-pressed={activeEditorSection === "seo"}
+            onClick={() => setActiveEditorSection("seo")}
+          >
+            SEO
+          </button>
+        </nav>
+      ) : null}
 
       <div className="admin-news-content">
         {workspaceView === "listing" ? (
@@ -3682,8 +3697,15 @@ const BlogEditor = () => {
 
         {workspaceView === "composer" ? (
           <div className="admin-news-editor">
-            <div className="admin-news-editor__grid">
-              <div className="admin-news-editor__main">
+            <div
+              className={`admin-news-editor__grid ${
+                activeEditorSection === "seo" ? "is-seo" : ""
+              }`}
+            >
+              <div
+                className="admin-news-editor__main"
+                hidden={activeEditorSection !== "article"}
+              >
                 <div
                   id="story-editor-panel"
                   className="admin-surface-card admin-news-editor__canvas"
@@ -4047,7 +4069,10 @@ const BlogEditor = () => {
               </div>
 
               <div className="admin-news-editor__sidebar">
-                <section className="admin-surface-card admin-news-editor__panel">
+                <section
+                  className="admin-surface-card admin-news-editor__panel"
+                  hidden={activeEditorSection !== "article"}
+                >
                   <header className="admin-news-editor__panel-heading">
                     <h2>Publishing details</h2>
                   </header>
@@ -4116,22 +4141,95 @@ const BlogEditor = () => {
                           </button>
                         </div>
                       ) : null}
-                      <button
-                        type="button"
-                        className="admin-news-editor__image-upload"
-                        onClick={openHeroImagePicker}
-                        disabled={uploadingHeroImage}
-                      >
-                        <FaUpload aria-hidden="true" />
-                        {uploadingHeroImage
-                          ? "Uploading image..."
-                          : "Upload cover image"}
-                      </button>
+                      <div className="admin-news-editor__image-actions">
+                        <button
+                          type="button"
+                          className="admin-news-editor__image-upload"
+                          onClick={openHeroImagePicker}
+                          disabled={uploadingHeroImage}
+                        >
+                          <FaUpload aria-hidden="true" />
+                          {uploadingHeroImage
+                            ? "Uploading image..."
+                            : "Upload cover image"}
+                        </button>
+                        {blogMode === "product" &&
+                        defaultSelectedProductImage ? (
+                          <button
+                            type="button"
+                            className="admin-news-editor__image-secondary-action"
+                            onClick={handleUsePrimaryProductImage}
+                          >
+                            Use Product Image
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="admin-news-editor__field">
+                        <label htmlFor="news-article-image-url">Image URL</label>
+                        <input
+                          id="news-article-image-url"
+                          value={
+                            currentHeroImageSource === HERO_IMAGE_SOURCE.NONE
+                              ? ""
+                              : heroImage
+                          }
+                          onChange={(event) => {
+                            const nextValue = String(
+                              event.target.value || "",
+                            ).trim();
+                            setHeroImage(nextValue);
+                            setHeroImageSource(
+                              nextValue
+                                ? HERO_IMAGE_SOURCE.URL
+                                : HERO_IMAGE_SOURCE.NONE,
+                            );
+                          }}
+                          placeholder="https://example.com/story-thumbnail.jpg"
+                        />
+                        <span className="admin-news-editor__image-help">
+                          Upload an image above or paste an image URL.
+                        </span>
+                      </div>
+                      <div className="admin-news-editor__field">
+                        <label htmlFor="news-article-image-alt">Alt text</label>
+                        <input
+                          id="news-article-image-alt"
+                          value={heroImageAlt}
+                          onChange={(event) =>
+                            setHeroImageAlt(event.target.value)
+                          }
+                          placeholder={defaultHeroAltText}
+                        />
+                        <span className="admin-news-editor__image-help">
+                          {heroImageAltWordCountLabel}
+                        </span>
+                      </div>
+                      <div className="admin-news-editor__field">
+                        <label htmlFor="news-article-image-caption">
+                          Caption
+                        </label>
+                        <textarea
+                          id="news-article-image-caption"
+                          value={heroImageCaption}
+                          onChange={(event) =>
+                            setHeroImageCaption(event.target.value)
+                          }
+                          rows={3}
+                          placeholder="Optional photo caption or credit"
+                        />
+                        <span className="admin-news-editor__image-help">
+                          {heroImageCaptionWordCountLabel}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </section>
 
-                <section className="admin-surface-card admin-news-editor__panel">
+                <section
+                  id="news-seo-settings"
+                  className="admin-surface-card admin-news-editor__panel"
+                  hidden={activeEditorSection !== "seo"}
+                >
                   <header className="admin-news-editor__panel-heading">
                     <h2>SEO settings</h2>
                   </header>
@@ -4159,10 +4257,63 @@ const BlogEditor = () => {
                         placeholder="Write a concise description..."
                       />
                     </div>
+                    <div className="admin-news-editor__field">
+                      <label htmlFor="news-article-focus-keyword">
+                        Focus keyword
+                      </label>
+                      <input
+                        id="news-article-focus-keyword"
+                        value={focusKeywordValue}
+                        onChange={(event) => {
+                          const nextKeyword = String(
+                            event.target.value || "",
+                          ).trim();
+                          const nextTags = [...activeTagList];
+
+                          if (nextKeyword) {
+                            if (nextTags.length) {
+                              nextTags[0] = nextKeyword;
+                            } else {
+                              nextTags.push(nextKeyword);
+                            }
+                          } else if (nextTags.length) {
+                            nextTags.shift();
+                          }
+
+                          setTagsInput(
+                            Array.from(new Set(nextTags.filter(Boolean))).join(
+                              ", ",
+                            ),
+                          );
+                        }}
+                      />
+                      <span className="admin-news-editor__image-help">
+                        {focusKeywordWordCountLabel}
+                      </span>
+                    </div>
+                    <div className="admin-news-seo-score">
+                      <div className="admin-news-seo-score__header">
+                        <div>SEO Score: {seoScore} / 100</div>
+                        <div>{seoScoreLabel}</div>
+                      </div>
+                      <div className="admin-news-seo-score__track">
+                        <div
+                          className="admin-news-seo-score__progress"
+                          style={{ width: `${seoScorePercent}%` }}
+                        />
+                      </div>
+                      <div>
+                        Improve the title, summary, and focus keyword coverage
+                        to strengthen organic reach.
+                      </div>
+                    </div>
                   </div>
                 </section>
 
-                <details className="admin-news-editor__advanced">
+                <details
+                  className="admin-news-editor__advanced"
+                  hidden={activeEditorSection !== "article"}
+                >
                   <summary>More article settings</summary>
                   <div className="admin-news-editor__advanced-content">
                 <div >
@@ -4189,20 +4340,18 @@ const BlogEditor = () => {
 
                 {composerSidebarTab === "post" ? (
                   <>
-                    <div >
-                      <div >
+                    <div className="admin-news-editor__advanced-panel">
+                      <div className="admin-news-editor__advanced-panel-header">
                         <h3 >
                           Status & Visibility
                         </h3>
                       </div>
-                      <div >
-                        <div>
-                          <label >
+                      <div className="admin-news-editor__advanced-panel-body">
+                        <div className="admin-news-editor__advanced-field">
+                          <label className="admin-news-editor__advanced-field-label">
                             Publish
                           </label>
-                          <label
-
-                          >
+                          <label className="admin-news-editor__publish-toggle">
                             <input
                               type="checkbox"
                               checked={isComposerPublished}
@@ -4211,57 +4360,51 @@ const BlogEditor = () => {
                                   event.target.checked ? "published" : "draft",
                                 )
                               }
-
                             />
-                            <span >
-                              <span >
+                            <span className="admin-news-editor__publish-state">
+                              <span>
                                 {isComposerPublished
                                   ? "Published"
                                   : "Unpublished"}
-                              </span>
-                              <span >
-                                is_published:{" "}
-                                {isComposerPublished ? "true" : "false"}
                               </span>
                             </span>
                           </label>
                         </div>
 
-                        <div>
-                          <label >
+                        <div className="admin-news-editor__advanced-field">
+                          <label className="admin-news-editor__advanced-field-label">
                             Visibility
                           </label>
                           <select
                             value="public"
                             readOnly
-
                           >
                             <option value="public">Public</option>
                           </select>
                         </div>
 
-                        <div>
-                          <div >
-                            <label >
+                        <div className="admin-news-editor__advanced-field">
+                          <div className="admin-news-editor__date-heading">
+                            <label className="admin-news-editor__advanced-field-label">
                               Published on
                             </label>
-                            <div >
+                            <div className="admin-news-editor__date-actions">
                               <button
                                 type="button"
+                                className="admin-news-editor__date-action"
                                 onClick={() =>
                                   setPublishedAt(
                                     toDateTimeLocalValue(new Date()),
                                   )
                                 }
-
                               >
                                 Use now
                               </button>
                               {publishedAt ? (
                                 <button
                                   type="button"
+                                  className="admin-news-editor__date-action"
                                   onClick={() => setPublishedAt("")}
-
                                 >
                                   Clear
                                 </button>
@@ -4269,14 +4412,14 @@ const BlogEditor = () => {
                             </div>
                           </div>
                           <input
+                            className="admin-news-editor__date-input"
                             type="datetime-local"
                             value={publishedAt}
                             onChange={(event) =>
                               setPublishedAt(event.target.value)
                             }
-
                           />
-                          <p >
+                          <p className="admin-news-editor__date-note">
                             Publishing records the current date and time,
                             replacing any previously saved value.
                           </p>
@@ -4306,58 +4449,13 @@ const BlogEditor = () => {
                               })
                             }
                             disabled={deletingId === blogId}
-
+                            className="admin-news-editor__trash-button"
                           >
                             {deletingId === blogId
                               ? "Moving..."
                               : "Move to Trash"}
                           </button>
                         ) : null}
-                      </div>
-                    </div>
-
-                    <div >
-                      <div >
-                        <h3 >
-                          Categories
-                        </h3>
-                        <button
-                          type="button"
-                          onClick={() => setComposerSidebarTab("block")}
-
-                        >
-                          Add New Category
-                        </button>
-                      </div>
-                      <div >
-                        {STORY_CATEGORY_OPTIONS.map((option) => {
-                          const checked =
-                            String(category || "")
-                              .trim()
-                              .toLowerCase() === option.value;
-
-                          return (
-                            <label
-                              key={option.value}
-
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => setCategory(option.value)}
-
-                              />
-                              <span>{option.label}</span>
-                            </label>
-                          );
-                        })}
-                        <button
-                          type="button"
-                          onClick={() => setComposerSidebarTab("block")}
-
-                        >
-                          View All Categories
-                        </button>
                       </div>
                     </div>
 
@@ -4469,248 +4567,9 @@ const BlogEditor = () => {
                             ? `Shown on public cards. If empty, it uses ${selectedProductBrandName || "the primary product brand"}.`
                             : "Shown on public cards for general technology, science, and internet stories."}
                         </div>
-                        {effectiveBrandName ? (
-                          <div >
-                            Public label: {effectiveBrandName}
-                          </div>
-                        ) : null}
                       </div>
                     </div>
 
-                    <div >
-                      <div >
-                        <h3 >
-                          Thumbnail Image
-                        </h3>
-                      </div>
-                      <div >
-                        <div >
-                          <div >
-                            {heroImage ? (
-                              <img
-                                src={heroImage}
-                                alt={heroImageAlt || defaultHeroAltText}
-
-                              />
-                            ) : (
-                              <div >
-                                <div>
-                                  <FaImage  />
-                                  <div >
-                                    No thumbnail selected for this story
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <div >
-                          <button
-                            type="button"
-                            onClick={openHeroImagePicker}
-                            disabled={uploadingHeroImage}
-
-                          >
-                            <FaUpload  />
-                            {uploadingHeroImage
-                              ? "Uploading..."
-                              : "Upload Image"}
-                          </button>
-
-                          {blogMode === "product" &&
-                          defaultSelectedProductImage ? (
-                            <button
-                              type="button"
-                              onClick={handleUsePrimaryProductImage}
-
-                            >
-                              Use Product Image
-                            </button>
-                          ) : null}
-
-                          <button
-                            type="button"
-                            onClick={handleRemoveHeroImage}
-                            disabled={
-                              !heroImage &&
-                              currentHeroImageSource === HERO_IMAGE_SOURCE.NONE
-                            }
-
-                          >
-                            <FaTrashAlt  />
-                            Remove
-                          </button>
-                        </div>
-
-                        <div>
-                          <label >
-                            Image URL
-                          </label>
-                          <input
-                            value={
-                              currentHeroImageSource === HERO_IMAGE_SOURCE.NONE
-                                ? ""
-                                : heroImage
-                            }
-                            onChange={(event) => {
-                              const nextValue = String(
-                                event.target.value || "",
-                              ).trim();
-                              setHeroImage(nextValue);
-                              setHeroImageSource(
-                                nextValue
-                                  ? HERO_IMAGE_SOURCE.URL
-                                  : HERO_IMAGE_SOURCE.NONE,
-                              );
-                            }}
-                            placeholder="https://example.com/story-thumbnail.jpg"
-
-                          />
-                          <div >
-                            {blogMode === "product"
-                              ? "Upload a custom thumbnail, paste an image URL, or switch back to the primary product image."
-                              : "Upload a custom thumbnail or paste an external image URL."}
-                          </div>
-                        </div>
-
-                        <div>
-                          <label >
-                            Alt Text
-                          </label>
-                          <input
-                            value={heroImageAlt}
-                            onChange={(event) =>
-                              setHeroImageAlt(event.target.value)
-                            }
-                            placeholder={defaultHeroAltText}
-
-                          />
-                          <div >
-                            {heroImageAltWordCountLabel}
-                          </div>
-                        </div>
-
-                        <div>
-                          <label >
-                            Caption
-                          </label>
-                          <textarea
-                            value={heroImageCaption}
-                            onChange={(event) =>
-                              setHeroImageCaption(event.target.value)
-                            }
-                            rows={3}
-                            placeholder="Optional photo caption or credit"
-
-                          />
-                          <div >
-                            {heroImageCaptionWordCountLabel}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div >
-                      <div >
-                        <h3 >
-                          SEO
-                        </h3>
-                        <span >
-                          Edit Snippet
-                        </span>
-                      </div>
-                      <div >
-                        <div>
-                          <label >
-                            SEO Title
-                          </label>
-                          <input
-                            value={metaTitle}
-                            onChange={(event) =>
-                              setMetaTitle(event.target.value)
-                            }
-
-                          />
-                          <div >
-                            {metaTitleWordCountLabel}
-                          </div>
-                        </div>
-
-                        <div>
-                          <label >
-                            Meta Description
-                          </label>
-                          <textarea
-                            value={metaDescription}
-                            onChange={(event) =>
-                              setMetaDescription(event.target.value)
-                            }
-                            rows={3}
-
-                          />
-                          <div >
-                            {metaDescriptionWordCountLabel}
-                          </div>
-                        </div>
-
-                        <div>
-                          <label >
-                            Focus Keyword
-                          </label>
-                          <input
-                            value={focusKeywordValue}
-                            onChange={(event) => {
-                              const nextKeyword = String(
-                                event.target.value || "",
-                              ).trim();
-                              const nextTags = [...activeTagList];
-
-                              if (nextKeyword) {
-                                if (nextTags.length) {
-                                  nextTags[0] = nextKeyword;
-                                } else {
-                                  nextTags.push(nextKeyword);
-                                }
-                              } else if (nextTags.length) {
-                                nextTags.shift();
-                              }
-
-                              setTagsInput(
-                                Array.from(
-                                  new Set(nextTags.filter(Boolean)),
-                                ).join(", "),
-                              );
-                            }}
-
-                          />
-                          <div >
-                            {focusKeywordWordCountLabel}
-                          </div>
-                        </div>
-
-                        <div className="admin-news-seo-score">
-                          <div className="admin-news-seo-score__header">
-                            <div >
-                              SEO Score: {seoScore} / 100
-                            </div>
-                            <div >
-                              {seoScoreLabel}
-                            </div>
-                          </div>
-                          <div className="admin-news-seo-score__track">
-                            <div
-                              className="admin-news-seo-score__progress"
-                              style={{ width: `${seoScorePercent}%` }}
-                            />
-                          </div>
-                          <div >
-                            Improve the title, summary, and focus keyword
-                            coverage to strengthen organic reach.
-                          </div>
-                        </div>
-                      </div>
-                    </div>
                   </>
                 ) : (
                   <>
@@ -5073,13 +4932,13 @@ const BlogEditor = () => {
                       </div>
                     </div>
 
-                    <div >
-                      <div >
+                    <div className="admin-news-editor__advanced-panel">
+                      <div className="admin-news-editor__advanced-panel-header">
                         <h3 >
                           Post Flags
                         </h3>
                       </div>
-                      <div >
+                      <div className="admin-news-editor__advanced-panel-body admin-news-editor__post-flags-list">
                         {[
                           {
                             key: "featured",
@@ -5103,38 +4962,43 @@ const BlogEditor = () => {
                           <button
                             key={item.key}
                             type="button"
+                            className="admin-news-editor__post-flag"
+                            aria-pressed={item.active}
                             onClick={item.onClick}
-
                           >
-                            {item.label}
+                            <span
+                              className="admin-news-editor__post-flag-indicator"
+                              aria-hidden="true"
+                            />
+                            <span>{item.label}</span>
                           </button>
                         ))}
                       </div>
                     </div>
 
-                    <div >
-                      <div >
+                    <div className="admin-news-editor__advanced-panel">
+                      <div className="admin-news-editor__advanced-panel-header">
                         <h3 >
                           Starter Layouts
                         </h3>
                       </div>
-                      <div >
+                      <div className="admin-news-editor__advanced-panel-body admin-news-editor__starter-layouts">
                         {editorTemplateActions.map((item) => (
                           <button
                             key={item.key}
                             type="button"
+                            className="admin-news-editor__starter-layout"
                             onClick={item.onClick}
-
                           >
-                            <div>
-                              <div >
+                            <span className="admin-news-editor__starter-layout-copy">
+                              <span className="admin-news-editor__starter-layout-title">
                                 {item.label}
-                              </div>
-                              <div >
+                              </span>
+                              <span className="admin-news-editor__starter-layout-description">
                                 {item.description}
-                              </div>
-                            </div>
-                            <FaPlus  />
+                              </span>
+                            </span>
+                            <FaPlus aria-hidden="true" />
                           </button>
                         ))}
                       </div>

@@ -475,28 +475,49 @@
   }
 
   .admin-permission-management .admin-reference-heading {
+    flex-direction: column;
     align-items: flex-start;
+    gap: 8px;
+  }
+
+  .admin-permission-management .admin-reference-heading > .admin-action-button {
+    align-self: flex-start;
   }
 
   .admin-permission-summary-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-  }
-
-  .admin-permission-summary-card {
-    min-height: 62px;
-    gap: 7px;
-    padding: 9px;
+    display: none;
   }
 
   .admin-permission-management .admin-permission-toolbar .admin-reference-search {
+    width: 100%;
     flex-basis: 100%;
     max-width: none;
   }
 
   .admin-permission-management .admin-permission-filter {
     min-width: 0;
-    flex: 1 1 35%;
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .admin-permission-management .admin-permission-export {
+    margin-left: 0;
+  }
+
+  .admin-permission-management .admin-reference-table-scroll .hooks-common-table {
+    min-width: 700px;
+    table-layout: fixed;
+  }
+
+  .admin-permission-management .hooks-common-table th.hooks-table-permission-col-role {
+    width: 130px;
+  }
+
+  .admin-permission-management .hooks-common-table th.hooks-table-permission-col-users {
+    width: 78px;
+  }
+
+  .admin-permission-management .hooks-common-table th.hooks-table-permission-col-actions {
+    width: 72px;
   }
 
   .admin-permission-management .admin-permission-pagination {
@@ -506,6 +527,8 @@
 
   .admin-permission-management .admin-permission-pagination .admin-reference-pagination-controls {
     width: 100%;
+    justify-content: flex-end;
+    overflow-x: auto;
   }
 
   .admin-permission-modal-backdrop {

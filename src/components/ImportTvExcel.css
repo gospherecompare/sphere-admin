@@ -216,7 +216,11 @@
   .tv-import-heading h1 { font-size: 21px; }
   .tv-import-heading p { max-width: 390px; font-size: 11px; }
   .tv-import-heading > button { margin-top: 10px; }
-  .tv-import-tools-nav { margin-bottom: 10px; }
+  .tv-import-tools-nav {
+    margin-bottom: 10px;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
   .tv-import-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .tv-import-card-heading { min-height: 41px; padding: 0 12px; }
   .tv-import-card-body { padding: 12px; }
@@ -233,4 +237,9 @@
   .tv-import-page { padding-right: 10px; padding-left: 10px; }
   .tv-import-summary-grid { gap: 6px; }
   .tv-import-summary-grid > div { padding: 7px; }
+}
+
+@media (max-width: 420px) {
+  .tv-import-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tv-import-summary-grid > div { min-width: 0; overflow-wrap: anywhere; }
 }

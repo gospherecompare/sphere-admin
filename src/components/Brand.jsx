@@ -2235,7 +2235,10 @@ const Brand = () => {
               </select>
 
               <details className="admin-reference-brand-advanced">
-                <summary><FaFilter aria-hidden="true" /> Filters</summary>
+                <summary aria-label="More brand filters">
+                  <FaFilter aria-hidden="true" />
+                  <span>Filters</span>
+                </summary>
                 <div>
                   <select
                     value={categoryFilter}

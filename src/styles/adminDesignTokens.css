@@ -39,7 +39,7 @@
   --mx-info-bg: #EFF6FF;
   --mx-cyan: #0891B2;
 
-  --mx-font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mx-font: "Space Grotesk", system-ui, sans-serif;
   --mx-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --mx-font-size-xs: 10px;
   --mx-font-size-sm: 11px;
@@ -61,8 +61,8 @@
   --mx-space-7: 28px;
   --mx-space-8: 32px;
 
-  --mx-sidebar-width: 244px;
-  --mx-sidebar-width-tablet: 220px;
+  --mx-sidebar-width: 175px;
+  --mx-sidebar-width-tablet: 190px;
   --mx-topbar-height: 66px;
   --mx-topbar-height-mobile: 54px;
   --mx-content-max: 1700px;

@@ -29,6 +29,7 @@ const SidebarLogo = () => (
 const MENU_ITEMS = [
   {
     label: "Dashboard",
+    section: "MAIN",
     icon: FaHome,
     path: "/dashboard",
     prefixes: ["/dashboard"],
@@ -36,6 +37,7 @@ const MENU_ITEMS = [
   },
   {
     label: "Products",
+    section: "CATALOG",
     icon: FaMobileAlt,
     path: "/products/smartphones/inventory",
     prefixes: ["/products", "/merchant-product-sync", "/create-home-appliance", "/smartphonesrating", "/edit-mobile"],
@@ -57,6 +59,7 @@ const MENU_ITEMS = [
   },
   {
     label: "Specifications",
+    section: "MASTER DATA",
     icon: FaClipboardList,
     path: "/specifications-manager",
     prefixes: ["/specifications", "/specifications-manager"],
@@ -70,6 +73,7 @@ const MENU_ITEMS = [
   },
   {
     label: "Compare",
+    section: "INTELLIGENCE",
     icon: FaExchangeAlt,
     path: "/settings/compare-pages",
     prefixes: [
@@ -85,6 +89,7 @@ const MENU_ITEMS = [
   },
   {
     label: "Content",
+    section: "WORKSPACES",
     icon: FaNewspaper,
     path: "/content/news-articles",
     prefixes: ["/content", "/admin/email-updates"],
@@ -92,6 +97,7 @@ const MENU_ITEMS = [
   },
   {
     label: "Reports",
+    section: "WORKSPACES",
     icon: FaChartBar,
     path: "/reports/useractivity",
     prefixes: [
@@ -126,6 +132,7 @@ const MENU_ITEMS = [
   },
   {
     label: "Users",
+    section: "ADMINISTRATION",
     icon: FaUsers,
     path: "/user-management",
     prefixes: ["/user-management", "/users", "/roles", "/permission-management"],
@@ -133,6 +140,7 @@ const MENU_ITEMS = [
   },
   {
     label: "Settings",
+    section: "ADMINISTRATION",
     icon: FaCog,
     path: "/settings/gemini",
     prefixes: [
@@ -148,6 +156,14 @@ const MENU_ITEMS = [
       "/api-tester",
     ],
   },
+];
+const NAV_SECTION_ORDER = [
+  "MAIN",
+  "CATALOG",
+  "MASTER DATA",
+  "INTELLIGENCE",
+  "WORKSPACES",
+  "ADMINISTRATION",
 ];
 const matchesPath = (pathname, item) =>
   (item.prefixes || []).some(
@@ -201,6 +217,19 @@ const filterNavItems = (items, role, permissions) =>
     return accessiblePath ? [{ ...item, path: accessiblePath }] : [];
   });
 
+const groupNavItems = (items) => {
+  const groupedItems = new Map();
+  items.forEach((item) => {
+    const section = item.section || "MAIN";
+    groupedItems.set(section, [...(groupedItems.get(section) || []), item]);
+  });
+
+  return NAV_SECTION_ORDER.flatMap((section) => {
+    const sectionItems = groupedItems.get(section);
+    return sectionItems?.length ? [{ section, items: sectionItems }] : [];
+  });
+};
+
 const matchesItem = (location, item) => {
   const pathname = location.pathname || "/dashboard";
   const pathMatch = matchesPath(pathname, item);
@@ -253,14 +282,23 @@ const DesktopSidebar = ({ collapsed, location, items }) => (
     </div>
 
     <nav className="hooks-sidebar-navigation" aria-label="Main navigation">
-      <div className="hooks-sidebar-item-list">
-        {items.map((item) => (
-          <DesktopNavItem
-            key={item.label}
-            item={item}
-            location={location}
-            collapsed={collapsed}
-          />
+      <div className="hooks-sidebar-section-list">
+        {groupNavItems(items).map(({ section, items: sectionItems }) => (
+          <section className="hooks-sidebar-section" key={section}>
+            {!collapsed ? (
+              <span className="hooks-sidebar-section-label">{section}</span>
+            ) : null}
+            <div className="hooks-sidebar-item-list">
+              {sectionItems.map((item) => (
+                <DesktopNavItem
+                  key={item.label}
+                  item={item}
+                  location={location}
+                  collapsed={collapsed}
+                />
+              ))}
+            </div>
+          </section>
         ))}
       </div>
     </nav>
@@ -286,36 +324,6 @@ const MobileNavItem = ({ item, location, setMobileOpen }) => {
       <Icon className="hooks-sidebar-nav-icon" />
       <span className="hooks-sidebar-nav-label">{item.label}</span>
     </Link>
-  );
-};
-
-const MobileSidebarBar = ({ location, items }) => {
-  const primaryLinks = ["Dashboard", "Products", "Specifications", "Compare"]
-    .map((label) => items.find((item) => item.label === label))
-    .filter(Boolean);
-
-  return (
-    <header className="hooks-mobile-sidebar-bar">
-      <Link to="/dashboard" className="hooks-mobile-sidebar-brand">
-        <SidebarLogo />
-      </Link>
-      <nav className="hooks-mobile-sidebar-nav" aria-label="Primary navigation">
-        {primaryLinks.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.label}
-              to={item.path}
-              className={`hooks-mobile-sidebar-link ${matchesItem(location, item) ? "is-active" : ""}`}
-              aria-current={matchesItem(location, item) ? "page" : undefined}
-            >
-              <Icon aria-hidden="true" />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-    </header>
   );
 };
 
@@ -354,11 +362,11 @@ const MobileDrawer = ({
         },
         zIndex: 1400,
         "& .MuiBackdrop-root": {
-          backgroundColor: "rgba(2, 6, 23, 0.28)",
+          backgroundColor: "rgba(2, 6, 23, 0.48)",
         },
           "& .MuiDrawer-paper": {
-          width: "88vw",
-          maxWidth: "340px",
+          width: "min(280px, 84vw)",
+          maxWidth: "280px",
           borderRight: "1px solid #263349",
           background: "var(--mx-sidebar-background)",
           color: "#fff",
@@ -381,6 +389,7 @@ const MobileDrawer = ({
             className="hooks-mobile-sidebar-brand"
           >
             <SidebarLogo />
+            <span className="hooks-mobile-drawer-brand-copy">MobilesX</span>
           </Link>
 
           <button
@@ -394,14 +403,21 @@ const MobileDrawer = ({
         </div>
 
         <nav className="hooks-mobile-drawer-navigation" aria-label="Main navigation">
-          <div className="hooks-sidebar-item-list">
-            {items.map((item) => (
-              <MobileNavItem
-                key={item.label}
-                item={item}
-                location={location}
-                setMobileOpen={setMobileOpen}
-              />
+          <div className="hooks-sidebar-section-list">
+            {groupNavItems(items).map(({ section, items: sectionItems }) => (
+              <section className="hooks-sidebar-section" key={section}>
+                <span className="hooks-sidebar-section-label">{section}</span>
+                <div className="hooks-sidebar-item-list">
+                  {sectionItems.map((item) => (
+                    <MobileNavItem
+                      key={item.label}
+                      item={item}
+                      location={location}
+                      setMobileOpen={setMobileOpen}
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
 
@@ -456,16 +472,13 @@ const Sidebar = ({
 
   if (isMobile) {
     return (
-      <>
-        <MobileSidebarBar location={location} items={visibleItems} />
-        <MobileDrawer
-          mobileOpen={mobileOpen}
-          setMobileOpen={setMobileOpen}
-          location={location}
-          onLogout={onLogout}
-          items={visibleItems}
-        />
-      </>
+      <MobileDrawer
+        mobileOpen={mobileOpen}
+        setMobileOpen={setMobileOpen}
+        location={location}
+        onLogout={onLogout}
+        items={visibleItems}
+      />
     );
   }
 

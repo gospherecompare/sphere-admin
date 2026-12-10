@@ -15,8 +15,6 @@ import {
   FaEdit,
   FaEnvelope,
   FaExclamationCircle,
-  FaEye,
-  FaEyeSlash,
   FaHistory,
   FaKey,
   FaLock,
@@ -49,10 +47,11 @@ const VisibilityButton = ({ visible, onClick, label }) => (
   <button
     type="button"
     aria-label={label}
+    aria-pressed={visible}
     onClick={onClick}
 
   >
-    {visible ? <FaEyeSlash /> : <FaEye />}
+    {visible ? "Hide" : "Show"}
   </button>
 );
 
@@ -1263,7 +1262,6 @@ const AccountManagement = () => {
               </p>
               </div>
             </div>
-
             <form onSubmit={handleChangePassword} className="admin-account-password-form">
               {[
                 {
@@ -1368,14 +1366,14 @@ const AccountManagement = () => {
               onClick={() => setActiveTab("pin")}
 
             >
-              <span >
+              <span className="admin-account-security-link-icon">
                 <FaKey />
               </span>
-              <span >
-                <span >
+              <span className="admin-account-security-link-copy">
+                <span>
                   Organization PIN
                 </span>
-                <span >
+                <span>
                   Review your second login step
                 </span>
               </span>
@@ -1388,11 +1386,8 @@ const AccountManagement = () => {
       {activeTab === "pin" && (
         <section className="admin-account-pin-panel">
           <article className="admin-account-card">
-            <div >
-              <span >
-                <FaKey />
-              </span>
-              <div>
+            <div className="admin-account-panel-heading">
+              <div className="admin-account-panel-heading-copy">
                 <h2 >
                   {pinStatus.isConfigured
                     ? "Change Organization PIN"
@@ -1497,23 +1492,17 @@ const AccountManagement = () => {
                 disabled={pinSaving}
 
               >
-                {pinSaving ? (
-                  <FaSpinner  />
-                ) : (
-                  <FaShieldAlt />
-                )}
-                {pinStatus.isConfigured
-                  ? "Update Organization PIN"
-                  : "Create Organization PIN"}
+                {pinSaving
+                  ? "Saving..."
+                  : pinStatus.isConfigured
+                    ? "Update Organization PIN"
+                    : "Create Organization PIN"}
               </button>
             </form>
           </article>
 
-          <aside >
-            <div >
-              <span >
-                <FaShieldAlt />
-              </span>
+          <aside>
+            <div className="admin-account-status-block">
               <h3 >
                 PIN security status
               </h3>
@@ -1522,24 +1511,23 @@ const AccountManagement = () => {
                   ? "Your organization PIN is configured and required after password verification."
                   : "No organization PIN exists yet. Create one to complete the admin login flow."}
               </p>
-              <div >
-                <div >
-                  <FaCalendarAlt  />
-                  {formatPinUpdatedAt(pinStatus.updated_at)}
-                </div>
-                <div >
-                  <FaDesktop  />
-                  Applied to all admin logins
+              <dl className="admin-account-status-details admin-account-labeled-status-details">
+                <div>
+                  <dt>Last updated</dt>
+                  <dd>{formatPinUpdatedAt(pinStatus.updated_at)}</dd>
                 </div>
                 <div>
-                  <FaUser aria-hidden="true" />
-                  Updated by {updatedByLabel}
+                  <dt>Applies to</dt>
+                  <dd>All admin logins</dd>
                 </div>
-              </div>
+                <div>
+                  <dt>Updated by</dt>
+                  <dd>{updatedByLabel}</dd>
+                </div>
+              </dl>
             </div>
 
-            <div >
-              <FaExclamationCircle  />
+            <div className="admin-account-security-note">
               <div>
                 <p >
                   Keep this PIN private
@@ -1558,11 +1546,8 @@ const AccountManagement = () => {
         <>
         <section className="admin-account-pin-panel">
           <article className="admin-account-card">
-            <div >
-              <span >
-                <FaShieldAlt />
-              </span>
-              <div>
+            <div className="admin-account-panel-heading">
+              <div className="admin-account-panel-heading-copy">
                 <span >
                   Step 1 of 2
                 </span>
@@ -1679,12 +1664,9 @@ const AccountManagement = () => {
                   disabled={deletePinSaving || deletePinDeleting}
 
                 >
-                  {deletePinSaving ? (
-                    <FaSpinner  />
-                  ) : (
-                    <FaShieldAlt />
-                  )}
-                  Continue to Admin Password
+                  {deletePinSaving
+                    ? "Saving..."
+                    : "Continue to Admin Password"}
                 </button>
 
                 {deletePinStatus.isConfigured && (
@@ -1694,23 +1676,17 @@ const AccountManagement = () => {
                     disabled={deletePinSaving || deletePinDeleting}
 
                   >
-                    {deletePinDeleting ? (
-                      <FaSpinner  />
-                    ) : (
-                      <FaTimes />
-                    )}
-                    Verify Password to Remove
+                    {deletePinDeleting
+                      ? "Removing..."
+                      : "Verify Password to Remove"}
                   </button>
                 )}
               </div>
             </form>
           </article>
 
-          <aside >
-            <div >
-              <span >
-                <FaShieldAlt />
-              </span>
+          <aside>
+            <div className="admin-account-status-block admin-account-delete-status-block">
               <h3 >
                 Delete audit status
               </h3>
@@ -1719,24 +1695,23 @@ const AccountManagement = () => {
                   ? "Delete approval is configured. Admins must provide the delete PIN and a reason before audited deletes run."
                   : "No delete PIN exists yet. Create one here before admins can complete audited delete actions."}
               </p>
-              <div >
-                <div >
-                  <FaCalendarAlt  />
-                  {formatPinUpdatedAt(deletePinStatus.updated_at)}
+              <dl className="admin-account-status-details admin-account-labeled-status-details">
+                <div>
+                  <dt>Last updated</dt>
+                  <dd>{formatPinUpdatedAt(deletePinStatus.updated_at)}</dd>
                 </div>
-                <div >
-                  <FaUser  />
-                  {deletePinUpdatedByLabel}
+                <div>
+                  <dt>Updated by</dt>
+                  <dd>{deletePinUpdatedByLabel}</dd>
                 </div>
-                <div >
-                  <FaDesktop  />
-                  Admin role only
+                <div>
+                  <dt>Access</dt>
+                  <dd>Admin role only</dd>
                 </div>
-              </div>
+              </dl>
             </div>
 
-            <div >
-              <FaExclamationCircle  />
+            <div className="admin-account-security-note">
               <div>
                 <p >
                   Admin password required
@@ -1752,7 +1727,7 @@ const AccountManagement = () => {
         <section className="admin-account-audit-panel">
           <div >
             <div>
-              <div >
+              <div className="admin-account-audit-title-row">
                 <h2 >
                   Delete Audit Tracking
                 </h2>

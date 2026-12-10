@@ -8,7 +8,6 @@
 .spec-manager-stats { margin-bottom: 18px; }
 .spec-manager-stat-card { position: relative; min-height: 88px; padding-right: 30px; }
 .spec-manager-stat-trend { position: absolute; top: 14px; right: 16px; color: #0aa65a; font-size: 9px; font-weight: 650; }
-.spec-manager-tools-nav { margin-bottom: 0; }
 .spec-manager-category-nav { gap: 20px; min-height: 43px; margin: 0 0 14px; }
 .spec-manager-category-nav button { min-height: 42px; padding: 0 4px; }
 .spec-manager-controls { margin-bottom: 12px; }
@@ -69,23 +68,56 @@
 }
 
 @media (max-width: 760px) {
-  .spec-manager-page { min-height: calc(100vh - 180px); }
+  .spec-manager-page { min-height: calc(100vh - 180px); overflow-x: clip; }
   .spec-manager-heading { margin-bottom: 14px; }
   .spec-manager-heading > button { margin-top: 10px; }
   .spec-manager-stats { margin-bottom: 14px; }
   .spec-manager-stat-card { min-height: 68px; padding-right: 24px; }
   .spec-manager-stat-trend { display: none; }
-  .spec-manager-tools-nav { margin-bottom: 0; }
+  .spec-manager-category-nav {
+    width: 100%;
+    max-width: 100%;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
   .spec-manager-category-nav { gap: 17px; margin-bottom: 10px; }
   .spec-manager-category-nav button { padding: 0 3px; }
   .spec-manager-controls { margin-bottom: 10px; }
+  .spec-manager-controls .admin-inventory-filter-row { align-items: stretch; }
+  .spec-manager-controls .admin-inventory-search,
+  .spec-manager-controls .admin-inventory-select { min-width: 0; }
   .spec-manager-controls .admin-inventory-search { flex-basis: auto; }
   .spec-manager-controls .admin-inventory-select { width: 100%; flex: auto; }
   .spec-manager-controls .admin-inventory-export-button { grid-column: 2; grid-row: 3; }
+  .spec-manager-table-scroll { max-width: 100%; overscroll-behavior-inline: contain; }
+  .spec-manager-table-scroll th,
+  .spec-manager-table-scroll td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .spec-manager-table-panel .admin-inventory-pagination-buttons { display: none; }
   .spec-manager-table-panel .admin-inventory-table-footer { min-height: 43px; }
+  .spec-manager-table-panel .admin-inventory-table-footer > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .spec-manager-toast { top: 78px; right: 12px; }
-  .spec-manager-form-grid { gap: 11px; padding: 14px; }
+  .spec-manager-modal-backdrop { align-items: flex-start; padding: 12px; }
+  .spec-manager-modal {
+    max-height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+  }
+  .spec-manager-modal > header,
+  .spec-manager-modal > footer { flex: 0 0 auto; }
+  .spec-manager-form-grid {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    overflow-y: auto;
+    padding: 14px;
+  }
   .spec-manager-modal > header,
   .spec-manager-modal > footer { padding-right: 14px; padding-left: 14px; }
 }

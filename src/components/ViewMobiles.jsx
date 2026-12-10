@@ -227,6 +227,32 @@ const formatDate = (dateString) => {
   }
 };
 
+const getExpectedLaunchValue = (mobile) =>
+  firstFilledValue(
+    mobile?.launch_date,
+    mobile?.availableDate,
+    mobile?.predictedAvailableDate,
+  );
+
+const parseExpectedLaunchDate = (mobile) => {
+  const value = getExpectedLaunchValue(mobile);
+  if (!value) return null;
+
+  const isoDate = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const parsed = isoDate
+    ? new Date(
+        Number(isoDate[1]),
+        Number(isoDate[2]) - 1,
+        Number(isoDate[3]),
+      )
+    : new Date(value);
+
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const getLaunchMonthKey = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+
 const formatScoreChip = (value) => {
   const parsed = clampScore(value);
   return parsed === null ? "N/A" : `${parsed}`;
@@ -251,17 +277,6 @@ const getPriceValues = (mobile) => {
   }
 
   return prices;
-};
-
-const formatPriceRange = (mobile) => {
-  const prices = getPriceValues(mobile);
-  if (prices.length === 0) return "N/A";
-
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-
-  if (min === max) return formatCurrency(min);
-  return `${formatCurrency(min)} - ${formatCurrency(max)}`;
 };
 
 const resolveBrandLogoUrl = (mobile) =>
@@ -291,6 +306,24 @@ const formatBestPrice = (mobile) => {
   const price = resolveBestPrice(mobile);
   return price !== null ? formatCurrency(price) : "N/A";
 };
+
+const formatPriceRange = (mobile) => {
+  const prices = getPriceValues(mobile);
+  if (prices.length === 0) return formatBestPrice(mobile);
+
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+
+  if (min === max) return formatCurrency(min);
+  return `${formatCurrency(min)} - ${formatCurrency(max)}`;
+};
+
+const hasCompleteUpcomingData = (mobile) =>
+  Boolean(
+    normalizeText(mobile?.brand) &&
+      parseExpectedLaunchDate(mobile) &&
+      resolveBestPrice(mobile) !== null,
+  );
 
 const resolveAvailableDate = (mobile) =>
   firstFilledValue(
@@ -598,6 +631,7 @@ const ViewMobiles = ({
   totalLabel = DEFAULT_TOTAL_LABEL,
   filterFn = null,
   excludeUpcoming = false,
+  upcomingMode = false,
 } = {}) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -620,6 +654,8 @@ const ViewMobiles = ({
   const [brandFilter, setBrandFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [launchYearFilter, setLaunchYearFilter] = useState("all");
+  const [launchMonthFilter, setLaunchMonthFilter] = useState("all");
+  const [upcomingTimeframe, setUpcomingTimeframe] = useState("all");
   const [fiveGFilter, setFiveGFilter] = useState("all");
   const [osFilter, setOsFilter] = useState("all");
 
@@ -1117,6 +1153,22 @@ const ViewMobiles = ({
     [enhancedMobiles],
   );
 
+  const launchMonthOptions = useMemo(() => {
+    const months = new Map();
+    enhancedMobiles.forEach((mobile) => {
+      const date = parseExpectedLaunchDate(mobile);
+      if (!date) return;
+      const key = getLaunchMonthKey(date);
+      months.set(
+        key,
+        date.toLocaleDateString("en-US", { month: "short", year: "numeric" }),
+      );
+    });
+    return Array.from(months, ([value, label]) => ({ value, label })).sort(
+      (left, right) => left.value.localeCompare(right.value),
+    );
+  }, [enhancedMobiles]);
+
   const osOptions = useMemo(
     () =>
       Array.from(
@@ -1167,6 +1219,11 @@ const ViewMobiles = ({
 
   const filteredMobiles = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const nextWeek = new Date(today);
+    nextWeek.setDate(today.getDate() + (8 - (today.getDay() || 7)));
+    const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
 
     return enhancedMobiles
       .filter((mobile) => {
@@ -1195,7 +1252,23 @@ const ViewMobiles = ({
           return false;
         }
 
-        if (statusFilter !== "all" && getStatusValue(mobile) !== statusFilter) {
+        if (upcomingMode) {
+          if (
+            statusFilter === "complete" &&
+            !hasCompleteUpcomingData(mobile)
+          ) {
+            return false;
+          }
+          if (
+            statusFilter === "needs-review" &&
+            hasCompleteUpcomingData(mobile)
+          ) {
+            return false;
+          }
+        } else if (
+          statusFilter !== "all" &&
+          getStatusValue(mobile) !== statusFilter
+        ) {
           return false;
         }
 
@@ -1211,6 +1284,30 @@ const ViewMobiles = ({
             })();
 
           if (launchYear !== launchYearFilter) return false;
+        }
+
+        if (upcomingMode && launchMonthFilter !== "all") {
+          const launchDate = parseExpectedLaunchDate(mobile);
+          if (!launchDate || getLaunchMonthKey(launchDate) !== launchMonthFilter) {
+            return false;
+          }
+        }
+
+        if (upcomingMode && upcomingTimeframe !== "all") {
+          const launchDate = parseExpectedLaunchDate(mobile);
+          if (upcomingTimeframe === "unconfirmed") {
+            if (launchDate) return false;
+          } else {
+            if (!launchDate) return false;
+            if (upcomingTimeframe === "week") {
+              if (launchDate < today || launchDate >= nextWeek) return false;
+            } else if (
+              upcomingTimeframe === "month" &&
+              (launchDate < today || launchDate >= nextMonth)
+            ) {
+              return false;
+            }
+          }
         }
 
         if (fiveGFilter === "5g" && !mobile.has5g) return false;
@@ -1313,6 +1410,7 @@ const ViewMobiles = ({
     brandFilter,
     enhancedMobiles,
     fiveGFilter,
+    launchMonthFilter,
     launchYearFilter,
     osFilter,
     ramFilter,
@@ -1323,6 +1421,8 @@ const ViewMobiles = ({
     storageTechFilter,
     variantFilter,
     variantStoreFilter,
+    upcomingMode,
+    upcomingTimeframe,
   ]);
 
   useEffect(() => {
@@ -1332,6 +1432,8 @@ const ViewMobiles = ({
     brandFilter,
     statusFilter,
     launchYearFilter,
+    launchMonthFilter,
+    upcomingTimeframe,
     fiveGFilter,
     osFilter,
     storageFilter,
@@ -1407,6 +1509,25 @@ const ViewMobiles = ({
   const upcomingMobiles = enhancedMobiles.filter(
     (mobile) => getStatusValue(mobile) === "upcoming",
   ).length;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  const upcomingThisMonth = enhancedMobiles.filter((mobile) => {
+    const date = parseExpectedLaunchDate(mobile);
+    return (
+      date &&
+      date >= today &&
+      date < nextMonth
+    );
+  }).length;
+  const upcomingNeedsReview = enhancedMobiles.filter((mobile) => {
+    return !hasCompleteUpcomingData(mobile);
+  }).length;
+  const upcomingDataCompleteness = totalMobiles
+    ? Math.round(
+        ((totalMobiles - upcomingNeedsReview) / totalMobiles) * 100,
+      )
+    : 0;
   const allVisibleSelected =
     paginatedMobiles.length > 0 &&
     paginatedMobiles.every((mobile) => selectedRowKeySet.has(mobile.rowKey));
@@ -1416,6 +1537,8 @@ const ViewMobiles = ({
     setBrandFilter("all");
     setStatusFilter("all");
     setLaunchYearFilter("all");
+    setLaunchMonthFilter("all");
+    setUpcomingTimeframe("all");
     setFiveGFilter("all");
     setOsFilter("all");
     setStorageFilter("all");
@@ -2056,12 +2179,10 @@ const ViewMobiles = ({
   }, [currentPage, totalPages]);
 
   return (
-    <div className="mobile-inventory-page admin-inventory-page">
+    <div
+      className={`mobile-inventory-page admin-inventory-page${upcomingMode ? " mobile-inventory-page--upcoming" : ""}`}
+    >
       <Toasts toasts={toasts} onDismiss={removeToast} />
-
-      <nav className="mobile-inventory-breadcrumbs admin-inventory-breadcrumb" aria-label="Breadcrumb">
-        <span>Admin</span><i>/</i><span>Products</span><i>/</i><span>Smartphones</span><i>/</i><strong>Inventory</strong>
-      </nav>
 
       <input
         ref={fileInputRef}
@@ -2099,36 +2220,67 @@ const ViewMobiles = ({
               className="mobile-inventory-action-button mobile-inventory-add-button"
             >
               <FaPlus  />
-              Add smartphone
+              {upcomingMode ? "Add upcoming" : "Add smartphone"}
             </button>
           </div>
         </div>
 
         <div className="mobile-inventory-stats admin-inventory-stat-grid">
-          <StatCard
-            icon={FaMobile}
-            iconClassName="is-blue"
-            label={totalLabel}
-            value={totalMobiles}
-          />
-          <StatCard
-            icon={FaCheckCircle}
-            iconClassName="is-green"
-            label="Published"
-            value={publishedMobiles}
-          />
-          <StatCard
-            icon={FaEyeSlash}
-            iconClassName="is-orange"
-            label="Drafts"
-            value={draftMobiles}
-          />
-          <StatCard
-            icon={FaCalendarAlt}
-            iconClassName="is-purple"
-            label="Upcoming"
-            value={upcomingMobiles}
-          />
+          {upcomingMode ? (
+            <>
+              <StatCard
+                icon={FaMobile}
+                iconClassName="is-blue"
+                label="Upcoming products"
+                value={totalMobiles}
+              />
+              <StatCard
+                icon={FaCalendarAlt}
+                iconClassName="is-green"
+                label="This month"
+                value={upcomingThisMonth}
+              />
+              <StatCard
+                icon={FaExclamationCircle}
+                iconClassName="is-orange"
+                label="Needs review"
+                value={upcomingNeedsReview}
+              />
+              <StatCard
+                icon={FaCheckCircle}
+                iconClassName="is-purple"
+                label="Data complete"
+                value={`${upcomingDataCompleteness}%`}
+              />
+            </>
+          ) : (
+            <>
+              <StatCard
+                icon={FaMobile}
+                iconClassName="is-blue"
+                label={totalLabel}
+                value={totalMobiles}
+              />
+              <StatCard
+                icon={FaCheckCircle}
+                iconClassName="is-green"
+                label="Published"
+                value={publishedMobiles}
+              />
+              <StatCard
+                icon={FaEyeSlash}
+                iconClassName="is-orange"
+                label="Drafts"
+                value={draftMobiles}
+              />
+              <StatCard
+                icon={FaCalendarAlt}
+                iconClassName="is-purple"
+                label="Upcoming"
+                value={upcomingMobiles}
+              />
+            </>
+          )}
         </div>
       </section>
 
@@ -2153,9 +2305,23 @@ const ViewMobiles = ({
       </nav>
 
       <nav className="mobile-inventory-tools-nav admin-inventory-tools-nav" aria-label="Smartphone tools">
-        <button className="is-active" type="button" aria-current="page" onClick={() => navigate("/products/smartphones/inventory")}>Inventory</button>
+        <button
+          className={upcomingMode ? "" : "is-active"}
+          type="button"
+          aria-current={!upcomingMode ? "page" : undefined}
+          onClick={() => navigate("/products/smartphones/inventory")}
+        >
+          Inventory
+        </button>
         <button type="button" onClick={() => navigate("/products/smartphones/create")}>Create Product</button>
-        <button type="button" onClick={() => navigate("/products/smartphones/upcoming")}>Upcoming</button>
+        <button
+          className={upcomingMode ? "is-active" : ""}
+          type="button"
+          aria-current={upcomingMode ? "page" : undefined}
+          onClick={() => navigate("/products/smartphones/upcoming")}
+        >
+          Upcoming
+        </button>
         <button type="button" onClick={() => fileInputRef.current?.click()}>Import / Export</button>
         <button type="button" onClick={queueMissingAiSummaries}>Queue AI summaries</button>
         <button type="button" onClick={() => navigate("/merchant-product-sync")}>Merchant Sync</button>
@@ -2175,24 +2341,33 @@ const ViewMobiles = ({
         </div>
       ) : null}
 
-      <nav className="mobile-inventory-status-nav admin-inventory-status-nav" aria-label="Inventory status">
-        {[
-          ["All", "all", totalMobiles],
-          ["Published", "published", publishedMobiles],
-          ["Drafts", "draft", draftMobiles],
-          ["Upcoming", "upcoming", upcomingMobiles],
-        ].map(([label, value, count]) => (
+      <nav className="mobile-inventory-status-nav admin-inventory-status-nav" aria-label={upcomingMode ? "Upcoming launch dates" : "Inventory status"}>
+        {(upcomingMode
+          ? [
+              ["All upcoming", "all"],
+              ["This week", "week"],
+              ["This month", "month"],
+              ["Unconfirmed dates", "unconfirmed"],
+            ]
+          : [
+              ["All", "all", totalMobiles],
+              ["Published", "published", publishedMobiles],
+              ["Drafts", "draft", draftMobiles],
+              ["Upcoming", "upcoming", upcomingMobiles],
+            ]
+        ).map(([label, value, count]) => (
           <button
-            className={statusFilter === value ? "is-active" : ""}
+            className={(upcomingMode ? upcomingTimeframe : statusFilter) === value ? "is-active" : ""}
             key={value}
             type="button"
             onClick={() => {
-              setStatusFilter(value);
+              if (upcomingMode) setUpcomingTimeframe(value);
+              else setStatusFilter(value);
               setCurrentPage(1);
             }}
-            aria-pressed={statusFilter === value}
+            aria-pressed={(upcomingMode ? upcomingTimeframe : statusFilter) === value}
           >
-            {label} <span>({formatNumber(count)})</span>
+            {label} {count !== undefined ? <span>({formatNumber(count)})</span> : null}
           </button>
         ))}
       </nav>
@@ -2212,83 +2387,129 @@ const ViewMobiles = ({
               />
             </div>
 
-            <SelectField
-              value={brandFilter}
-              onChange={(event) => setBrandFilter(event.target.value)}
-              className="mobile-inventory-filter-brand"
-            >
-              <option value="all">All Brands</option>
-              {brandOptions.map((brand) => (
-                <option key={brand} value={brand}>
-                  {brand}
-                </option>
-              ))}
-            </SelectField>
+            {upcomingMode ? (
+              <>
+                <SelectField
+                  value={brandFilter}
+                  onChange={(event) => setBrandFilter(event.target.value)}
+                  className="mobile-inventory-filter-brand"
+                >
+                  <option value="all">Brand: All</option>
+                  {brandOptions.map((brand) => (
+                    <option key={brand} value={brand}>
+                      {brand}
+                    </option>
+                  ))}
+                </SelectField>
 
-            <SelectField
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-              className="mobile-inventory-filter-status"
-            >
-              <option value="all">All Status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
-              <option value="upcoming">Upcoming</option>
-            </SelectField>
+                <SelectField
+                  value={launchMonthFilter}
+                  onChange={(event) => setLaunchMonthFilter(event.target.value)}
+                  className="mobile-inventory-filter-launch"
+                >
+                  <option value="all">Launch month: All</option>
+                  {launchMonthOptions.map((month) => (
+                    <option key={month.value} value={month.value}>
+                      {month.label}
+                    </option>
+                  ))}
+                </SelectField>
 
-            <SelectField
-              value={launchYearFilter}
-              onChange={(event) => setLaunchYearFilter(event.target.value)}
-              className="mobile-inventory-filter-launch"
-            >
-              <option value="all">All Launch Year</option>
-              {launchYearOptions.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </SelectField>
+                <SelectField
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                  className="mobile-inventory-filter-status"
+                >
+                  <option value="all">Data status: All</option>
+                  <option value="complete">Complete</option>
+                  <option value="needs-review">Needs review</option>
+                </SelectField>
+              </>
+            ) : (
+              <>
+                <SelectField
+                  value={brandFilter}
+                  onChange={(event) => setBrandFilter(event.target.value)}
+                  className="mobile-inventory-filter-brand"
+                >
+                  <option value="all">All Brands</option>
+                  {brandOptions.map((brand) => (
+                    <option key={brand} value={brand}>
+                      {brand}
+                    </option>
+                  ))}
+                </SelectField>
 
-            <SelectField
-              value={fiveGFilter}
-              onChange={(event) => setFiveGFilter(event.target.value)}
-              className="mobile-inventory-filter-advanced"
-            >
-              <option value="all">All 5G Status</option>
-              <option value="5g">5G</option>
-              <option value="non-5g">Non-5G</option>
-            </SelectField>
+                <SelectField
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                  className="mobile-inventory-filter-status"
+                >
+                  <option value="all">All Status</option>
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                  <option value="upcoming">Upcoming</option>
+                </SelectField>
 
-            <SelectField
-              value={osFilter}
-              onChange={(event) => setOsFilter(event.target.value)}
-              className="mobile-inventory-filter-advanced"
-            >
-              <option value="all">All OS</option>
-              {osOptions.map((osValue) => (
-                <option key={osValue} value={osValue}>
-                  {osValue}
-                </option>
-              ))}
-            </SelectField>
+                <SelectField
+                  value={launchYearFilter}
+                  onChange={(event) => setLaunchYearFilter(event.target.value)}
+                  className="mobile-inventory-filter-launch"
+                >
+                  <option value="all">All Launch Year</option>
+                  {launchYearOptions.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </SelectField>
 
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters((previous) => !previous)}
-              className="mobile-inventory-filter-toggle"
-            >
-              <FaFilter  />
-              Filters
-            </button>
+                <SelectField
+                  value={fiveGFilter}
+                  onChange={(event) => setFiveGFilter(event.target.value)}
+                  className="mobile-inventory-filter-advanced"
+                >
+                  <option value="all">All 5G Status</option>
+                  <option value="5g">5G</option>
+                  <option value="non-5g">Non-5G</option>
+                </SelectField>
 
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mobile-inventory-reset-button"
-            >
-              <FaRedo  />
-              Reset
-            </button>
+                <SelectField
+                  value={osFilter}
+                  onChange={(event) => setOsFilter(event.target.value)}
+                  className="mobile-inventory-filter-advanced"
+                >
+                  <option value="all">All OS</option>
+                  {osOptions.map((osValue) => (
+                    <option key={osValue} value={osValue}>
+                      {osValue}
+                    </option>
+                  ))}
+                </SelectField>
+              </>
+            )}
+
+            {!upcomingMode ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedFilters((previous) => !previous)}
+                  className="mobile-inventory-filter-toggle"
+                >
+                  <FaFilter />
+                  Filters
+                </button>
+
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="mobile-inventory-reset-button"
+                >
+                  <FaRedo />
+                  Reset
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
               onClick={handleExport}
@@ -2298,7 +2519,7 @@ const ViewMobiles = ({
             </button>
           </div>
 
-          {showAdvancedFilters ? (
+          {!upcomingMode && showAdvancedFilters ? (
             <div className="mobile-inventory-advanced-filters">
               <SelectField
                 value={storageFilter}
@@ -2478,18 +2699,27 @@ const ViewMobiles = ({
                 </th>
                 <th>Product</th>
                 <th>Brand</th>
-                <th>Category</th>
-                <th>Price</th>
-                <th>Launch</th>
-                <th>Publish Status</th>
-                <th>Updated</th>
-                <th>Actions</th>
+                {upcomingMode ? (
+                  <>
+                    <th>Expected launch</th>
+                    <th>Price range</th>
+                  </>
+                ) : (
+                  <>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Launch</th>
+                    <th>Publish Status</th>
+                    <th>Updated</th>
+                    <th>Actions</th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="9">
+                  <td colSpan={upcomingMode ? 5 : 9}>
                     <div >
                       <FaSpinner  />
                       Loading mobile inventory...
@@ -2498,7 +2728,7 @@ const ViewMobiles = ({
                 </tr>
               ) : paginatedMobiles.length === 0 ? (
                 <tr>
-                  <td colSpan="9">
+                  <td colSpan={upcomingMode ? 5 : 9}>
                     <div >
                       <FaMobile  />
                       <p >
@@ -2588,112 +2818,125 @@ const ViewMobiles = ({
                         </div>
                       </td>
 
-                      <td>
-                        <span className="hooks-table-badge hooks-table-badge-blue">Mobile</span>
-                      </td>
+                      {upcomingMode ? (
+                        <>
+                          <td>
+                            {parseExpectedLaunchDate(mobile)
+                              ? formatDate(getExpectedLaunchValue(mobile))
+                              : "Not confirmed"}
+                          </td>
+                          <td>
+                            <strong className="hooks-table-price">
+                              {formatPriceRange(mobile)}
+                            </strong>
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td>
+                            <span className="hooks-table-badge hooks-table-badge-blue">Mobile</span>
+                          </td>
 
-                      <td>
-                        <strong className="hooks-table-price">{formatBestPrice(mobile)}</strong>
-                        <div className="hooks-table-note">{formatAvailableDate(mobile)}</div>
-                      </td>
+                          <td>
+                            <strong className="hooks-table-price">{formatBestPrice(mobile)}</strong>
+                            <div className="hooks-table-note">{formatAvailableDate(mobile)}</div>
+                          </td>
 
-                      <td>
-                        <span className={`hooks-table-badge ${getStatusValue(mobile) === "upcoming" ? "hooks-table-badge-purple" : "hooks-table-badge-green"}`}>
-                          {getStatusValue(mobile) === "upcoming" ? "Upcoming" : "Launched"}
-                        </span>
-                        <div className="hooks-table-note">
-                          {formatLaunchStageLabel(mobile.launchStage) || formatDate(mobile.launch_date)}
-                        </div>
-                      </td>
+                          <td>
+                            <span className={`hooks-table-badge ${getStatusValue(mobile) === "upcoming" ? "hooks-table-badge-purple" : "hooks-table-badge-green"}`}>
+                              {getStatusValue(mobile) === "upcoming" ? "Upcoming" : "Launched"}
+                            </span>
+                            <div className="hooks-table-note">
+                              {formatLaunchStageLabel(mobile.launchStage) || formatDate(mobile.launch_date)}
+                            </div>
+                          </td>
 
-                      <td>
-                        <div className="hooks-table-status-stack">
-                          <button
-                            type="button"
-                            className={`hooks-table-status hooks-table-status-${getStatusValue(mobile)}`}
-                            onClick={() => {
-                              if (getStatusValue(mobile) === "upcoming") return;
-                              togglePublish(mobile);
-                            }}
+                          <td>
+                            <div className="hooks-table-status-stack">
+                              <button
+                                type="button"
+                                className={`hooks-table-status hooks-table-status-${getStatusValue(mobile)}`}
+                                onClick={() => {
+                                  if (getStatusValue(mobile) === "upcoming") return;
+                                  togglePublish(mobile);
+                                }}
 
-                          >
-                            {getStatusLabel(mobile)}
-                          </button>
-                          <span className="hooks-table-note">
-                            {formatStoreStageLabel(mobile.storeStage) ||
-                              "No Store Listing"}
-                          </span>
-                        </div>
-                      </td>
+                              >
+                                {getStatusLabel(mobile)}
+                              </button>
+                              <span className="hooks-table-note">
+                                {formatStoreStageLabel(mobile.storeStage) ||
+                                  "No Store Listing"}
+                              </span>
+                            </div>
+                          </td>
 
-                      <td>
-                        {mobile.raw?.updated_at || mobile.raw?.updatedAt
-                          ? formatDate(mobile.raw.updated_at || mobile.raw.updatedAt)
-                          : "-"}
-                      </td>
+                          <td>
+                            {mobile.raw?.updated_at || mobile.raw?.updatedAt
+                              ? formatDate(mobile.raw.updated_at || mobile.raw.updatedAt)
+                              : "-"}
+                          </td>
 
-                      <td>
-                        <div className="hooks-table-actions">
-                          <button
-                            type="button"
-                            onClick={() => generateAiSummary(mobile)}
-                            disabled={aiGeneratingIds.has(String(resolvedId))}
-
-                            title="Generate AI summary"
-                          >
-                            {aiGeneratingIds.has(String(resolvedId)) ? (
-                              <FaSpinner  />
-                            ) : (
-                              <FaRobot  />
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openPreview(mobile)}
-
-                            title="Preview"
-                          >
-                            <FaEye  />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!resolvedId) {
-                                showToast(
-                                  "Edit Failed",
-                                  "Missing product id for edit",
-                                  "error",
-                                );
-                                return;
-                              }
-                              navigate(`/edit-mobile/${resolvedId}`, {
-                                state: { smartphone: mobile.raw },
-                              });
-                            }}
-
-                            title="Edit"
-                          >
-                            <FaEdit  />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(mobile)}
-                            disabled={Boolean(
-                              mobile.published || mobile.is_published,
-                            )}
-
-                            title={
-                              mobile.published || mobile.is_published
-                                ? "Unpublish before deleting"
-                                : "Delete"
-                            }
-                            aria-label={`Delete ${mobile.name}`}
-                            className="hooks-table-action-danger"
-                          >
-                            <FaTrash  />
-                          </button>
-                        </div>
-                      </td>
+                          <td>
+                            <div className="hooks-table-actions">
+                              <button
+                                type="button"
+                                onClick={() => generateAiSummary(mobile)}
+                                disabled={aiGeneratingIds.has(String(resolvedId))}
+                                title="Generate AI summary"
+                              >
+                                {aiGeneratingIds.has(String(resolvedId)) ? (
+                                  <FaSpinner />
+                                ) : (
+                                  <FaRobot />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openPreview(mobile)}
+                                title="Preview"
+                              >
+                                <FaEye />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!resolvedId) {
+                                    showToast(
+                                      "Edit Failed",
+                                      "Missing product id for edit",
+                                      "error",
+                                    );
+                                    return;
+                                  }
+                                  navigate(`/edit-mobile/${resolvedId}`, {
+                                    state: { smartphone: mobile.raw },
+                                  });
+                                }}
+                                title="Edit"
+                              >
+                                <FaEdit />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(mobile)}
+                                disabled={Boolean(
+                                  mobile.published || mobile.is_published,
+                                )}
+                                title={
+                                  mobile.published || mobile.is_published
+                                    ? "Unpublish before deleting"
+                                    : "Delete"
+                                }
+                                aria-label={`Delete ${mobile.name}`}
+                                className="hooks-table-action-danger"
+                              >
+                                <FaTrash />
+                              </button>
+                            </div>
+                          </td>
+                        </>
+                      )}
                     </tr>
                   );
                 })

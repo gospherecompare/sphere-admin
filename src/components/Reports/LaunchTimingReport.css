@@ -1,0 +1,132 @@
+@media (max-width: 760px) {
+  .launch-timing-report {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    gap: 12px;
+  }
+
+  .launch-timing-report > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .launch-timing-report__header-content,
+  .launch-timing-report__hero,
+  .launch-timing-report__filter-content,
+  .launch-timing-report__filters-layout {
+    display: grid;
+    min-width: 0;
+    gap: 12px;
+  }
+
+  .launch-timing-report__hero-actions {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .launch-timing-report__filter-groups {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .launch-timing-report__device-family-options,
+  .launch-timing-report__selection-group {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .launch-timing-report__device-family-options {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .launch-timing-report__device-family-options::-webkit-scrollbar {
+    display: none;
+  }
+
+  .launch-timing-report__device-family-options > button,
+  .launch-timing-report__selection-group > button {
+    flex: 0 0 auto;
+  }
+
+  .launch-timing-report__date-fields {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .launch-timing-report__date-fields > label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .launch-timing-report__date-fields > label,
+  .launch-timing-report__date-fields select,
+  .launch-timing-report__date-fields input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .launch-timing-report__scope-grid,
+  .launch-timing-report__metrics {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .launch-timing-report__metrics > div,
+  .launch-timing-report__scope-item {
+    min-width: 0;
+  }
+
+  .launch-timing-report__primary-analytics,
+  .launch-timing-report__secondary-analytics,
+  .launch-timing-report__comparison-analytics {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .launch-timing-report__primary-analytics > section,
+  .launch-timing-report__secondary-analytics > section,
+  .launch-timing-report__comparison-analytics > section,
+  .launch-timing-report__header-panel {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .launch-timing-report__table-scroll {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .launch-timing-report__table-scroll table {
+    min-width: 620px;
+  }
+
+  .launch-timing-report svg[aria-label="Launch timing chart"] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+}

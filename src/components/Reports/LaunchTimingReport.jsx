@@ -24,6 +24,7 @@ import {
   FaTv,
 } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../../api";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
 import {
   DATE_RANGE_OPTIONS,
   GROUP_OPTIONS,
@@ -44,6 +45,7 @@ import {
   parseDateOnlyAsUtc,
   sortDevicesByLaunchDateDesc,
 } from "./launchTimingUtils";
+import "./LaunchTimingReport.css";
 
 const PRODUCT_META = {
   all: {
@@ -259,7 +261,7 @@ const SelectionGroup = ({
   activeClass = "border-violet-500 bg-violet-50 text-violet-700",
   inactiveClass = "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50",
 }) => (
-  <div >
+  <div className="launch-timing-report__selection-group">
     {options.map((option) => {
       const Icon = option.icon;
       const isActive = option.value === value;
@@ -1041,7 +1043,7 @@ const LaunchTimingReport = () => {
   };
 
   return (
-    <div >
+    <div className="launch-timing-report">
       <div >
         {toasts.map((toast) => (
           <div
@@ -1068,10 +1070,10 @@ const LaunchTimingReport = () => {
         ))}
       </div>
 
-      <section >
-        <div >
-          <div >
-            <div >
+      <section className="launch-timing-report__header-panel">
+        <div className="launch-timing-report__header-content">
+          <div className="launch-timing-report__hero">
+            <div className="launch-timing-report__hero-copy">
               <p >
                 Reports
               </p>
@@ -1086,7 +1088,7 @@ const LaunchTimingReport = () => {
               </p>
             </div>
 
-            <div >
+            <div className="launch-timing-report__hero-actions">
               <button
                 type="button"
                 onClick={handleExport}
@@ -1108,14 +1110,16 @@ const LaunchTimingReport = () => {
             </div>
           </div>
 
-          <div >
-            <div >
-              <div >
+          <AdminWorkspaceTabs group="reports" />
+
+          <div className="launch-timing-report__filters-layout">
+            <div className="launch-timing-report__filter-content">
+              <div className="launch-timing-report__filter-groups">
                 <div>
                   <p >
                     Device family
                   </p>
-                  <div >
+                  <div className="launch-timing-report__device-family-options">
                     {PRODUCT_TYPE_OPTIONS.map((option) => {
                       const meta = PRODUCT_META[option.value] || PRODUCT_META.all;
                       const Icon = meta.icon;
@@ -1148,7 +1152,7 @@ const LaunchTimingReport = () => {
                 </div>
               </div>
 
-              <div >
+              <div className="launch-timing-report__date-fields">
                 <label >
                   <span >
                     <FaFilter  />
@@ -1208,10 +1212,10 @@ const LaunchTimingReport = () => {
               </div>
             </div>
 
-            <aside >
+            <aside className="launch-timing-report__scope">
               <p >Current scope</p>
-              <div >
-                <div >
+              <div className="launch-timing-report__scope-grid">
+                <div className="launch-timing-report__scope-item">
                   <span >
                     <FaLayerGroup  />
                   </span>
@@ -1226,7 +1230,7 @@ const LaunchTimingReport = () => {
                   </div>
                 </div>
 
-                <div >
+                <div className="launch-timing-report__scope-item">
                   <span >
                     <FaIndustry  />
                   </span>
@@ -1240,7 +1244,7 @@ const LaunchTimingReport = () => {
                   </div>
                 </div>
 
-                <div >
+                <div className="launch-timing-report__scope-item">
                   <span >
                     <FaCalendarAlt  />
                   </span>
@@ -1258,7 +1262,7 @@ const LaunchTimingReport = () => {
                   </div>
                 </div>
 
-                <div >
+                <div className="launch-timing-report__scope-item">
                   <span >
                     <FaSignal  />
                   </span>
@@ -1298,7 +1302,7 @@ const LaunchTimingReport = () => {
         </div>
       ) : (
         <>
-          <div >
+          <div className="launch-timing-report__metrics">
             <StatCard
               icon={FaLayerGroup}
               label="Tracked devices"
@@ -1364,7 +1368,7 @@ const LaunchTimingReport = () => {
             />
           </div>
 
-          <div >
+          <div className="launch-timing-report__primary-analytics">
             <section >
               <div >
                 <div >
@@ -1500,7 +1504,7 @@ const LaunchTimingReport = () => {
             </section>
           </div>
 
-          <div >
+          <div className="launch-timing-report__secondary-analytics">
             <section >
               <div >
                 <div >
@@ -1616,7 +1620,7 @@ const LaunchTimingReport = () => {
             </section>
           </div>
 
-          <div >
+          <div className="launch-timing-report__comparison-analytics">
             <section >
               <div >
                 <div >
@@ -1661,7 +1665,7 @@ const LaunchTimingReport = () => {
 
               <div >
                 {brandCompareRows.length ? (
-                  <div >
+                  <div className="launch-timing-report__table-scroll">
                     <CommonTable >
                       <thead>
                         <tr>
@@ -1771,7 +1775,7 @@ const LaunchTimingReport = () => {
                 </div>
 
                 {highlightedFlaggedRows.length ? (
-                  <div >
+                  <div className="launch-timing-report__table-scroll">
                     <CommonTable >
                       <thead>
                         <tr>

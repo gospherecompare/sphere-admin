@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { FaArrowRight, FaBuilding, FaMobileAlt, FaSearch, FaSpinner } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../api";
 import { getSearchNavigationTarget } from "../utils/searchNavigation";
+import "./GlobalSearchResults.css";
 
 const formatProductType = (value) => {
   if (!value) return "Product";
@@ -109,92 +110,86 @@ const GlobalSearchResults = () => {
   );
 
   return (
-    <div >
-      <div >
-        <p >Global Search</p>
-        <h1 >
+    <div className="admin-global-search">
+      <header className="admin-global-search-heading">
+        <p className="admin-global-search-eyebrow">Global Search</p>
+        <h1>
           Search Results
         </h1>
-        <p >
+        <p className="admin-global-search-description">
           Search across products and brands from the admin workspace.
         </p>
-        <form onSubmit={handleSearchSubmit} >
-          <div >
-            <FaSearch  />
-            <input
-              type="text"
-              value={inputValue}
-              onChange={(event) => setInputValue(event.target.value)}
-              placeholder="Search products or brands"
+      </header>
 
-            />
-          </div>
-        </form>
-      </div>
+      <form className="admin-global-search-form" onSubmit={handleSearchSubmit}>
+        <div className="admin-global-search-input">
+          <FaSearch aria-hidden="true" />
+          <label className="sr-only" htmlFor="global-search-query">
+            Search products or brands
+          </label>
+          <input
+            id="global-search-query"
+            type="search"
+            value={inputValue}
+            onChange={(event) => setInputValue(event.target.value)}
+            placeholder="Search products or brands"
+          />
+        </div>
+      </form>
 
       {!query && (
-        <div >
+        <div className="admin-global-search-state">
           Enter a keyword to find products and brands.
         </div>
       )}
 
       {query && loading && (
-        <div >
-          <FaSpinner  />
-          <p >Searching for "{query}"...</p>
+        <div className="admin-global-search-state" role="status">
+          <FaSpinner className="admin-global-search-spinner" aria-hidden="true" />
+          <p>Searching for "{query}"...</p>
         </div>
       )}
 
       {query && !loading && error && (
-        <div >
+        <div className="admin-global-search-state is-error" role="alert">
           {error}
         </div>
       )}
 
       {query && !loading && !error && results.length === 0 && (
-        <div >
+        <div className="admin-global-search-state">
           No results found for "{query}".
         </div>
       )}
 
       {query && !loading && !error && results.length > 0 && (
-        <div >
+        <div className="admin-global-search-groups">
           {productResults.length > 0 && (
-            <section >
-              <h2 >
-                Products ({productResults.length})
-              </h2>
-              <div >
+            <section className="admin-global-search-group">
+              <h2>Products ({productResults.length})</h2>
+              <div className="admin-global-search-cards">
                 {productResults.map((item) => (
                   <button
+                    className="admin-global-search-result"
                     key={`product-${item.id}`}
                     type="button"
                     onClick={() => openResult(item)}
-
                   >
-                    <div >
-                      <div >
-                        {item.image_url ? (
-                          <img
-                            src={item.image_url}
-                            alt={item.name}
-
-                          />
-                        ) : (
-                          <FaMobileAlt  />
-                        )}
-                      </div>
-                      <div >
-                        <p >
-                          {item.name}
-                        </p>
-                        <p >
-                          {item.brand_name || "Unknown brand"} |{" "}
-                          {formatProductType(item.product_type)}
-                        </p>
-                      </div>
-                      <FaArrowRight  />
-                    </div>
+                    <span className="admin-global-search-result-icon">
+                      {item.image_url ? (
+                        <img src={item.image_url} alt="" />
+                      ) : (
+                        <FaMobileAlt aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="admin-global-search-result-copy">
+                      <span className="admin-global-search-result-name">{item.name}</span>
+                      <span className="admin-global-search-result-detail">
+                        {item.brand_name || "Unknown brand"} |{" "}
+                        {formatProductType(item.product_type)}
+                      </span>
+                    </span>
+                    <FaArrowRight className="admin-global-search-result-arrow" aria-hidden="true" />
                   </button>
                 ))}
               </div>
@@ -202,32 +197,26 @@ const GlobalSearchResults = () => {
           )}
 
           {brandResults.length > 0 && (
-            <section >
-              <h2 >
-                Brands ({brandResults.length})
-              </h2>
-              <div >
+            <section className="admin-global-search-group">
+              <h2>Brands ({brandResults.length})</h2>
+              <div className="admin-global-search-cards">
                 {brandResults.map((item) => (
                   <button
+                    className="admin-global-search-result"
                     key={`brand-${item.id}`}
                     type="button"
                     onClick={() => openResult(item)}
-
                   >
-                    <div >
-                      <div >
-                        <FaBuilding  />
-                      </div>
-                      <div >
-                        <p >
-                          {item.name}
-                        </p>
-                        <p >
-                          Open brand management
-                        </p>
-                      </div>
-                      <FaArrowRight  />
-                    </div>
+                    <span className="admin-global-search-result-icon">
+                      <FaBuilding aria-hidden="true" />
+                    </span>
+                    <span className="admin-global-search-result-copy">
+                      <span className="admin-global-search-result-name">{item.name}</span>
+                      <span className="admin-global-search-result-detail">
+                        Open brand management
+                      </span>
+                    </span>
+                    <FaArrowRight className="admin-global-search-result-arrow" aria-hidden="true" />
                   </button>
                 ))}
               </div>

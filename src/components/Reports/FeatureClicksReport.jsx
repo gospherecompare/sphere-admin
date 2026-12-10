@@ -468,8 +468,6 @@ const FeatureClicksReport = () => {
 
   return (
     <div className="admin-reference-screen feature-click-report">
-      <AdminWorkspaceTabs group="reports" />
-
       <header className="admin-reference-heading">
         <div>
           <h1>Feature click analytics</h1>
@@ -496,6 +494,8 @@ const FeatureClicksReport = () => {
           </button>
         </div>
       </header>
+
+      <AdminWorkspaceTabs group="reports" />
 
       {error ? (
         <div className="admin-reference-error" role="alert">
@@ -729,10 +729,21 @@ const FeatureClicksReport = () => {
                           <span className="hooks-table-feature-name">
                             {row.feature_label}
                           </span>
+                          <span
+                            className="hooks-table-mobile-meta"
+                            title={`${row.category || "Uncategorized"} · ${formatScopeLabel(row.device_labels)}`}
+                          >
+                            {row.category || "Uncategorized"} · {formatScopeLabel(row.device_labels)}
+                          </span>
                         </td>
                         <td>{row.category}</td>
                         <td>{formatScopeLabel(row.device_labels)}</td>
-                        <td>{formatCount(row.clicks)}</td>
+                        <td>
+                          {formatCount(row.clicks)}
+                          <span className="hooks-table-mobile-share">
+                            {formatPercent(row.share_pct)} share
+                          </span>
+                        </td>
                         <td>{formatPercent(row.share_pct)}</td>
                         <td>
                           <span

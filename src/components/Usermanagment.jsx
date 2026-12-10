@@ -1169,12 +1169,16 @@ const UserManagement = () => {
             ) : (
               <FaUserTag aria-hidden="true" />
             )}
-            {user.role || "No role"}
+            <span className="hooks-table-user-role-label">
+              {user.role || "No role"}
+            </span>
           </span>
         </td>
         <td>
           <span className="hooks-table-user-status-pill" data-status={status}>
-            {status.replace(/[-_]/g, " ")}
+            <span className="hooks-table-user-status-label">
+              {status.replace(/[-_]/g, " ")}
+            </span>
           </span>
         </td>
         <td>{formatDateTimeLabel(user.last_login)}</td>

@@ -24,13 +24,6 @@ const STATUS_OPTIONS = [
   { value: "shortlisted", label: "Shortlisted" },
   { value: "closed", label: "Closed" },
 ];
-const FILTER_TABS = [
-  { value: "all", label: "All applications", countKey: "all" },
-  { value: "new", label: "New", countKey: "new" },
-  { value: "reviewing", label: "Reviewing", countKey: "reviewing" },
-  { value: "shortlisted", label: "Shortlisted", countKey: "shortlisted" },
-  { value: "closed", label: "Closed", countKey: "closed" },
-];
 const EMPTY_COUNTS = {
   all: 0,
   new: 0,
@@ -276,13 +269,11 @@ const CareerSubmissions = () => {
 
   return (
     <div className="admin-reference-screen admin-reference-submissions career-submissions">
-      <AdminWorkspaceTabs group="reports" />
-
       <header className="admin-reference-heading">
         <div>
-          <h1>Career submissions</h1>
+          <h1>Website submissions</h1>
           <p>
-            Review job applications, candidate details and recruitment status.
+            Review career applications and contact form submissions.
           </p>
         </div>
         <button
@@ -296,28 +287,27 @@ const CareerSubmissions = () => {
           ) : (
             <FaPlus aria-hidden="true" />
           )}
-          {exporting ? "Exporting..." : "Export applications"}
+          {exporting ? "Exporting..." : "Export submissions"}
         </button>
       </header>
 
-      <nav className="career-submissions__status-tabs" aria-label="Application status">
-        {FILTER_TABS.map((tab) => (
-          <button
-            key={tab.value}
-            className={status === tab.value ? "is-active" : ""}
-            type="button"
-            aria-pressed={status === tab.value}
-            onClick={() => {
-              setPage(1);
-              setStatus(tab.value);
-            }}
-          >
-            {tab.label}
-            <span>{Number(counts[tab.countKey] || 0).toLocaleString()}</span>
-          </button>
-        ))}
+      <AdminWorkspaceTabs group="reports" />
+
+      <nav className="admin-workspace-tabs" aria-label="Submission types">
         <NavLink
-          className="career-submissions__messages-link"
+          end
+          className={({ isActive }) =>
+            `admin-workspace-tab${isActive ? " is-active" : ""}`
+          }
+          to="/reports/career-submissions"
+        >
+          Career applications ({Number(counts.all || 0).toLocaleString()})
+        </NavLink>
+        <NavLink
+          end
+          className={({ isActive }) =>
+            `admin-workspace-tab${isActive ? " is-active" : ""}`
+          }
           to="/reports/contact-submissions"
         >
           Contact messages
@@ -360,7 +350,7 @@ const CareerSubmissions = () => {
           </label>
 
           <label className="career-submissions__filter">
-            <span>Status</span>
+            <span>Submission status</span>
             <select
               value={status}
               onChange={(event) => {
@@ -379,7 +369,7 @@ const CareerSubmissions = () => {
           </label>
 
           <label className="career-submissions__filter">
-            <span>Date</span>
+            <span>Date submitted</span>
             <select
               value={days}
               onChange={(event) => {
@@ -455,8 +445,21 @@ const CareerSubmissions = () => {
               ) : (
                 rows.map((row) => (
                   <tr key={row.id}>
-                    <td className="career-submissions__candidate">
-                      {row.full_name || "-"}
+                    <td>
+                      <span className="hooks-table-career-candidate">
+                        {row.full_name || "-"}
+                      </span>
+                      {row.email ? (
+                        <a
+                          className="hooks-table-career-mobile-email"
+                          href={`mailto:${row.email}`}
+                          title={row.email}
+                        >
+                          {row.email}
+                        </a>
+                      ) : (
+                        <span className="hooks-table-career-mobile-email">-</span>
+                      )}
                     </td>
                     <td>
                       {row.email ? (
@@ -465,14 +468,25 @@ const CareerSubmissions = () => {
                         "-"
                       )}
                     </td>
-                    <td>{ROLE_LABELS[row.role] || row.role || "-"}</td>
+                    <td>
+                      <span className="hooks-table-career-position">
+                        {ROLE_LABELS[row.role] || row.role || "-"}
+                      </span>
+                      <small
+                        className="hooks-table-career-mobile-meta"
+                        title={`Phone ${row.phone_no || "unavailable"} · Submitted ${formatDate(row.created_at)}`}
+                      >
+                        <span>{row.phone_no || "Phone unavailable"}</span>
+                        <span>Submitted {formatDate(row.created_at)}</span>
+                      </small>
+                    </td>
                     <td>{row.phone_no || "-"}</td>
                     <td>{formatDate(row.created_at)}</td>
                     <td>
                       <label
-                        className={`career-submissions__status career-submissions__status--${row.status || "new"}`}
+                        className={`hooks-table-career-status hooks-table-career-status--${row.status || "new"}`}
                       >
-                        <span className="career-submissions__status-dot" />
+                        <span className="hooks-table-career-status-dot" />
                         <select
                           value={row.status || "new"}
                           onChange={(event) =>
@@ -492,7 +506,7 @@ const CareerSubmissions = () => {
                     <td>
                       {row.email ? (
                         <a
-                          className="career-submissions__action"
+                          className="hooks-table-career-action"
                           href={`mailto:${row.email}`}
                           aria-label={`Email ${row.full_name || "candidate"}`}
                           title="Email candidate"

@@ -86,46 +86,6 @@
   color: #fff;
 }
 
-.hook-score-report__tabs {
-  display: flex;
-  min-width: 0;
-  align-items: stretch;
-  gap: 22px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border-bottom: 1px solid var(--hook-line);
-  scrollbar-width: thin;
-}
-
-.hook-score-report__tab {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  min-height: 34px;
-  color: #75839a;
-  font-size: 9px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.hook-score-report__tab:hover,
-.hook-score-report__tab.is-active {
-  color: #245cff;
-}
-
-.hook-score-report__tab.is-active::after {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: #2f6bff;
-  content: "";
-}
-
 .hook-score-report__metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -524,6 +484,10 @@
   font-weight: 700;
 }
 
+.hook-score-report__mobile-difference {
+  display: none;
+}
+
 .hook-score-report__difference {
   font-weight: 600;
 }
@@ -671,7 +635,8 @@
   }
 
   .hook-score-report__heading {
-    align-items: flex-start;
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .hook-score-report__heading h1 {
@@ -679,8 +644,18 @@
   }
 
   .hook-score-report__heading-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+
+  .hook-score-report__heading-actions .hook-score-report__button {
+    width: 100%;
+  }
+
+  .hook-score-report__heading-actions .hook-score-report__button--primary {
+    grid-column: 1 / -1;
   }
 
   .hook-score-report__heading-actions .hook-score-report__button {
@@ -689,12 +664,13 @@
     font-size: 8px;
   }
 
-  .hook-score-report__tabs {
-    gap: 18px;
+  .hook-score-report__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
   }
 
-  .hook-score-report__metrics {
-    gap: 7px;
+  .hook-score-report__metric:nth-child(3) {
+    grid-column: 1 / -1;
   }
 
   .hook-score-report__metric {
@@ -718,19 +694,128 @@
   }
 
   .hook-score-report__filters {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
 
   .hook-score-report__search {
     width: 100%;
+    min-width: 0;
+    grid-column: 1 / -1;
   }
 
   .hook-score-report__filters select {
+    width: 100%;
+    min-width: 0;
     max-width: 100%;
   }
 
+  .hook-score-report__refresh {
+    display: none;
+  }
+
+  .hook-score-report__table-scroll {
+    overflow-x: hidden;
+  }
+
   .hook-score-report__table {
-    min-width: 590px;
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .hook-score-report__table th:nth-child(1) {
+    width: 40%;
+  }
+
+  .hook-score-report__table th:nth-child(2) {
+    width: 22%;
+  }
+
+  .hook-score-report__table th:nth-child(3) {
+    width: 16%;
+  }
+
+  .hook-score-report__table th:nth-child(5) {
+    width: 22%;
+  }
+
+  .hook-score-report__table th:nth-child(4),
+  .hook-score-report__table td:nth-child(4) {
+    display: none;
+  }
+
+  .hook-score-report__table th,
+  .hook-score-report__table td {
+    overflow: hidden;
+    padding-right: 6px;
+    padding-left: 6px;
+    text-overflow: ellipsis;
+  }
+
+  .hook-score-report__table td:first-child {
+    white-space: normal;
+  }
+
+  .hook-score-report__product {
+    min-width: 0;
+    align-items: flex-start;
+  }
+
+  .hook-score-report__product-icon {
+    display: none;
+  }
+
+  .hook-score-report__product > span:last-child {
+    min-width: 0;
+  }
+
+  .hook-score-report__product strong {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .hook-score-report__product small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hook-score-report__score-cell {
+    white-space: normal !important;
+  }
+
+  .hook-score-report__score {
+    display: block;
+  }
+
+  .hook-score-report__mobile-difference {
+    display: block;
+    margin-top: 3px;
+    font-size: 8px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .hook-score-report__mobile-difference small {
+    display: block;
+    margin-top: 1px;
+    color: #97a2b3;
+    font-size: 7px;
+  }
+
+  .hook-score-report__status {
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0 5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hook-score-report__table-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
   }
 }
 

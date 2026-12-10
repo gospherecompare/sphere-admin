@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   FaBolt,
   FaCheckCircle,
@@ -13,19 +12,9 @@ import {
   FaSyncAlt,
 } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../../api";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
 import { formatScore, normalizeDateValue } from "./reportHelpers";
 import "./HookScoreReport.css";
-
-const REPORT_TABS = [
-  { label: "Product Categories", to: "/reports/productcategories" },
-  { label: "Publish Status", to: "/reports/productpublishstatus" },
-  { label: "Launch Timing", to: "/reports/launch-timing" },
-  { label: "User Activity", to: "/reports/useractivity" },
-  { label: "Recent Activity", to: "/reports/recentactivity" },
-  { label: "Trending", to: "/reports/trending" },
-  { label: "Analytics", to: "/reports/hook-score" },
-  { label: "Submissions", to: "/reports/contact-submissions" },
-];
 
 const PAGE_SIZE = 5;
 
@@ -349,18 +338,7 @@ const HookScoreReport = () => {
         </div>
       </header>
 
-      <nav className="hook-score-report__tabs" aria-label="Reports">
-        {REPORT_TABS.map((tab) => (
-          <Link
-            key={tab.to}
-            className={`hook-score-report__tab${tab.to === "/reports/hook-score" ? " is-active" : ""}`}
-            to={tab.to}
-            aria-current={tab.to === "/reports/hook-score" ? "page" : undefined}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <AdminWorkspaceTabs group="reports" />
 
       <section className="hook-score-report__metrics" aria-label="Hook Score summary">
         <article className="hook-score-report__metric">
@@ -536,8 +514,8 @@ const HookScoreReport = () => {
                 setPage(1);
               }}
             >
-              <option value="30">Date range: Last 30 days</option>
-              <option value="90">Date range: Last 90 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days</option>
             </select>
           </label>
           <label>
@@ -549,9 +527,9 @@ const HookScoreReport = () => {
                 setPage(1);
               }}
             >
-              <option value="all">Category: All</option>
+              <option value="all">All categories</option>
               {categories.map((name) => (
-                <option key={name} value={name}>Category: {name}</option>
+                <option key={name} value={name}>{name}</option>
               ))}
             </select>
           </label>
@@ -585,7 +563,7 @@ const HookScoreReport = () => {
                   <th scope="col">Category</th>
                   <th scope="col">Hook score</th>
                   <th scope="col">vs average</th>
-                  <th scope="col">Review status</th>
+                  <th scope="col">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -608,9 +586,22 @@ const HookScoreReport = () => {
                         </span>
                       </td>
                       <td>{getCategoryName(row)}</td>
-                      <td>
+                      <td className="hook-score-report__score-cell">
                         <span className="hook-score-report__score">
                           {formatScore(score, 1)}
+                        </span>
+                        <span
+                          className={`hook-score-report__difference hook-score-report__mobile-difference${difference === null ? "" : difference >= 0 ? " is-positive" : " is-negative"}`}
+                          aria-label={
+                            difference === null
+                              ? "Difference from average unavailable"
+                              : `${formatScore(difference, 1)} vs average`
+                          }
+                        >
+                          {difference === null
+                            ? "—"
+                            : `${difference >= 0 ? "+" : ""}${formatScore(difference, 1)}`}
+                          <small>vs avg</small>
                         </span>
                       </td>
                       <td>
