@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   FaChevronLeft,
   FaChevronRight,
@@ -11,20 +10,10 @@ import {
   FaSyncAlt,
 } from "react-icons/fa";
 import CommonTable from "../Ui/CommonTable";
+import AdminWorkspaceTabs from "../Ui/AdminWorkspaceTabs";
 import { buildUrl, getAuthToken } from "../../api";
 import { EMPTY_TEXT, formatDateTime, formatScore } from "./reportHelpers";
 import "./SearchPopularityReport.css";
-
-const REPORT_TABS = [
-  { label: "Product Categories", to: "/reports/productcategories" },
-  { label: "Publish Status", to: "/reports/productpublishstatus" },
-  { label: "Launch Timing", to: "/reports/launch-timing" },
-  { label: "User Activity", to: "/reports/useractivity" },
-  { label: "Recent Activity", to: "/reports/recentactivity" },
-  { label: "Trending", to: "/reports/trending" },
-  { label: "Analytics", to: "/reports/search-popularity" },
-  { label: "Submissions", to: "/reports/contact-submissions" },
-];
 
 const PRODUCT_TYPES = [
   { value: "all", label: "All product types" },
@@ -295,22 +284,7 @@ const SearchPopularityReport = () => {
         </div>
       </header>
 
-      <nav className="search-popularity__tabs" aria-label="Reports">
-        {REPORT_TABS.map((tab) => (
-          <Link
-            key={tab.to}
-            to={tab.to}
-            className={`search-popularity__tab${
-              tab.to === "/reports/search-popularity" ? " is-active" : ""
-            }`}
-            aria-current={
-              tab.to === "/reports/search-popularity" ? "page" : undefined
-            }
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <AdminWorkspaceTabs group="reports" />
 
       <section className="search-popularity__metrics" aria-label="Search summary">
         <article className="search-popularity__metric">
@@ -543,8 +517,22 @@ const SearchPopularityReport = () => {
                 <tr>
                   <th scope="col">Product</th>
                   <th scope="col">Product type</th>
-                  <th scope="col">Searches ({days}d)</th>
-                  <th scope="col">Popularity score</th>
+                  <th scope="col">
+                    <span className="hooks-table-search-desktop-label">
+                      Searches ({days}d)
+                    </span>
+                    <span className="hooks-table-search-mobile-label">
+                      Searches
+                    </span>
+                  </th>
+                  <th scope="col">
+                    <span className="hooks-table-search-desktop-label">
+                      Popularity score
+                    </span>
+                    <span className="hooks-table-search-mobile-label">
+                      Score
+                    </span>
+                  </th>
                   <th scope="col">Search weight</th>
                   <th scope="col">Views ({days}d)</th>
                   <th scope="col">Last search</th>
@@ -570,6 +558,9 @@ const SearchPopularityReport = () => {
                         <span className="hooks-table-search-product-copy">
                           <strong>{row?.name || "Untitled product"}</strong>
                           <small>{row?.brand_name || "Brand not set"}</small>
+                          <small className="hooks-table-search-mobile-meta">
+                            {formatType(row?.product_type)}
+                          </small>
                         </span>
                       </div>
                     </td>
@@ -578,11 +569,23 @@ const SearchPopularityReport = () => {
                         {formatType(row?.product_type)}
                       </span>
                     </td>
-                    <td>{formatCount(row?.search_count_30d)}</td>
+                    <td>
+                      {formatCount(row?.search_count_30d)}
+                      <small className="hooks-table-search-mobile-meta">
+                        {formatCount(row?.views_30d)} views
+                      </small>
+                    </td>
                     <td>
                       <strong className="hooks-table-search-score">
                         {formatScore(row?.search_popularity_score, 1)}
                       </strong>
+                      <small
+                        className="hooks-table-search-mobile-meta"
+                        title={`Search weight ${formatScore(row?.search_weight, 1)} · Last search ${formatDateTime(row?.last_search_at)}`}
+                      >
+                        <span>Weight {formatScore(row?.search_weight, 1)}</span>
+                        <span>{formatDateTime(row?.last_search_at)}</span>
+                      </small>
                     </td>
                     <td>{formatScore(row?.search_weight, 1)}</td>
                     <td>{formatCount(row?.views_30d)}</td>

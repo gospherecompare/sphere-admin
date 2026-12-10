@@ -4,12 +4,12 @@ import { isUpcomingOrPreorder } from "../utils/mobileStatus";
 
 const ViewUpcomingMobiles = () => (
   <ViewMobiles
-    title="Upcoming Mobile Management"
-    subtitle="Review upcoming and preorder devices before release."
-    listTitle="Upcoming Mobiles"
+    title="Upcoming launches"
+    subtitle="Track announced devices and schedule catalogue publication."
     totalLabel="Upcoming Mobiles"
     filterFn={isUpcomingOrPreorder}
     excludeUpcoming={false}
+    upcomingMode
   />
 );
 

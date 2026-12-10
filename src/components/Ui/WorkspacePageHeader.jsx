@@ -209,6 +209,7 @@ const WorkspacePageHeader = () => {
 
   if (
     location.pathname.startsWith("/edit-mobile") ||
+    location.pathname.startsWith("/products/smartphones/preview") ||
     location.pathname.startsWith("/permission-management") ||
     location.pathname.startsWith("/reports/") ||
     location.pathname.startsWith("/reports/") ||
@@ -217,6 +218,7 @@ const WorkspacePageHeader = () => {
       "/content/blogs",
       "/user-management",
       "/account-management",
+      "/search",
     ].includes(location.pathname) ||
     [
       "/reports/career-submissions",
@@ -232,7 +234,8 @@ const WorkspacePageHeader = () => {
       "/settings/gemini",
       "/settings/gemini/config",
     ].includes(location.pathname) ||
-    location.pathname.startsWith("/settings/gemini/generations/")
+    location.pathname.startsWith("/settings/gemini/generations/") ||
+    location.pathname.startsWith("/specifications/memory-storage")
   ) {
     return null;
   }
@@ -241,6 +244,7 @@ const WorkspacePageHeader = () => {
     location.pathname === "/dashboard" ||
     location.pathname === "/products/smartphones/inventory" ||
     location.pathname === "/products/smartphones/create" ||
+    location.pathname === "/products/smartphones/upcoming" ||
     location.pathname === "/products/tvs/inventory" ||
     location.pathname === "/products/tvs/import" ||
     location.pathname === "/products/homeappliances/inventory" ||

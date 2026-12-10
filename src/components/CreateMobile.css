@@ -27,7 +27,6 @@
 .create-mobile-title-copy { min-width: 0; }
 .create-mobile-title-copy h1 { margin: 0; color: #1b2434; font-size: 25px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.25; }
 .create-mobile-subtitle { margin: 5px 0 0; color: var(--create-muted); font-size: 12px; line-height: 1.5; }
-.create-mobile-mobile-breadcrumb { display: none; }
 .create-mobile-tools-nav { margin: 0 0 16px; }
 .create-mobile-stepper { margin-bottom: 16px; }
 .create-mobile-header-actions { display: flex; flex: 0 0 auto; gap: 8px; }
@@ -150,10 +149,10 @@
 @media (max-width: 680px) {
   .create-mobile-page { padding: 10px 12px 24px; }
   .create-mobile-header-inner { display: block; }
-  .create-mobile-mobile-breadcrumb { display: block; margin: 0 0 17px; color: #8794aa; font-size: 9px; }
   .create-mobile-title-copy h1 { font-size: 21px; }
   .create-mobile-subtitle { max-width: 420px; font-size: 10px; }
-  .create-mobile-header-actions { justify-content: flex-start; margin-top: 12px; }
+  .create-mobile-header-actions { flex-wrap: wrap; justify-content: flex-start; margin-top: 12px; }
+  .create-mobile-header-actions > button { flex: 0 1 auto; }
   .create-mobile-tools-nav { margin-bottom: 12px; }
   .create-mobile-form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .create-mobile-section,
@@ -180,7 +179,32 @@
   .create-mobile-section-content { padding: 12px; }
   .create-mobile-basic-fields { grid-template-columns: minmax(0, 1fr); gap: 11px; }
   .create-mobile-basic-fields > div:nth-child(n+7) { grid-column: 1; }
+  .create-mobile-section,
+  .create-mobile-section-content,
+  .create-mobile-basic-fields > div { min-width: 0; }
+  .create-mobile-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .create-mobile-page select,
+  .create-mobile-page textarea { max-width: 100%; }
   .create-mobile-image-content { padding-top: 10px; }
+  .create-mobile-dropzone { min-height: 132px; }
   .create-mobile-visibility { padding: 13px 12px; }
+  .create-mobile-specs .dynamic-form-object { min-width: 0; }
+  .create-mobile-specs .dynamic-form-grid,
+  .create-mobile-specs .dynamic-form-grid.is-two-up { grid-template-columns: minmax(0, 1fr); }
+  .create-mobile-specs .dynamic-form-item,
+  .create-mobile-specs .dynamic-form-primitive,
+  .create-mobile-specs .dynamic-form-group,
+  .create-mobile-specs .dynamic-form-array { min-width: 0; }
+  .create-mobile-specs .dynamic-form-add-controls { align-items: stretch; flex-direction: column; }
+  .create-mobile-specs .dynamic-form-add-fields { grid-template-columns: minmax(0, 1fr); }
+  .create-mobile-form-actions { flex-wrap: wrap; }
+  .create-mobile-form-actions > button { flex: 1 1 auto; }
   .create-mobile-toasts { top: 70px; right: 12px; }
+}
+
+@media (max-width: 420px) {
+  .create-mobile-page { padding-right: 12px; padding-left: 12px; }
+  .create-mobile-header-actions > button { flex: 1 1 auto; }
+  .create-mobile-stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; overflow: hidden; padding-right: 5px; padding-left: 5px; }
+  .create-mobile-stepper button { min-width: 0; flex: 1 1 0; justify-content: center; gap: 4px; padding-right: 2px; padding-left: 2px; white-space: normal; }
 }

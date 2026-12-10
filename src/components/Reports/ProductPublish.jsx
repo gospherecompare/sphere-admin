@@ -295,8 +295,6 @@ const ProductPublishStatusReport = () => {
 
   return (
     <div className="admin-reference-screen publish-report">
-      <AdminWorkspaceTabs group="reports" />
-
       <header className="admin-reference-heading publish-report__heading">
         <div>
           <h1>Publishing activity report</h1>
@@ -314,6 +312,8 @@ const ProductPublishStatusReport = () => {
           </button>
         </div>
       </header>
+
+      <AdminWorkspaceTabs group="reports" />
 
       <section className="publish-report__metrics" aria-label="Publish summary">
         <article className="publish-report__metric">

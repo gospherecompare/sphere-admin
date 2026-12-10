@@ -44,10 +44,42 @@
 .tv-inventory-import-extra h3 { margin: 0 0 8px; color: #334155; font-size: 12px; }
 
 @media (max-width: 760px) {
+  .tv-inventory-page { overflow-x: clip; }
   .tv-inventory-page .admin-inventory-heading { display: block; }
   .tv-inventory-page .admin-inventory-heading > button { display: inline-flex; }
+  .tv-inventory-page .admin-inventory-category-nav,
+  .tv-inventory-page .admin-inventory-tools-nav {
+    width: 100%;
+    max-width: 100%;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tv-inventory-page .admin-inventory-filter-row { align-items: stretch; }
+  .tv-inventory-page .admin-inventory-search,
+  .tv-inventory-page .admin-inventory-select { min-width: 0; }
+  .tv-inventory-page .tv-inventory-bulk-actions { flex-wrap: wrap; }
+  .tv-inventory-page .admin-inventory-table-panel,
+  .tv-inventory-page .admin-inventory-table-scroll { max-width: 100%; }
+  .tv-inventory-page .admin-inventory-table-scroll { overscroll-behavior-inline: contain; }
   .tv-inventory-table-scroll table { min-width: 820px; }
+  .tv-inventory-table-scroll th,
+  .tv-inventory-table-scroll td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tv-inventory-table-scroll .hooks-table-product-name,
+  .tv-inventory-table-scroll .hooks-table-brand {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .tv-inventory-page .admin-inventory-pagination-buttons { display: none; }
+  .tv-inventory-page .admin-inventory-table-footer > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .tv-inventory-toasts { top: 76px; right: 12px; }
   .tv-inventory-import-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 10px; }
   .admin-inventory-filter-row > .admin-inventory-secondary-button { display: none; }

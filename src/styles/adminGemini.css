@@ -684,6 +684,45 @@
     justify-self: stretch;
   }
 
+  .admin-gemini-generations .admin-gemini-table-scroll {
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-gemini-generations .admin-gemini-table-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table {
+    width: 680px;
+    min-width: 680px;
+  }
+
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table th:nth-child(2),
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table td:nth-child(2) {
+    width: 15%;
+  }
+
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table th:nth-child(3),
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table td:nth-child(3) {
+    width: 12%;
+  }
+
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table th:nth-child(4),
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table td:nth-child(4) {
+    width: 17%;
+  }
+
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table td:nth-child(2),
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table td:nth-child(3),
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table td:nth-child(4),
+  .admin-gemini-generations .admin-gemini-table-scroll .hooks-common-table td:nth-child(5) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .admin-gemini-pagination {
     align-items: flex-start;
     flex-direction: column;
@@ -699,12 +738,12 @@
 
   .admin-gemini-provider__section-nav {
     position: static;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .admin-gemini-provider__section-nav a {
     padding: 9px;
-    text-align: center;
+    text-align: left;
   }
 
   .admin-gemini-provider__fields {
@@ -870,9 +909,18 @@
 @media (max-width: 680px) {
   .admin-gemini-create__form {
     grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
   }
 
   .admin-gemini-create__fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-gemini-create .admin-gemini-input {
+    height: var(--mx-control-height-mobile);
+  }
+
+  .admin-gemini-create .admin-gemini-textarea {
+    min-height: 72px;
   }
 }

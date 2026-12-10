@@ -81,46 +81,6 @@
   opacity: 0.55;
 }
 
-.search-popularity__tabs {
-  display: flex;
-  min-width: 0;
-  align-items: stretch;
-  gap: 22px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border-bottom: 1px solid var(--search-border);
-  scrollbar-width: thin;
-}
-
-.search-popularity__tab {
-  position: relative;
-  display: inline-flex;
-  min-height: 34px;
-  flex: 0 0 auto;
-  align-items: center;
-  color: #75839a;
-  font-size: 9px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.search-popularity__tab:hover,
-.search-popularity__tab.is-active {
-  color: #245cff;
-}
-
-.search-popularity__tab.is-active::after {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: #2f6bff;
-  content: "";
-}
-
 .search-popularity__metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -480,6 +440,15 @@
   min-width: 130px;
 }
 
+.search-popularity .hooks-table-search-mobile-meta,
+.search-popularity .hooks-table-search-mobile-label {
+  display: none;
+}
+
+.search-popularity .hooks-table-search-desktop-label {
+  display: inline;
+}
+
 .hooks-common-table .hooks-table-search-product {
   display: flex;
   min-width: 0;
@@ -667,7 +636,9 @@
   }
 
   .search-popularity__header {
-    align-items: flex-start;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .search-popularity__header h1 {
@@ -675,8 +646,9 @@
   }
 
   .search-popularity__header-actions {
+    width: 100%;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
   }
 
   .search-popularity__header-actions .search-popularity__button {
@@ -685,12 +657,13 @@
     font-size: 8px;
   }
 
-  .search-popularity__tabs {
-    gap: 18px;
+  .search-popularity__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
   }
 
-  .search-popularity__metrics {
-    gap: 7px;
+  .search-popularity__metric:nth-child(3) {
+    grid-column: 1 / -1;
   }
 
   .search-popularity__metric {
@@ -714,16 +687,25 @@
   }
 
   .search-popularity__filters {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
 
   .search-popularity__search {
     width: 100%;
+    min-width: 0;
+    grid-column: 1 / -1;
   }
 
   .search-popularity__filters select {
+    width: 100%;
+    min-width: 0;
     max-width: 100%;
-    flex: 1 1 140px;
+  }
+
+  .search-popularity__refresh {
+    display: none;
   }
 
   .search-popularity__table-heading {
@@ -731,7 +713,131 @@
   }
 
   .search-popularity .hooks-common-table {
-    min-width: 780px;
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .search-popularity .hooks-common-table th:nth-child(1) {
+    width: 50%;
+  }
+
+  .search-popularity .hooks-common-table th:nth-child(3) {
+    width: 26%;
+  }
+
+  .search-popularity .hooks-common-table th:nth-child(4) {
+    width: 24%;
+  }
+
+  .search-popularity .hooks-common-table th:nth-child(2),
+  .search-popularity .hooks-common-table th:nth-child(5),
+  .search-popularity .hooks-common-table th:nth-child(6),
+  .search-popularity .hooks-common-table th:nth-child(7),
+  .search-popularity .hooks-common-table td:nth-child(2),
+  .search-popularity .hooks-common-table td:nth-child(5),
+  .search-popularity .hooks-common-table td:nth-child(6),
+  .search-popularity .hooks-common-table td:nth-child(7) {
+    display: none;
+  }
+
+  .search-popularity .hooks-common-table th,
+  .search-popularity .hooks-common-table td {
+    overflow: hidden;
+    padding-right: 7px;
+    padding-left: 7px;
+    text-overflow: ellipsis;
+  }
+
+  .search-popularity .hooks-common-table tbody td {
+    height: auto;
+    white-space: normal;
+  }
+
+  .search-popularity .hooks-common-table tbody td:first-child {
+    min-width: 0;
+  }
+
+  .search-popularity .hooks-table-search-product {
+    gap: 6px;
+  }
+
+  .search-popularity .hooks-table-search-image,
+  .search-popularity .hooks-table-search-placeholder {
+    width: 25px;
+    height: 28px;
+    flex-basis: 25px;
+  }
+
+  .search-popularity img.hooks-table-search-image {
+    width: 25px;
+    height: 28px;
+  }
+
+  .search-popularity .hooks-table-search-product-copy strong,
+  .search-popularity .hooks-table-search-product-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .search-popularity .hooks-table-search-mobile-meta,
+  .search-popularity .hooks-table-search-mobile-label {
+    display: block;
+    margin-top: 3px;
+    color: #8794a8;
+    font-size: 7px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .search-popularity .hooks-table-search-mobile-meta > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .search-popularity .hooks-table-search-mobile-label {
+    margin-top: 0;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    text-transform: inherit;
+  }
+
+  .search-popularity .hooks-table-search-desktop-label {
+    display: none;
+  }
+
+  .search-popularity .hooks-table-search-score + .hooks-table-search-mobile-meta {
+    max-width: 100%;
+  }
+
+  .search-popularity__table-footer {
+    gap: 6px;
+    padding-right: 9px;
+    padding-left: 9px;
+    font-size: 7px;
+  }
+
+  .search-popularity__pagination {
+    flex: 0 0 auto;
+    gap: 3px;
+  }
+
+  .search-popularity__pagination button:not([aria-label]):not(.is-current),
+  .search-popularity__pagination > span {
+    display: none;
+  }
+
+  .search-popularity__pagination button {
+    width: 22px;
+    height: 22px;
+  }
+
+  .search-popularity .hooks-common-table {
+    min-width: 0;
   }
 }
 

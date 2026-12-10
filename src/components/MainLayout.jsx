@@ -83,6 +83,7 @@ const MainLayout = ({
             onLogout={onLogout}
           />
         </nav>
+        <Breadcrumbs />
 
         {/* Main Content */}
         <main
@@ -93,8 +94,6 @@ const MainLayout = ({
           role="main"
         >
           <div >
-            <Breadcrumbs />
-
             {/* Routes with Suspense Boundary */}
             <Suspense fallback={<LoadingSpinner />}>
               <Routes>

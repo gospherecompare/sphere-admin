@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   FaCheckCircle,
   FaCog,
@@ -14,6 +13,7 @@ import {
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
 import { requestDeleteApproval } from "../utils/deleteApproval";
+import AdminWorkspaceTabs from "./Ui/AdminWorkspaceTabs";
 import CommonTable from "./Ui/CommonTable";
 import "./SpecMangement.css";
 
@@ -316,13 +316,7 @@ const SpecificationsManager = () => {
         ))}
       </section>
 
-      <nav className="admin-inventory-tools-nav spec-manager-tools-nav" aria-label="Specification management">
-        <Link className="is-active" to="/specifications-manager" aria-current="page">Specification Manager</Link>
-        <Link to="/specifications/categories">Categories</Link>
-        <Link to="/specifications/memory-storage/configurations">Memory &amp; Storage</Link>
-        <Link to="/specifications/brands">Brands</Link>
-        <Link to="/specifications/store">Stores</Link>
-      </nav>
+      <AdminWorkspaceTabs group="specifications" />
 
       <nav className="admin-inventory-status-nav spec-manager-category-nav" aria-label="Filter by product category">
         {CATEGORY_TABS.map((category) => (

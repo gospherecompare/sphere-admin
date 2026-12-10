@@ -446,7 +446,7 @@ const HeroDeviceArt = () => (
           fontSize="18"
           fontWeight="700"
           textAnchor="middle"
-          fontFamily="Inter, sans-serif"
+          fontFamily="Space Grotesk, system-ui, sans-serif"
         >
           10
         </text>
@@ -457,7 +457,7 @@ const HeroDeviceArt = () => (
           fontSize="18"
           fontWeight="700"
           textAnchor="middle"
-          fontFamily="Inter, sans-serif"
+          fontFamily="Space Grotesk, system-ui, sans-serif"
         >
           09
         </text>

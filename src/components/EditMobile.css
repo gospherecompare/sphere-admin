@@ -1367,8 +1367,27 @@
     gap: 12px;
   }
 
+  .admin-mobile-editor-main {
+    display: contents;
+  }
+
+  .admin-mobile-editor-main > * {
+    min-width: 0;
+    order: 3;
+  }
+
+  .admin-mobile-editor-main > .admin-mobile-basic-section {
+    order: 1;
+  }
+
   .admin-mobile-editor-sidebar {
     grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    order: 2;
+  }
+
+  .admin-mobile-editor-sidebar > * {
+    min-width: 0;
   }
 
   .admin-mobile-basic-grid,

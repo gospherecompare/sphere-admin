@@ -19,18 +19,6 @@
 
 .mobile-inventory-file-input { display: none; }
 
-.mobile-inventory-breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 20px;
-  color: #8794aa;
-  font-size: 10px;
-}
-
-.mobile-inventory-breadcrumbs i { color: #b3bdcb; font-style: normal; }
-.mobile-inventory-breadcrumbs strong { color: #52617a; font-weight: 500; }
-
 .mobile-inventory-overview { margin-bottom: 20px; }
 
 .mobile-inventory-heading {
@@ -393,9 +381,9 @@
 
 @media (max-width: 760px) {
   .mobile-inventory-page { padding: 12px 12px 24px; }
-  .mobile-inventory-breadcrumbs { margin-bottom: 17px; font-size: 9px; }
   .mobile-inventory-overview { margin-bottom: 14px; }
   .mobile-inventory-heading { display: block; margin-bottom: 14px; }
+  .mobile-inventory-ai-status { display: none; }
   .mobile-inventory-heading h1 { font-size: 21px; }
   .mobile-inventory-subtitle { max-width: 390px; font-size: 11px; }
   .mobile-inventory-ai-status { font-size: 9px; }
@@ -442,6 +430,19 @@
   .mobile-inventory-pagination-buttons { gap: 4px; }
   .mobile-inventory-pagination button { width: 24px; height: 24px; flex-basis: 24px; }
   .mobile-inventory-pagination .mobile-inventory-page-size { min-width: 82px; height: 26px; }
+
+  .mobile-inventory-page--upcoming .mobile-inventory-filter-launch { grid-column: 2 / 3; }
+  .mobile-inventory-page--upcoming .mobile-inventory-filter-status { grid-column: 1 / 2; grid-row: 3; }
+  .mobile-inventory-page--upcoming .mobile-inventory-export-button { grid-column: 2 / 3; grid-row: 3; }
+  .mobile-inventory-page--upcoming .mobile-inventory-table-scroll table { min-width: 500px; }
+  .mobile-inventory-page--upcoming .mobile-inventory-table-scroll th:nth-child(2),
+  .mobile-inventory-page--upcoming .mobile-inventory-table-scroll td:nth-child(2) { width: 130px; }
+  .mobile-inventory-page--upcoming .mobile-inventory-table-scroll th:nth-child(3),
+  .mobile-inventory-page--upcoming .mobile-inventory-table-scroll td:nth-child(3) { width: 75px; }
+  .mobile-inventory-page--upcoming .mobile-inventory-table-scroll th:nth-child(4),
+  .mobile-inventory-page--upcoming .mobile-inventory-table-scroll td:nth-child(4) { width: 130px; }
+  .mobile-inventory-page--upcoming .mobile-inventory-table-scroll th:nth-child(5),
+  .mobile-inventory-page--upcoming .mobile-inventory-table-scroll td:nth-child(5) { width: 120px; }
 }
 
 @media (max-width: 380px) {

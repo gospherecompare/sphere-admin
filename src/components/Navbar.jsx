@@ -4,12 +4,12 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import {
-  FaBell,
+  FaBars,
   FaCheckCircle,
-  FaChevronRight,
+  FaChevronDown,
   FaCog,
   FaDatabase,
   FaHeadset,
@@ -17,12 +17,10 @@ import {
   FaSearch,
   FaSignOutAlt,
   FaSpinner,
-  FaThLarge,
   FaUser,
 } from "react-icons/fa";
 import { buildUrl, getAuthToken } from "../api";
 import { getSearchNavigationTarget } from "../utils/searchNavigation";
-import Breadcrumbs from "./Breadcrumbs";
 
 const getUserInitials = (value) =>
   String(value || "JD")
@@ -196,7 +194,6 @@ const UserMenu = ({ userName, role, onNavigate, onLogout }) => (
 );
 
 const Navbar = ({
-  breadcrumbTail,
   isMobile,
   onToggleSidebar,
   onLogout,
@@ -210,6 +207,7 @@ const Navbar = ({
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showMobileSearch, setShowMobileSearch] = useState(false);
 
   const searchTimer = useRef(null);
   const searchContainerRef = useRef(null);
@@ -224,7 +222,12 @@ const Navbar = ({
   useEffect(() => {
     setShowUserMenu(false);
     setShowSuggestions(false);
+    setShowMobileSearch(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (showMobileSearch) searchInputRef.current?.focus();
+  }, [showMobileSearch]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -360,6 +363,7 @@ const Navbar = ({
   const toggleUserMenu = useCallback(() => {
     setShowUserMenu((prev) => !prev);
     setShowSuggestions(false);
+    setShowMobileSearch(false);
   }, []);
 
   const renderSearchBar = (mobile = false, compact = false) => (
@@ -386,7 +390,7 @@ const Navbar = ({
           onFocus={() => {
             if (searchQuery.trim()) setShowSuggestions(true);
           }}
-          placeholder="Search anything..."
+          placeholder="Search for products, brands, categories, articles..."
           className={
             compact
               ? "hooks-admin-search h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-12 text-[10px] text-slate-800 placeholder:text-slate-400 focus:border-[#345CFF] focus:outline-none"
@@ -427,37 +431,47 @@ const Navbar = ({
 
   if (isMobile) {
     return (
-      <nav className="hooks-admin-topbar sticky top-0 z-40 border-b border-slate-200 bg-white shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
-        <div className="flex items-center gap-2 px-3 py-2">
-          {renderSearchBar(true, true)}
-
+      <nav className="hooks-admin-topbar hooks-admin-topbar-mobile sticky top-0 z-40 border-b border-slate-200 bg-white">
+        <div className="hooks-mobile-topbar-row flex items-center gap-3 px-4">
           <button
             type="button"
-            onClick={() => onToggleSidebar()}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500"
+            onClick={onToggleSidebar}
+            className="hooks-admin-topbar-menu-button hooks-admin-topbar-mobile-menu-button flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-transparent text-slate-600"
             aria-label="Open app navigation"
           >
-            <FaThLarge className="text-[11px]" />
+            <FaBars aria-hidden="true" />
           </button>
+
+          <Link
+            to="/dashboard"
+            className="hooks-admin-topbar-mobile-brand"
+            aria-label="MobilesX dashboard"
+          >
+            <img src="/mobilex-favicon.svg" alt="MobilesX" />
+          </Link>
 
           <button
             type="button"
-            onClick={() => navigate("/reports/recentactivity")}
-            className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500"
-            aria-label="Open recent activity"
+            onClick={() => {
+              setShowMobileSearch((previous) => !previous);
+              setShowUserMenu(false);
+            }}
+            className="hooks-admin-topbar-icon-button ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600"
+            aria-label={showMobileSearch ? "Close search" : "Open search"}
+            aria-expanded={showMobileSearch}
           >
-            <FaBell className="text-[11px]" />
-            <span className="absolute right-[5px] top-[5px] h-1.5 w-1.5 rounded-full bg-rose-500" />
+            <FaSearch aria-hidden="true" />
           </button>
 
           <div className="relative shrink-0" ref={userMenuRef}>
             <button
               type="button"
               onClick={toggleUserMenu}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8efff] text-[10px] font-semibold text-[#3157bd]"
+              className="hooks-admin-topbar-mobile-profile flex items-center justify-center"
               aria-label={`Open profile menu for ${userName}`}
+              aria-expanded={showUserMenu}
             >
-              {getUserInitials(userName)}
+              <ProfileBotAvatar className="h-9 w-9" iconClassName="text-sm" />
             </button>
             {showUserMenu ? (
               <UserMenu
@@ -475,6 +489,11 @@ const Navbar = ({
             ) : null}
           </div>
         </div>
+        {showMobileSearch ? (
+          <div className="hooks-mobile-search-row px-4 pb-3">
+            {renderSearchBar(true, false)}
+          </div>
+        ) : null}
       </nav>
     );
   }
@@ -482,47 +501,39 @@ const Navbar = ({
   return (
     <nav className="hooks-admin-topbar sticky top-0 z-40 border-b border-slate-200 bg-white">
       <div className="hooks-admin-topbar-inner mx-auto flex w-full max-w-[1720px] items-center gap-3 px-[22px] py-0">
-        <div className="hooks-admin-topbar-breadcrumb">
-          <Breadcrumbs />
-          {breadcrumbTail ? (
-            <span className="hooks-admin-topbar-breadcrumb-tail">
-              <FaChevronRight aria-hidden="true" />
-              <span>{breadcrumbTail}</span>
-            </span>
-          ) : null}
-        </div>
-
-        <div className="w-[220px] shrink-0">{renderSearchBar(false)}</div>
-
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"
+          className="hooks-admin-topbar-menu-button flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
           aria-label="Toggle navigation menu"
         >
-          <FaThLarge className="text-[10px]" />
+          <FaBars aria-hidden="true" />
         </button>
 
-        <button
-          type="button"
-          onClick={() => navigate("/reports/recentactivity")}
-          className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"
-          aria-label="Open recent activity"
+        <div className="hooks-admin-topbar-search min-w-0 flex-1">
+          {renderSearchBar(false)}
+        </div>
+
+        <div
+          className="hooks-admin-topbar-profile-menu relative shrink-0"
+          ref={userMenuRef}
         >
-          <FaBell className="text-[10px]" />
-          <span className="absolute right-[5px] top-[5px] h-1.5 w-1.5 rounded-full bg-rose-500" />
-        </button>
-
-        <div className="relative shrink-0" ref={userMenuRef}>
           <button
             type="button"
             onClick={toggleUserMenu}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e8efff] text-[9px] font-semibold text-[#3157bd]"
+            className="hooks-admin-topbar-profile-button flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-1 text-left transition hover:bg-slate-50"
             aria-label={`Open profile menu for ${userName}`}
+            aria-expanded={showUserMenu}
           >
-            {getUserInitials(userName)}
+            <ProfileBotAvatar className="h-8 w-8" iconClassName="text-sm" />
+            <span className="hooks-admin-topbar-profile-copy grid min-w-0">
+              <span className="hooks-admin-topbar-profile-name truncate">
+                {userName}
+              </span>
+              <span className="hooks-admin-topbar-profile-role">{role}</span>
+            </span>
+            <FaChevronDown className="hooks-admin-topbar-profile-chevron" aria-hidden="true" />
           </button>
-
           {showUserMenu ? (
             <UserMenu
               userName={userName}

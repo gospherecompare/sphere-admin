@@ -76,31 +76,39 @@
 .admin-account-layout {
   display: grid;
   min-width: 0;
-  grid-template-columns: 170px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: 12px;
 }
 
 .admin-account-nav {
   display: flex;
-  min-height: 336px;
-  flex-direction: column;
-  gap: 3px;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  padding: 7px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+  min-width: 0;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-bottom: 1px solid #e2e8f0;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-account-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .admin-account-nav button {
   display: inline-flex;
-  min-height: var(--mx-control-height);
+  min-height: 40px;
   align-items: center;
   gap: 7px;
+  flex: 0 0 auto;
   border: 0;
-  border-radius: 6px;
-  padding: 0 9px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0 12px;
   background: transparent;
   color: #64748b;
   cursor: pointer;
@@ -108,23 +116,31 @@
   font-size: var(--mx-font-size-button);
   font-weight: 600;
   text-align: left;
+  white-space: nowrap;
 }
 
 .admin-account-nav button:hover,
 .admin-account-nav button.is-active {
-  background: #edf4ff;
+  background: transparent;
   color: #2563eb;
 }
 
+.admin-account-nav button.is-active {
+  border-bottom-color: #2563eb;
+}
+
 .admin-account-nav button svg {
-  flex: 0 0 auto;
-  font-size: 9px;
+  display: none;
 }
 
 .admin-account-nav-divider {
-  margin: 6px 3px 1px;
-  border-top: 1px solid #edf0f5;
-  padding: 8px 6px 2px;
+  display: flex;
+  min-height: 26px;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0 2px 0 8px;
+  border-left: 1px solid #edf0f5;
+  padding: 0 8px;
   color: #8491a6;
   font-size: var(--mx-font-size-button);
   font-weight: 650;
@@ -416,6 +432,22 @@
   text-align: left;
 }
 
+.admin-account-password-panel > aside button .admin-account-security-link-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 2px;
+}
+
+.admin-account-password-panel > aside button .admin-account-security-link-copy span:first-child {
+  font-weight: 650;
+}
+
+.admin-account-password-panel > aside button .admin-account-security-link-copy span:last-child {
+  color: #8491a6;
+  font-size: var(--mx-font-size-xs);
+}
+
 .admin-account-password-form > div,
 .admin-account-pin-panel form > div {
   display: grid;
@@ -458,19 +490,41 @@
 
 .admin-account-settings .admin-account-password-form > div > div button,
 .admin-account-settings .admin-account-pin-panel form > div > div button {
-  min-width: 28px;
+  min-width: 44px;
   height: 28px;
   border: 1px solid #dce4ef;
   border-radius: 6px;
-  padding: 0 6px;
+  padding: 0 8px;
   background: #fff;
   color: #71809a;
   cursor: pointer;
+  font: inherit;
+  font-size: var(--mx-font-size-button);
+  font-weight: 600;
 }
 
 .admin-account-settings .admin-account-password-form > div > div button:hover,
 .admin-account-settings .admin-account-pin-panel form > div > div button:hover {
   color: #2563eb;
+}
+
+.admin-account-pin-panel .admin-account-security-note {
+  display: block;
+  border: 1px solid #dce8fb;
+  border-radius: 7px;
+  padding: 9px;
+  background: #f7faff;
+}
+
+.admin-account-pin-panel .admin-account-security-note p:first-child {
+  margin-bottom: 4px;
+  color: #34425c;
+  font-size: var(--mx-font-size-sm);
+  font-weight: 650;
+}
+
+.admin-account-pin-panel .admin-account-security-note p:last-child {
+  line-height: 1.5;
 }
 
 .admin-account-audit-panel {
@@ -494,6 +548,43 @@
   margin: 0;
   color: #26344d;
   font-size: var(--mx-font-size-section);
+}
+
+.admin-account-audit-title-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.admin-account-audit-title-row > span {
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 8px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: var(--mx-font-size-xs);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.admin-account-audit-panel > div:first-child > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.admin-account-audit-panel > div:first-child > button {
+  flex: 0 0 auto;
+}
+
+.admin-account-audit-panel > div:first-child > div > p {
+  margin: 4px 0 0;
+  color: #77869f;
+  font-size: var(--mx-font-size-body);
+  line-height: 1.45;
 }
 
 .admin-account-audit-panel .admin-reference-table-scroll {
@@ -575,38 +666,174 @@
 
 @media (max-width: 760px) {
   .admin-account-settings {
+    min-width: 0;
+    max-width: 100%;
     padding: 10px 12px 20px;
   }
 
-  .admin-account-layout {
-    grid-template-columns: 1fr;
+  .admin-account-card,
+  .admin-account-password-panel > aside,
+  .admin-account-pin-panel > aside,
+  .admin-account-audit-panel {
+    padding: 10px;
   }
 
-  .admin-account-nav {
-    min-height: 0;
-    flex-direction: row;
-    overflow-x: auto;
+  .admin-account-panel-heading {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 8px;
   }
 
-  .admin-account-nav button {
+  .admin-account-panel-icon {
+    display: inline-flex;
     flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    color: #2563eb;
   }
+
+  .admin-account-panel-heading-copy {
+    min-width: 0;
+  }
+
+  .admin-account-status-block {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .admin-account-status-block h3 {
+    margin: 0;
+    color: #26344d;
+    font-size: var(--mx-font-size-section);
+  }
+
+  .admin-account-status-block > p {
+    overflow-wrap: anywhere;
+  }
+
+  .admin-account-status-details {
+    display: grid;
+    min-width: 0;
+    gap: 7px;
+    margin-top: 3px;
+  }
+
+  .admin-account-status-details > div {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 7px;
+    color: #71809a;
+    font-size: var(--mx-font-size-sm);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-account-labeled-status-details {
+    margin: 3px 0 0;
+    gap: 0;
+    border-top: 1px solid #edf0f5;
+  }
+
+  .admin-account-labeled-status-details > div {
+    display: grid;
+    grid-template-columns: minmax(78px, 0.7fr) minmax(0, 1.3fr);
+    gap: 8px;
+    border-bottom: 1px solid #edf0f5;
+    padding: 7px 0;
+  }
+
+  .admin-account-labeled-status-details dt {
+    color: #8491a6;
+    font-size: var(--mx-font-size-xs);
+    font-weight: 650;
+  }
+
+  .admin-account-labeled-status-details dd {
+    min-width: 0;
+    margin: 0;
+    color: #52617a;
+    font-size: var(--mx-font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .admin-account-status-details svg {
+    flex: 0 0 12px;
+    margin-top: 2px;
+    color: #2563eb;
+  }
+
+  .admin-account-security-note {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-account-security-note > svg {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    color: #2563eb;
+  }
+
+  .admin-account-audit-panel > div:first-child {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .admin-account-settings .admin-account-audit-panel .hooks-common-table {
+    min-width: 900px;
+    table-layout: fixed;
+  }
+
+  .admin-account-settings .admin-account-audit-panel .hooks-common-table th:nth-child(1) { width: 14%; }
+  .admin-account-settings .admin-account-audit-panel .hooks-common-table th:nth-child(2) { width: 18%; }
+  .admin-account-settings .admin-account-audit-panel .hooks-common-table th:nth-child(3) { width: 21%; }
+  .admin-account-settings .admin-account-audit-panel .hooks-common-table th:nth-child(4) { width: 16%; }
+  .admin-account-settings .admin-account-audit-panel .hooks-common-table th:nth-child(5) { width: 11%; }
+  .admin-account-settings .admin-account-audit-panel .hooks-common-table th:nth-child(6) { width: 20%; }
+
+  .admin-account-settings .admin-account-audit-panel .hooks-common-table tbody td {
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-account-settings .admin-account-audit-panel .hooks-common-table tbody td p {
+    margin: 0 0 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-account-password-panel,
+  .admin-account-pin-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-account-password-panel > aside button {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
 }
 
 @media (max-width: 560px) {
   .admin-account-settings .admin-account-heading {
     align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .admin-account-settings .admin-account-heading-actions {
     flex-wrap: wrap;
-    justify-content: flex-end;
+    align-self: flex-start;
+    max-width: none;
+    justify-content: flex-start;
   }
 
   .admin-account-form,
-  .admin-account-name-fields,
-  .admin-account-password-panel,
-  .admin-account-pin-panel {
+  .admin-account-name-fields {
     grid-template-columns: 1fr;
   }
 

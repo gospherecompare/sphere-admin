@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
 const TAB_GROUPS = {
@@ -38,7 +38,11 @@ const TAB_GROUPS = {
     { label: "User Activity", to: "/reports/useractivity" },
     { label: "Recent Activity", to: "/reports/recentactivity" },
     { label: "Trending", to: "/reports/trending" },
-    { label: "Analytics", to: "/reports/compare-analytics" },
+    {
+      label: "Analytics",
+      to: "/reports/compare-analytics",
+      activePaths: ["/reports/hook-score", "/reports/search-popularity"],
+    },
     { label: "Feature Clicks", to: "/reports/feature-clicks" },
     {
       label: "Submissions",
@@ -53,17 +57,37 @@ const TAB_GROUPS = {
   ],
 };
 
-const AdminWorkspaceTabs = ({ group }) => {
+const AdminWorkspaceTabs = ({ group, scrollToStart = false }) => {
   const tabs = TAB_GROUPS[group] || [];
   const location = useLocation();
+  const tabsRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (scrollToStart && tabsRef.current) {
+      tabsRef.current.scrollLeft = 0;
+    }
+  }, [location.pathname, scrollToStart]);
 
   return (
-    <nav className="admin-workspace-tabs" aria-label={`${group} workspace`}>
+    <nav
+      ref={tabsRef}
+      className="admin-workspace-tabs"
+      aria-label={`${group} workspace`}
+    >
       {tabs.map((tab) => (
         <NavLink
           key={tab.to}
           to={tab.to}
           end={!tab.matchPrefix}
+          aria-current={
+            tab.activePaths?.some(
+              (path) =>
+                location.pathname === path ||
+                location.pathname.startsWith(`${path}/`),
+            )
+              ? "page"
+              : undefined
+          }
           className={({ isActive }) => {
             const isAlternateActive = tab.activePaths?.some(
               (path) =>

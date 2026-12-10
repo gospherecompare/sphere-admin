@@ -2,75 +2,6 @@
   gap: 12px;
 }
 
-.career-submissions__status-tabs {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 5px;
-  overflow-x: auto;
-  border-bottom: 1px solid #e2e8f0;
-  scrollbar-width: none;
-}
-
-.career-submissions__status-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.career-submissions__status-tabs button {
-  display: inline-flex;
-  min-height: 34px;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  padding: 0 10px;
-  background: transparent;
-  color: #74829a;
-  cursor: pointer;
-  font: inherit;
-  font-size: 9px;
-  font-weight: 620;
-  white-space: nowrap;
-}
-
-.career-submissions__status-tabs button:hover,
-.career-submissions__status-tabs button.is-active {
-  color: #2563eb;
-}
-
-.career-submissions__status-tabs button.is-active {
-  border-bottom-color: #2563eb;
-}
-
-.career-submissions__status-tabs button span {
-  color: #8a97aa;
-  font-size: 8px;
-  font-weight: 600;
-}
-
-.career-submissions__status-tabs button.is-active span {
-  color: #2563eb;
-}
-
-.career-submissions__messages-link {
-  display: inline-flex;
-  min-height: 30px;
-  flex: 0 0 auto;
-  align-items: center;
-  margin-left: auto;
-  padding: 0 10px;
-  color: #74829a;
-  font-size: 8px;
-  font-weight: 620;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.career-submissions__messages-link:hover {
-  color: #2563eb;
-}
-
 .career-submissions__toolbar {
   flex-wrap: wrap;
 }
@@ -112,29 +43,34 @@
   opacity: 0.6;
 }
 
-.career-submissions__table {
+.career-submissions .hooks-common-table {
   min-width: 920px;
 }
 
-.career-submissions__table tbody td {
+.career-submissions .hooks-common-table tbody td {
   white-space: nowrap;
 }
 
-.career-submissions__table tbody td a:not(.career-submissions__action) {
+.career-submissions .hooks-common-table tbody td a:not(.hooks-table-career-action) {
   color: #596a85;
   text-decoration: none;
 }
 
-.career-submissions__table tbody td a:not(.career-submissions__action):hover {
+.career-submissions .hooks-common-table tbody td a:not(.hooks-table-career-action):hover {
   color: #2563eb;
 }
 
-.career-submissions__candidate {
+.career-submissions .hooks-table-career-candidate {
   color: #25334b !important;
   font-weight: 650;
 }
 
-.career-submissions__status {
+.career-submissions .hooks-table-career-mobile-email,
+.career-submissions .hooks-table-career-mobile-meta {
+  display: none;
+}
+
+.career-submissions .hooks-table-career-status {
   display: inline-flex;
   min-height: 22px;
   align-items: center;
@@ -144,7 +80,7 @@
   padding: 0 7px;
 }
 
-.career-submissions__status select {
+.career-submissions .hooks-table-career-status select {
   max-width: 104px;
   border: 0;
   outline: 0;
@@ -156,11 +92,11 @@
   font-weight: 650;
 }
 
-.career-submissions__status select:disabled {
+.career-submissions .hooks-table-career-status select:disabled {
   cursor: wait;
 }
 
-.career-submissions__status-dot {
+.career-submissions .hooks-table-career-status-dot {
   width: 5px;
   height: 5px;
   flex: 0 0 auto;
@@ -168,31 +104,31 @@
   background: currentColor;
 }
 
-.career-submissions__status--new {
+.career-submissions .hooks-table-career-status--new {
   border-color: #f5dfb9;
   background: #fff8eb;
   color: #b7791f;
 }
 
-.career-submissions__status--reviewing {
+.career-submissions .hooks-table-career-status--reviewing {
   border-color: #cfe0ff;
   background: #f0f5ff;
   color: #3168c7;
 }
 
-.career-submissions__status--shortlisted {
+.career-submissions .hooks-table-career-status--shortlisted {
   border-color: #c9ead8;
   background: #effaf3;
   color: #23804c;
 }
 
-.career-submissions__status--closed {
+.career-submissions .hooks-table-career-status--closed {
   border-color: #e2e6ed;
   background: #f5f6f8;
   color: #707b8b;
 }
 
-.career-submissions__action {
+.career-submissions .hooks-table-career-action {
   display: inline-grid;
   width: 24px;
   height: 24px;
@@ -203,13 +139,13 @@
   text-decoration: none;
 }
 
-.career-submissions__action:hover {
+.career-submissions .hooks-table-career-action:hover {
   border-color: #bfd4ff;
   background: #f5f8ff;
   color: #2563eb;
 }
 
-.career-submissions__action svg {
+.career-submissions .hooks-table-career-action svg {
   font-size: 8px;
 }
 
@@ -230,40 +166,187 @@
 }
 
 @media (max-width: 760px) {
+  .career-submissions {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
   .career-submissions .admin-reference-heading {
     align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .career-submissions .admin-reference-heading .admin-action-button {
-    min-width: 32px;
-    padding: 0 8px;
+    align-self: flex-start;
+    min-width: 0;
   }
 
   .career-submissions__toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     align-items: stretch;
   }
 
   .career-submissions__toolbar .admin-reference-search {
-    flex: 1 1 100%;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
   }
 
   .career-submissions__filter {
-    flex: 1 1 auto;
-    justify-content: space-between;
+    display: grid;
+    min-width: 0;
+    align-items: stretch;
+    white-space: normal;
+  }
+
+  .career-submissions__filter select {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+  }
+
+  .career-submissions__toolbar-export {
+    grid-column: 2;
+    justify-self: end;
+    margin-left: 0;
+  }
+
+  .career-submissions__filter:last-of-type {
+    grid-column: 1;
+  }
+
+  .career-submissions__card,
+  .career-submissions .admin-reference-table-scroll {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .career-submissions .admin-reference-table-scroll {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  .career-submissions .hooks-common-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .career-submissions .hooks-common-table th:nth-child(1) { width: 42%; }
+  .career-submissions .hooks-common-table th:nth-child(3) { width: 33%; }
+  .career-submissions .hooks-common-table th:nth-child(6) { width: 25%; }
+
+  .career-submissions .hooks-common-table th:nth-child(2),
+  .career-submissions .hooks-common-table th:nth-child(4),
+  .career-submissions .hooks-common-table th:nth-child(5),
+  .career-submissions .hooks-common-table th:nth-child(7),
+  .career-submissions .hooks-common-table td:nth-child(2),
+  .career-submissions .hooks-common-table td:nth-child(4),
+  .career-submissions .hooks-common-table td:nth-child(5),
+  .career-submissions .hooks-common-table td:nth-child(7) {
+    display: none;
+  }
+
+  .career-submissions .hooks-common-table th,
+  .career-submissions .hooks-common-table td {
+    overflow: hidden;
+    padding-right: 7px;
+    padding-left: 7px;
+    text-overflow: ellipsis;
+  }
+
+  .career-submissions .hooks-common-table tbody td {
+    height: auto;
+    white-space: normal;
+  }
+
+  .career-submissions .hooks-common-table tbody td:first-child {
+    min-width: 0;
+  }
+
+  .career-submissions .hooks-table-career-candidate,
+  .career-submissions .hooks-table-career-position {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .career-submissions .hooks-table-career-mobile-email {
+    display: block;
+    overflow: hidden;
+    margin-top: 3px;
+    color: #78869d;
+    font-size: 8px;
+    text-overflow: ellipsis;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .career-submissions .hooks-table-career-mobile-meta {
+    display: block;
+    overflow: hidden;
+    margin-top: 3px;
+    color: #8794a8;
+    font-size: 8px;
+    line-height: 1.25;
+  }
+
+  .career-submissions .hooks-table-career-mobile-meta span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .career-submissions .hooks-table-career-status {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 0 4px;
+  }
+
+  .career-submissions .hooks-table-career-status-dot {
+    display: none;
+  }
+
+  .career-submissions .hooks-table-career-status select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    font-size: 8px;
+  }
+
+  .career-submissions .admin-reference-pagination {
+    gap: 6px;
+    padding-right: 9px;
+    padding-left: 9px;
+    font-size: 7px;
+  }
+
+  .career-submissions .admin-reference-pagination-controls {
+    flex: 0 0 auto;
+    gap: 3px;
+  }
+
+  .career-submissions .admin-reference-pagination-controls button[aria-label^="Page"]:not(.is-active),
+  .career-submissions .admin-reference-pagination-controls > span {
+    display: none;
+  }
+
+  .career-submissions .admin-reference-pagination-controls button {
+    min-width: 22px;
+    height: 22px;
   }
 }
 
 @media (max-width: 480px) {
-  .career-submissions .admin-reference-heading {
-    flex-direction: column;
-    gap: 9px;
-  }
-
   .career-submissions .admin-reference-heading .admin-action-button {
-    width: 100%;
-  }
-
-  .career-submissions__filter select {
-    flex: 1;
+    width: auto;
   }
 }

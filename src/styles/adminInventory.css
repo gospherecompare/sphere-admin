@@ -11,17 +11,6 @@
   color: var(--inventory-ink);
 }
 
-.admin-inventory-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 20px;
-  color: #8794aa;
-  font-size: 10px;
-}
-
-.admin-inventory-breadcrumb i { color: #b3bdcb; font-style: normal; }
-.admin-inventory-breadcrumb strong { color: #52617a; font-weight: 500; }
 .admin-inventory-overview { margin-bottom: 20px; }
 
 .admin-inventory-heading {
@@ -142,7 +131,6 @@
 
 @media (max-width: 760px) {
   .admin-inventory-page { padding: 12px 12px 24px; }
-  .admin-inventory-breadcrumb { margin-bottom: 17px; font-size: 9px; }
   .admin-inventory-overview { margin-bottom: 14px; }
   .admin-inventory-heading { display: block; margin-bottom: 14px; }
   .admin-inventory-heading h1 { font-size: 21px; }

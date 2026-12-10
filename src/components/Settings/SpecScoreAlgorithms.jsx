@@ -279,22 +279,22 @@ export default function SpecScoreAlgorithms() {
       ) : null}
 
       <div className="admin-reference-spec-score-layout">
-        <aside
-          className="admin-reference-spec-score-nav"
+        <nav
+          className="admin-workspace-tabs admin-reference-spec-score-nav"
           aria-label="Algorithm sections"
         >
           {SECTIONS.map((section) => (
             <button
               key={section.id}
               type="button"
-              className={activeSection === section.id ? "is-active" : ""}
+              className={`admin-workspace-tab${activeSection === section.id ? " is-active" : ""}`}
               aria-current={activeSection === section.id ? "page" : undefined}
               onClick={() => setActiveSection(section.id)}
             >
               {section.label}
             </button>
           ))}
-        </aside>
+        </nav>
 
         <div className="admin-reference-scoring-panels">
           {activeSection === "overview" && activeCategory ? (

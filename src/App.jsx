@@ -284,6 +284,7 @@ const MainLayout = ({
             breadcrumbTail={breadcrumbTail}
             onLogout={() => clearAuth("logout")}
           />
+          <Breadcrumbs tail={breadcrumbTail} />
 
           <main className="hooks-admin-main-content">
             <div
@@ -316,16 +317,14 @@ const MainLayout = ({
           breadcrumbTail={breadcrumbTail}
           onLogout={() => clearAuth("logout")}
         />
+        <Breadcrumbs tail={breadcrumbTail} />
         <main className="hooks-admin-main-content">
           <div className="hooks-admin-content hooks-admin-content-with-footer">
-            {isMobile &&
-            ["/products/tvs/import", "/specifications-manager"].includes(
-              location.pathname,
-            ) ? (
-              <Breadcrumbs />
-            ) : null}
             <WorkspacePageHeader />
-            <div key={`${location.pathname}${location.search}${location.hash}`}>
+            <div
+              className="hooks-admin-route-content"
+              key={`${location.pathname}${location.search}${location.hash}`}
+            >
               <Outlet context={setBreadcrumbTail} />
             </div>
             <footer className="hooks-admin-footer">

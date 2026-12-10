@@ -676,6 +676,40 @@ const UserCompareManager = () => {
                               .join(" vs ") || row.title}
                           </strong>
                           <small>{row.productCount} products</small>
+                          <small className="hooks-table-compare-mobile-meta">
+                            {formatNumber(row.compareCount)} compares ·{" "}
+                            {formatNumber(row.uniqueUsers)} users
+                          </small>
+                          <small className="hooks-table-compare-mobile-meta">
+                            Updated {formatDatePart(row.lastComparedAt)}
+                          </small>
+                        </div>
+                        <div className="hooks-table-compare-mobile-actions">
+                          {row.routePath ? (
+                            <a
+                              href={`${SITE_ORIGIN}${row.routePath}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="hooks-table-compare-open"
+                              aria-label={`Open comparison page for ${row.title}`}
+                            >
+                              <FaExternalLinkAlt aria-hidden="true" />
+                            </a>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => saveComparePage(row)}
+                            disabled={actionDisabled}
+                            className="hooks-table-compare-action"
+                          >
+                            {actionKey === row.groupKey ? (
+                              <FaSpinner
+                                className="hooks-table-compare-spin"
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                            {actionLabel}
+                          </button>
                         </div>
                       </td>
                       <td>{row.productTypeLabel}</td>
