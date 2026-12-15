@@ -324,6 +324,14 @@ const ROUTE_TRAILS = [
     ],
   },
   {
+    path: "/settings/cloudinary",
+    trail: [
+      DASHBOARD_CRUMB,
+      { label: "Settings", to: "/settings/compare-pages" },
+      { label: "Cloudinary configuration" },
+    ],
+  },
+  {
     path: "/settings/compare-scoring",
     trail: [
       DASHBOARD_CRUMB,

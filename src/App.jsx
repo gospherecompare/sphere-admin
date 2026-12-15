@@ -52,6 +52,7 @@ import EditLaptop from "./components/EditLaptop";
 import EditHomeAppliance from "./components/EditAppliance";
 import CompareScoring from "./components/Settings/CompareScoring";
 import GeminiSettings from "./components/Settings/GeminiSettings";
+import CloudinarySettings from "./components/Settings/CloudinarySettings";
 import GeminiGenerationList from "./components/Settings/GeminiGenerationList";
 import GeminiGenerationCreate from "./components/Settings/GeminiGenerationCreate";
 import GeminiGenerationEdit from "./components/Settings/GeminiGenerationEdit";
@@ -843,6 +844,18 @@ function App() {
                 message="Only administrators can manage the Gemini provider connection."
               >
                 <GeminiProviderSettings />
+              </RouteAccessGate>
+            }
+          />
+          <Route
+            path="settings/cloudinary"
+            element={
+              <RouteAccessGate
+                path="/settings/cloudinary"
+                title="Cloudinary settings restricted"
+                message="Only administrators can manage Cloudinary configuration."
+              >
+                <CloudinarySettings />
               </RouteAccessGate>
             }
           />

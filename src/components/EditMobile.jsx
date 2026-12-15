@@ -4,7 +4,11 @@ import { useParams, useNavigate } from "react-router-dom";
 import "./EditMobile.css";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
-import { uploadToCloudinary } from "../config/cloudinary";
+import {
+  getSmartphoneImageSizes,
+  uploadSmartphoneImage,
+} from "../config/cloudinary";
+import { formatImageSize, sumImageSizes } from "../utils/imageSize";
 import DynamicForm from "./DynamicForm";
 import useFormDraft from "../hooks/useFormDraft";
 import {
@@ -31,13 +35,14 @@ import {
   editorSelectClassName,
   editorTextareaClassName,
   EditorScorePill,
+  EditorSpecTabs,
   EditorSidebarCard,
   EditorSidebarRow,
   EditorStatusChip,
   EditorStepper,
-  formatEditorDate,
+  MobileEditorHeader,
+  MobileEditorToolsNav,
   normalizeScoreValue,
-  summarizeVariants,
 } from "./MobileEditorUi";
 import ProductNewsAssignments from "./ProductNewsAssignments";
 import {
@@ -126,6 +131,7 @@ const EditMobile = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [imageSizesByUrl, setImageSizesByUrl] = useState({});
   const [activeSpecTab, setActiveSpecTab] = useState("build_design");
   const [publishEnabled, setPublishEnabled] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -465,7 +471,6 @@ const EditMobile = () => {
   };
 
   const selectedBrandName = getSelectedBrandName();
-  const variantSummary = summarizeVariants(formData.variants);
   const specScoreItems = specTabs
     .map((tab, index) => ({
       label: tab.label,
@@ -481,6 +486,24 @@ const EditMobile = () => {
           specScoreItems.length,
       )
     : null;
+  const editChecklistItems = [
+    [
+      Boolean(
+        String(formData.name || "").trim() &&
+          formData.brand &&
+          String(formData.model || "").trim(),
+      ),
+      "Product name and brand",
+    ],
+    [Boolean(formData.launch_date), "Launch information"],
+    [specScoreItems.length > 0, "Technical specifications"],
+    [formData.images.length > 0, "At least one product image"],
+  ];
+  const completionPercent = Math.round(
+    (editChecklistItems.filter(([isComplete]) => isComplete).length /
+      editChecklistItems.length) *
+      100,
+  );
 
   const getSpecUiHints = (specId) => {
     const base = {
@@ -1061,7 +1084,11 @@ const EditMobile = () => {
             apiData?.official_product_url ||
             apiData?.officialProductUrl ||
             "",
-          // rating removed
+          rating: apiData?.rating ?? apiData?.averageRating,
+          rating_count:
+            apiData?.rating_count ??
+            apiData?.ratingCount ??
+            apiData?.totalRatings,
           launch_date: pickFirstValidDateInput(
             apiData?.launch_date,
             apiData?.launchDate,
@@ -1258,6 +1285,29 @@ const EditMobile = () => {
         setFormData({
           ...transformedData,
         });
+        try {
+          const imageMetadata = await getSmartphoneImageSizes(
+            apiData?.product_id || apiData?.productId || id,
+          );
+          setImageSizesByUrl(
+            Object.fromEntries(
+              imageMetadata.map((image) => [
+                image.image_url,
+                {
+                  source_size_bytes: image.source_size_bytes,
+                  cloudinary_size_bytes: image.cloudinary_size_bytes,
+                },
+              ]),
+            ),
+          );
+        } catch (sizeError) {
+          console.error("Could not load smartphone image sizes:", sizeError);
+          showToast(
+            "Image sizes unavailable",
+            sizeError.message || "Could not load saved image sizes.",
+            "info",
+          );
+        }
         // Avoid stale session draft overriding freshly loaded server values.
         clearDraft();
 
@@ -1529,23 +1579,65 @@ const EditMobile = () => {
   const handleImageUpload = async (files) => {
     if (!files || files.length === 0) return;
     const fileList = Array.from(files);
+    const productId = formData.product_id;
+    if (!productId) {
+      showToast(
+        "Upload Failed",
+        "Save or reload the smartphone before uploading images.",
+        "error",
+      );
+      return;
+    }
     setUploading(true);
 
     try {
       const uploadedImages = [];
       for (const file of fileList) {
-        const data = await uploadToCloudinary(file, "smartphones");
-        if (data && data.secure_url) uploadedImages.push(data.secure_url);
+        const data = await uploadSmartphoneImage(productId, file);
+        if (data && data.secure_url) uploadedImages.push(data);
       }
 
-      setFormData((prev) => ({
-        ...prev,
-        images: [...prev.images, ...uploadedImages],
-      }));
+      setFormData((prev) => {
+        const replacedUrls = new Set(
+          uploadedImages
+            .map((image) => image.replaced_secure_url)
+            .filter(Boolean),
+        );
+        return {
+          ...prev,
+          images: [
+            ...prev.images.filter((image) => !replacedUrls.has(image)),
+            ...uploadedImages.map((image) => image.secure_url),
+          ],
+        };
+      });
+      setImageSizesByUrl((previous) => {
+        const next = { ...previous };
+        uploadedImages.forEach((image) => {
+          if (image.replaced_secure_url) delete next[image.replaced_secure_url];
+          next[image.secure_url] = {
+            source_size_bytes: image.source_size_bytes,
+            cloudinary_size_bytes: image.cloudinary_size_bytes,
+          };
+        });
+        return next;
+      });
+
+      const sourceTotal = sumImageSizes(uploadedImages, "source_size_bytes");
+      const cloudinaryTotal = sumImageSizes(
+        uploadedImages,
+        "cloudinary_size_bytes",
+      );
+      const sizeMismatchCount = uploadedImages.filter(
+        (image) =>
+          image.cloudinary_size_bytes != null &&
+          Number(image.source_size_bytes) !==
+            Number(image.cloudinary_size_bytes),
+      ).length;
 
       showToast(
         "Upload Successful",
-        `${uploadedImages.length} image(s) uploaded`,
+        `${uploadedImages.length} image(s) uploaded. App source total: ${formatImageSize(sourceTotal)}. Cloudinary stored total: ${formatImageSize(cloudinaryTotal)}.${sizeMismatchCount ? ` ${sizeMismatchCount} image(s) differ in size; see per-image measurements.` : ""}`,
         "success",
       );
     } catch (error) {
@@ -1562,10 +1654,16 @@ const EditMobile = () => {
 
   // Remove image
   const removeImage = (index) => {
+    const imageUrl = formData.images[index];
     setFormData((prev) => ({
       ...prev,
       images: prev.images.filter((_, i) => i !== index),
     }));
+    setImageSizesByUrl((previous) => {
+      const next = { ...previous };
+      delete next[imageUrl];
+      return next;
+    });
     showToast("Image Removed", "Image removed successfully", "info");
   };
 
@@ -3242,7 +3340,7 @@ const EditMobile = () => {
   }
 
   return (
-    <div className="admin-mobile-edit-page">
+    <div className="mobile-editor-page admin-mobile-edit-page">
       {/* Toast Container */}
       <div className="admin-mobile-editor-toasts">
         {toasts.map((toast) => (
@@ -3250,20 +3348,12 @@ const EditMobile = () => {
         ))}
       </div>
 
-      <header className="admin-mobile-editor-header-wrap">
-        <div className="admin-mobile-editor-header">
-          <div className="admin-mobile-editor-heading-copy">
-            <div className="admin-mobile-editor-title-row">
-              <h1>
-                Edit Smartphone
-              </h1>
-            </div>
-            <p>
-              Update the selected smartphone record and publication settings.
-            </p>
-          </div>
-
-          <div className="admin-mobile-editor-actions admin-mobile-editor-header-actions">
+      <div className="admin-mobile-editor-header-wrap">
+        <MobileEditorHeader
+          title="Edit smartphone"
+          description="Update the selected smartphone record and publication settings."
+          actions={
+            <div className="admin-mobile-editor-actions">
             <button
               type="button"
               className="admin-mobile-editor-draft"
@@ -3288,17 +3378,17 @@ const EditMobile = () => {
               )}
               <span>{isSaving ? "Saving..." : "Save changes"}</span>
             </button>
-          </div>
-        </div>
-
-        <div className="admin-mobile-editor-navigation">
+            </div>
+          }
+        />
+        <MobileEditorToolsNav navigate={navigate} />
         <EditorStepper
           steps={editorSteps}
           activeStep={activeEditTab}
           onSelect={openEditorSection}
+          ariaLabel="Product editing steps"
         />
-        </div>
-      </header>
+      </div>
 
       <div className="admin-mobile-editor-layout">
         <div className="admin-mobile-editor-main">
@@ -3322,7 +3412,7 @@ const EditMobile = () => {
                     Basic Information
                   </h2>
                   <p >
-                    Name, brand, model and segment
+                    Name, brand, model and market segment
                   </p>
                 </div>
               </div>
@@ -3430,22 +3520,6 @@ const EditMobile = () => {
 
                   <div className="admin-mobile-field">
                     <label>
-                      Sale Start Date
-                    </label>
-                    <input
-                      type="date"
-                      name="sale_start_date"
-                      value={formData.sale_start_date || ""}
-                      onChange={handleChange}
-
-                    />
-                    <p >
-                      Used when the product has no store listing yet.
-                    </p>
-                  </div>
-
-                  <div className="admin-mobile-field">
-                    <label>
                       Official Preorder URL
                     </label>
                     <input
@@ -3457,118 +3531,141 @@ const EditMobile = () => {
                       placeholder="https://brand.com/product/preorder"
                     />
                   </div>
-
-                  <div className="admin-mobile-lifecycle-fields">
-                    <div>
-                      <p >
-                        Market Lifecycle
-                      </p>
-                      <p >
-                        Controls whether this product renders on upcoming routes
-                        or all smartphones.
-                      </p>
-                    </div>
-
-                    <div >
-                      {[
-                        [
-                          "launch_status_override",
-                          "Launch Status",
-                          LAUNCH_STATUS_OPTIONS,
-                        ],
-                        [
-                          "sale_status_override",
-                          "Sale Status",
-                          SALE_STATUS_OPTIONS,
-                        ],
-                        [
-                          "store_stage_override",
-                          "Store Stage",
-                          STORE_STAGE_OPTIONS,
-                        ],
-                        [
-                          "launch_date_type",
-                          "Launch Date Type",
-                          LAUNCH_DATE_TYPE_OPTIONS,
-                        ],
-                        [
-                          "price_confidence",
-                          "Price Confidence",
-                          CONFIDENCE_OPTIONS,
-                        ],
-                        [
-                          "spec_confidence",
-                          "Spec Confidence",
-                          SPEC_CONFIDENCE_OPTIONS,
-                        ],
-                      ].map(([name, label, options]) => (
-                        <label key={name} >
-                          <span >
-                            {label}
-                          </span>
-                          <select
-                            name={name}
-                            value={formData[name] || ""}
-                            onChange={handleChange}
-
-                          >
-                            {options.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ))}
-                    </div>
-
-                    <label >
-                      <span >
-                        Expected Price
-                      </span>
-                      <input
-                        type="number"
-                        min="0"
-                        name="expected_price"
-                        value={formData.expected_price || ""}
-                        onChange={handleChange}
-
-                        placeholder="Optional, e.g. 15999"
-                      />
-                      <p >
-                        Used only when no confirmed variant/store price exists.
-                      </p>
-                    </label>
-
-                    <div >
-                      <p>
-                        Auto launch:{" "}
-                        {formatLaunchStageLabel(launchStatusAuto) || "Released"}
-                      </p>
-                      <p>
-                        Sale stage:{" "}
-                        {formatSaleStageLabel(saleStage) || "Sale Date TBA"}
-                      </p>
-                      <p>
-                        Store state:{" "}
-                        {formatStoreStageLabel(storeStage) ||
-                          "No Store Listing"}
-                      </p>
-                      <p >
-                        Render Result:{" "}
-                        {renderState.renderType === "available"
-                          ? "All Smartphones"
-                          : "Upcoming"}
-                      </p>
-                      <p >
-                        Display Status: {renderState.displayStatus}
-                      </p>
-                    </div>
-                  </div>
                 </div>
               </div>
             )}
           </div>
+
+          <section
+            className="admin-mobile-editor-section admin-mobile-lifecycle-section"
+            ref={(node) => {
+              sectionRefs.current.lifecycle = node;
+            }}
+          >
+            <header className="admin-mobile-lifecycle-heading">
+              <h2>Market lifecycle</h2>
+              <p>Control catalogue visibility before and after launch.</p>
+            </header>
+            <div className="admin-mobile-lifecycle-content">
+              <div className="admin-mobile-lifecycle-fields">
+                <div className="admin-mobile-lifecycle-selects">
+                  {[
+                    [
+                      "launch_status_override",
+                      "Launch Status",
+                      LAUNCH_STATUS_OPTIONS,
+                    ],
+                    [
+                      "sale_status_override",
+                      "Sale Status",
+                      SALE_STATUS_OPTIONS,
+                    ],
+                    [
+                      "store_stage_override",
+                      "Store Stage",
+                      STORE_STAGE_OPTIONS,
+                    ],
+                    [
+                      "launch_date_type",
+                      "Launch Date Type",
+                      LAUNCH_DATE_TYPE_OPTIONS,
+                    ],
+                    [
+                      "price_confidence",
+                      "Price Confidence",
+                      CONFIDENCE_OPTIONS,
+                    ],
+                    [
+                      "spec_confidence",
+                      "Specification Confidence",
+                      SPEC_CONFIDENCE_OPTIONS,
+                    ],
+                  ].map(([name, label, options]) => (
+                    <label key={name}>
+                      <span>{label}</span>
+                      <select
+                        name={name}
+                        value={formData[name] || ""}
+                        onChange={handleChange}
+                      >
+                        {options.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+
+                <label className="admin-mobile-expected-price">
+                  <span>Expected Price</span>
+                  <input
+                    type="number"
+                    min="0"
+                    name="expected_price"
+                    value={formData.expected_price || ""}
+                    onChange={handleChange}
+                    placeholder="Optional, e.g. 15999"
+                  />
+                  <small>
+                    Used only when no confirmed variant/store price exists.
+                  </small>
+                </label>
+
+                <label className="admin-mobile-lifecycle-ai-summary">
+                  <input
+                    type="checkbox"
+                    name="create_ai_summary"
+                    checked={formData.create_ai_summary !== false}
+                    onChange={(event) =>
+                      setFormData((previous) => ({
+                        ...previous,
+                        create_ai_summary: event.target.checked,
+                      }))
+                    }
+                  />
+                  <span>
+                    <strong>Create AI summary automatically</strong>
+                    <small>Generation runs after saving.</small>
+                  </span>
+                </label>
+
+                <label className="admin-mobile-sale-start-date">
+                  <span>Sale Start Date</span>
+                  <input
+                    type="date"
+                    name="sale_start_date"
+                    value={formData.sale_start_date || ""}
+                    onChange={handleChange}
+                  />
+                  <small>Used when the product has no store listing yet.</small>
+                </label>
+              </div>
+
+              <div className="admin-mobile-lifecycle-summary">
+                <p>
+                  Auto launch:{" "}
+                  {formatLaunchStageLabel(launchStatusAuto) || "Released"}
+                </p>
+                <p>
+                  Sale stage:{" "}
+                  {formatSaleStageLabel(saleStage) || "Sale Date TBA"}
+                </p>
+                <p>
+                  Store state:{" "}
+                  {formatStoreStageLabel(storeStage) || "No Store Listing"}
+                </p>
+                <p>
+                  Render Result:{" "}
+                  {renderState.renderType === "available"
+                    ? "All Smartphones"
+                    : "Upcoming"}
+                </p>
+                <p>Display Status: {renderState.displayStatus}</p>
+              </div>
+            </div>
+          </section>
 
           {/* Images Section */}
           <div
@@ -3606,27 +3703,64 @@ const EditMobile = () => {
                 {formData.images.length > 0 && (
                   <div className="admin-mobile-image-list-wrap">
                     <div className="admin-mobile-image-list">
-                      {formData.images.map((src, idx) => (
-                        <div key={idx} className="admin-mobile-image-item">
-                          <div className="admin-mobile-image-item-preview">
-                            <img
-                              src={src}
-                              alt={`img-${idx}`}
-
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => removeImage(idx)}
-                            className="admin-mobile-image-remove"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))}
+                        {formData.images.map((src, idx) => {
+                          const sizes = imageSizesByUrl[src] || {};
+                          return (
+                            <div key={idx} className="admin-mobile-image-item">
+                              <div className="admin-mobile-image-item-preview">
+                                <img src={src} alt={`img-${idx}`} />
+                              <small>
+                                App received file:{" "}
+                                {formatImageSize(sizes.source_size_bytes)}
+                                <br />
+                                Cloudinary stored:{" "}
+                                {formatImageSize(sizes.cloudinary_size_bytes)}
+                                {sizes.source_size_bytes != null &&
+                                  sizes.cloudinary_size_bytes != null &&
+                                  Number(sizes.source_size_bytes) !==
+                                    Number(sizes.cloudinary_size_bytes) && (
+                                    <>
+                                      <br />
+                                      Size difference: {formatImageSize(
+                                        Math.abs(
+                                          Number(sizes.source_size_bytes) -
+                                            Number(sizes.cloudinary_size_bytes),
+                                        ),
+                                      )}
+                                    </>
+                                  )}
+                              </small>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => removeImage(idx)}
+                                className="admin-mobile-image-remove"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
                     </div>
                   </div>
                 )}
+                <p>
+                  App source total (recorded): {formatImageSize(sumImageSizes(
+                    formData.images.map((url) => imageSizesByUrl[url] || {}),
+                    "source_size_bytes",
+                  ))}
+                  {" | "}
+                  Cloudinary stored total (recorded): {formatImageSize(sumImageSizes(
+                    formData.images.map((url) => imageSizesByUrl[url] || {}),
+                    "cloudinary_size_bytes",
+                  ))}
+                  <br />
+                  Cloudinary size recorded for{" "}
+                  {formData.images.filter(
+                    (url) => imageSizesByUrl[url]?.cloudinary_size_bytes != null,
+                  ).length}{" "}
+                  of {formData.images.length} images.
+                </p>
 
                 <label className="admin-mobile-image-upload">
                   <input
@@ -3638,6 +3772,7 @@ const EditMobile = () => {
                     onChange={(e) => {
                       const files = Array.from(e.target.files || []);
                       if (files.length) handleImageUpload(files);
+                      e.target.value = "";
                     }}
 
                     className="admin-mobile-image-input"
@@ -3645,10 +3780,10 @@ const EditMobile = () => {
                   <div className="admin-mobile-image-upload-prompt">
                     <FaCamera aria-hidden="true" />
                     <p>
-                      {uploading ? "Uploading..." : "Click to upload images"}
+                      {uploading ? "Uploading..." : "Choose images"}
                     </p>
                     <p>
-                      PNG, JPG, GIF up to 10MB each
+                      Images get unique random names automatically. Up to 10MB each.
                     </p>
                   </div>
                 </label>
@@ -4144,31 +4279,14 @@ const EditMobile = () => {
 
             {expandedSections.specs && (
               <div className="admin-mobile-section-content admin-mobile-specs-content">
-                {/* Specification Tabs */}
-                <div className="admin-mobile-spec-tabs">
-                  <div className="admin-mobile-spec-tab-list" role="tablist">
-                    {specTabs.map((tab) => {
-                      const Icon = tab.icon;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          className={`admin-mobile-spec-tab${activeSpecTab === tab.id ? " is-active" : ""}`}
-                          onClick={() => setActiveSpecTab(tab.id)}
-                          role="tab"
-                          aria-selected={activeSpecTab === tab.id}
-
-                        >
-                          <Icon  />
-                          <span >{tab.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <EditorSpecTabs
+                  tabs={specTabs}
+                  activeTab={activeSpecTab}
+                  onSelect={setActiveSpecTab}
+                />
 
                 {/* Specification Fields */}
-                <div className="admin-mobile-spec-field-area">
+                <div className="admin-mobile-spec-field-area mobile-editor-spec-fields">
                   {/* Dynamic JSON editor (supports nested objects/arrays like camera_json + ai_features) */}
                   <div className="admin-mobile-foldable-control">
                     <label >
@@ -4955,10 +5073,12 @@ const EditMobile = () => {
             )}
           </div>
 
-          <ProductNewsAssignments
-            productId={formData?.product_id || formData?.productId || id}
-            productLabel="mobile"
-          />
+          <div className="admin-mobile-editor-section admin-mobile-news-section">
+            <ProductNewsAssignments
+              productId={formData?.product_id || formData?.productId || id}
+              productLabel="mobile"
+            />
+          </div>
 
           <div
             className="admin-mobile-publish-panel"
@@ -5050,7 +5170,7 @@ const EditMobile = () => {
 
         <aside className="admin-mobile-editor-sidebar">
           <EditorSidebarCard
-            title="Current product images"
+            title="Product images"
             description="Manage the primary image and gallery."
             className="admin-mobile-image-card"
           >
@@ -5084,10 +5204,49 @@ const EditMobile = () => {
           </EditorSidebarCard>
 
           <EditorSidebarCard
-            title="Publication status"
-            description="Current visibility."
+            title="Listing summary"
+            description="Preview how this product will be managed."
             className="admin-mobile-publication-card"
           >
+            <div className="admin-mobile-listing-preview">
+              {formData.images[0] ? (
+                <img src={formData.images[0]} alt="" />
+              ) : (
+                <div
+                  className="admin-mobile-listing-placeholder"
+                  aria-hidden="true"
+                >
+                  <FaMobile />
+                </div>
+              )}
+              <div className="admin-mobile-listing-copy">
+                <strong>{formData.name || "New smartphone"}</strong>
+                <span>
+                  {formData.model ||
+                    selectedBrandName ||
+                    "No product image yet"}
+                </span>
+                <span className="admin-mobile-listing-status">
+                  {formatLaunchStageLabel(effectiveLaunchStatus) || "Not set"}
+                </span>
+              </div>
+            </div>
+            <div className="admin-mobile-listing-completion">
+              <div>
+                <span>Completion</span>
+                <strong>{completionPercent}%</strong>
+              </div>
+              <div
+                className="admin-mobile-listing-completion-track"
+                role="progressbar"
+                aria-label="Listing completion"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={completionPercent}
+              >
+                <span style={{ width: `${completionPercent}%` }} />
+              </div>
+            </div>
             <EditorSidebarRow
               label="Status"
               value={
@@ -5111,123 +5270,61 @@ const EditMobile = () => {
                 <option value="draft">Draft</option>
               </select>
             </label>
-            <label className="admin-mobile-ai-summary admin-mobile-sidebar-ai-summary">
-              <input
-                type="checkbox"
-                name="create_ai_summary"
-                checked={formData.create_ai_summary !== false}
-                onChange={(event) =>
-                  setFormData((previous) => ({
-                    ...previous,
-                    create_ai_summary: event.target.checked,
-                  }))
-                }
-              />
-              <span>
-                <span>Create AI summary automatically</span>
-                <span>Generation runs after saving.</span>
-              </span>
-            </label>
-            <EditorSidebarRow
-              label="Launch Status"
-              value={formatLaunchStageLabel(effectiveLaunchStatus) || "Not set"}
-            />
-            <EditorSidebarRow
-              label="Sale Stage"
-              value={formatSaleStageLabel(saleStage) || "Sale Date TBA"}
-            />
-            <EditorSidebarRow
-              label="Store State"
-              value={formatStoreStageLabel(storeStage) || "No Store Listing"}
-            />
-            <EditorSidebarRow
-              label="Launch Date"
-              value={formatEditorDate(formData.launch_date)}
-            />
-            <EditorSidebarRow
-              label="Last Updated"
-              value={formatEditorDate(
-                formData.updated_at || formData.updatedAt,
-                true,
-              )}
-            />
-            <EditorSidebarRow label="Images" value={formData.images.length} />
-            <EditorSidebarRow
-              label="Variants"
-              value={variantSummary.variantCount}
-            />
-            <EditorSidebarRow
-              label="Store Links"
-              value={variantSummary.storeCount}
-            />
           </EditorSidebarCard>
 
-          <EditorSidebarCard title="Scores Overview">
-            {specScoreItems.length ? (
-              <div className="admin-mobile-scores-overview">
-                <div className="admin-mobile-score-grid">
-                  {specScoreItems.slice(0, 6).map((item) => (
-                    <EditorScorePill
-                      key={item.label}
-                      label={item.label}
-                      value={item.value}
-                      tone={item.tone}
+          <EditorSidebarCard
+            title="Publish checklist"
+            description="Complete these before publishing."
+            className="admin-mobile-publish-checklist"
+          >
+            <ul className="admin-mobile-checklist">
+              {editChecklistItems.map(([isComplete, label]) => {
+                const ChecklistIcon = isComplete
+                  ? FaCheckCircle
+                  : FaTimesCircle;
+                return (
+                  <li
+                    className={isComplete ? "is-complete" : ""}
+                    key={label}
+                  >
+                    <ChecklistIcon aria-hidden="true" />
+                    <span>{label}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </EditorSidebarCard>
+
+          {activeEditTab === "specs" && (
+            <EditorSidebarCard title="Scores Overview">
+              {specScoreItems.length ? (
+                <div className="admin-mobile-scores-overview">
+                  <div className="admin-mobile-score-grid">
+                    {specScoreItems.slice(0, 6).map((item) => (
+                      <EditorScorePill
+                        key={item.label}
+                        label={item.label}
+                        value={item.value}
+                        tone={item.tone}
+                      />
+                    ))}
+                  </div>
+                  <div>
+                    <EditorSidebarRow
+                      label="Overall Score"
+                      value={
+                        overallScore !== null ? overallScore : "Not scored"
+                      }
                     />
-                  ))}
+                  </div>
                 </div>
-                <div >
-                  <EditorSidebarRow
-                    label="Overall Score"
-                    value={
-                      overallScore !== null ? (
-                        <span >
-                          {overallScore}
-                        </span>
-                      ) : (
-                        "Not scored"
-                      )
-                    }
-                  />
-                </div>
-              </div>
-            ) : (
-              <p >
-                Scores will appear here as you update specification sections.
-              </p>
-            )}
-          </EditorSidebarCard>
-
-          <EditorSidebarCard title="Quick Actions">
-            <div >
-              <button
-                type="button"
-                onClick={handlePreview}
-                disabled={isSaving}
-
-              >
-                <span>Preview Device</span>
-                <FaEye  />
-              </button>
-              <button
-                type="button"
-                onClick={() => setPublishEnabled((prev) => !prev)}
-
-              >
-                <span>
-                  {publishEnabled ? "Move to Draft" : "Enable Publish"}
-                </span>
-                <FaStar  />
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/products/smartphones/inventory")}
-
-              >
-                <span>Back to Inventory</span>
-                <FaChevronRight  />
-              </button>
-            </div>
-          </EditorSidebarCard>
+              ) : (
+                <p>
+                  Scores will appear here as you update specification sections.
+                </p>
+              )}
+            </EditorSidebarCard>
+          )}
         </aside>
       </div>
     </div>

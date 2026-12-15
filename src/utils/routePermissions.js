@@ -358,6 +358,13 @@ export const ROUTE_ACCESS_RULES = [
       "Only administrators can manage the Gemini provider configuration.",
   },
   {
+    pattern: "/settings/cloudinary",
+    allowedRoles: ["admin"],
+    title: "Cloudinary settings restricted",
+    message:
+      "Only administrators can manage the Cloudinary configuration.",
+  },
+  {
     pattern: "/admin/email-updates",
     allowedRoles: ["admin", "ceo"],
     title: "Email subscriber access restricted",

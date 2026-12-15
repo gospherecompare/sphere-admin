@@ -80,6 +80,9 @@ const ComparePages = lazy(() => import("../components/Settings/ComparePages"));
 const GeminiSettings = lazy(
   () => import("../components/Settings/GeminiSettings"),
 );
+const CloudinarySettings = lazy(
+  () => import("../components/Settings/CloudinarySettings"),
+);
 const BlogEditor = lazy(() => import("../components/Content/BlogEditor"));
 const GlobalSearchResults = lazy(
   () => import("../components/GlobalSearchResults"),
@@ -268,6 +271,11 @@ export const ROUTE_CONFIG = {
     path: "/settings/gemini",
     component: GeminiSettings,
     label: "Gemini AI Settings",
+  },
+  cloudinarySettings: {
+    path: "/settings/cloudinary",
+    component: CloudinarySettings,
+    label: "Cloudinary Settings",
   },
 
   // Content

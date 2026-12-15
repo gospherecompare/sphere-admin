@@ -1,0 +1,185 @@
+.product-news-assignments {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 14px;
+}
+
+.product-news-header {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.product-news-header-copy { min-width: 0; }
+.product-news-heading > div,
+.product-news-panel-header > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.product-news-heading svg { color: #2563eb; }
+.product-news-heading h2,
+.product-news-panel-header h3 {
+  margin: 0;
+  color: #26344d;
+  font-size: 12px;
+  font-weight: 700;
+}
+.product-news-heading p {
+  margin: 4px 0 0;
+  color: #71809a;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.product-news-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  color: #53627a;
+  font-size: 10px;
+}
+.product-news-selected-count { color: #2563eb; font-weight: 700; }
+.product-news-save,
+.product-news-refresh {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #dbe3ee;
+  border-radius: 7px;
+  padding: 7px 10px;
+  background: #fff;
+  color: #34425c;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+}
+.product-news-save:disabled,
+.product-news-refresh:disabled { cursor: not-allowed; opacity: .55; }
+
+.product-news-content { display: grid; min-width: 0; gap: 10px; }
+.product-news-toolbar { display: flex; min-width: 0; gap: 8px; }
+.product-news-search {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #dbe3ee;
+  border-radius: 7px;
+  padding: 0 10px;
+  background: #fff;
+  color: #8794aa;
+}
+.product-news-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #26344d;
+  font: inherit;
+  font-size: 10px;
+}
+
+.product-news-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.product-news-list-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e6ebf2;
+  border-radius: 8px;
+  background: #fff;
+}
+.product-news-panel-header { padding: 9px 10px; background: #f8fafc; }
+.product-news-list {
+  display: grid;
+  max-height: 210px;
+  gap: 7px;
+  overflow: auto;
+  padding: 8px;
+}
+.product-news-card {
+  min-width: 0;
+  border: 1px solid #e8edf4;
+  border-radius: 7px;
+  padding: 8px;
+  background: #fff;
+}
+.product-news-card-main {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.product-news-card-copy { min-width: 0; }
+.product-news-title {
+  overflow: hidden;
+  margin: 0;
+  color: #26344d;
+  font-size: 10px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.product-news-slug,
+.product-news-updated { margin: 3px 0 0; color: #8794aa; font-size: 9px; }
+.product-news-remove {
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #64748b;
+  cursor: pointer;
+}
+.product-news-select {
+  display: flex !important;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  margin: 0 !important;
+  color: #53627a !important;
+  font-size: 9px !important;
+}
+.product-news-select input { accent-color: #2563eb; }
+.product-news-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.product-news-empty {
+  padding: 12px 8px;
+  color: #71809a;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.product-news-notice {
+  border: 1px solid #dbeafe;
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: #eff6ff;
+  color: #31527c;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+@media (max-width: 680px) {
+  .product-news-header,
+  .product-news-actions { flex-wrap: wrap; }
+  .product-news-toolbar { flex-direction: column; }
+  .product-news-refresh { width: 100%; }
+  .product-news-columns { grid-template-columns: minmax(0, 1fr); }
+  .product-news-list { max-height: 240px; }
+}

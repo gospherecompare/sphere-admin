@@ -547,23 +547,12 @@ const ArrayEditor = ({
       {expanded && (
         <div className="dynamic-form-array-content">
           {Array.isArray(data) && data.length === 0 && (
-            <div >
-              <div >
-                <p >
-                  New Item Type
-                </p>
-                <p >
-                  Choose the structure for the first item in this list.
-                </p>
-              </div>
-              <div >
-                <span >
-                  Choose the type for new items:
-                </span>
+            <div className="dynamic-form-array-type-picker">
+              <label>
+                <span>First item type</span>
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value)}
-
                 >
                   <option value="string">String</option>
                   <option value="number">Number</option>
@@ -572,7 +561,7 @@ const ArrayEditor = ({
                   <option value="array">Array</option>
                   <option value="null">Null</option>
                 </select>
-              </div>
+              </label>
             </div>
           )}
 

@@ -3,11 +3,6 @@
   --mobile-edit-muted: #74829a;
   --mobile-edit-line: #e2e8f0;
   --mobile-edit-blue: #2563eb;
-  width: 100%;
-  max-width: 1540px;
-  min-width: 0;
-  margin: 0 auto;
-  padding: 22px 28px 32px;
   color: var(--mobile-edit-ink);
   font-family: inherit;
 }
@@ -20,38 +15,6 @@
   display: grid;
   width: min(360px, calc(100vw - 24px));
   gap: 8px;
-}
-
-.admin-mobile-editor-header-wrap {
-  margin-bottom: 14px;
-}
-
-.admin-mobile-editor-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px 22px;
-  margin-bottom: 15px;
-}
-
-.admin-mobile-editor-heading-copy {
-  min-width: 0;
-}
-
-.admin-mobile-editor-title-row h1 {
-  margin: 0;
-  color: var(--mobile-edit-ink);
-  font-size: 24px;
-  font-weight: 720;
-  letter-spacing: -0.035em;
-  line-height: 1.25;
-}
-
-.admin-mobile-editor-heading-copy > p {
-  margin: 5px 0 0;
-  color: var(--mobile-edit-muted);
-  font-size: 11px;
-  line-height: 1.5;
 }
 
 .admin-mobile-ai-summary {
@@ -89,11 +52,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.admin-mobile-editor-header-actions {
-  grid-column: 2;
-  grid-row: 1;
 }
 
 .admin-mobile-editor-actions button,
@@ -251,14 +209,14 @@
 .admin-mobile-edit-page textarea,
 .admin-mobile-field > div > button {
   width: 100%;
-  min-height: 35px;
+  min-height: 36px;
   border: 1px solid #d8e0ed;
-  border-radius: 6px;
-  padding: 7px 9px;
+  border-radius: 7px;
+  padding: 8px 10px;
   background: #fff;
   color: #475569;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .admin-mobile-field > div {
@@ -290,7 +248,7 @@
 }
 
 .admin-mobile-edit-page textarea {
-  min-height: 75px;
+  min-height: 72px;
   resize: vertical;
 }
 
@@ -301,54 +259,104 @@
   line-height: 1.45;
 }
 
-.admin-mobile-lifecycle-fields {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  border-top: 1px solid #edf0f5;
-  padding-top: 12px;
+.admin-mobile-lifecycle-heading {
+  border-bottom: 1px solid #edf0f5;
+  padding: 12px 16px 8px;
 }
 
-.admin-mobile-lifecycle-fields > div:first-child {
-  grid-column: 1 / -1;
-}
-
-.admin-mobile-lifecycle-fields > div:first-child p:first-child {
+.admin-mobile-lifecycle-heading h2 {
   margin: 0;
-  color: #34425c;
-  font-size: 9px;
+  color: #26344d;
+  font-size: 12px;
   font-weight: 700;
 }
 
-.admin-mobile-lifecycle-fields > div:first-child p + p {
-  margin: 4px 0 0;
+.admin-mobile-lifecycle-heading p {
+  margin: 3px 0 0;
   color: #8794aa;
-  font-size: 8px;
+  font-size: 9px;
 }
 
-.admin-mobile-lifecycle-fields > div:nth-child(2) {
+.admin-mobile-lifecycle-content {
+  padding: 10px 16px 12px;
+}
+
+.admin-mobile-lifecycle-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 7px 12px;
+}
+
+.admin-mobile-lifecycle-selects {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 12px;
 }
 
+.admin-mobile-lifecycle-selects label,
 .admin-mobile-lifecycle-fields > label {
+  min-width: 0;
   margin: 0;
 }
 
-.admin-mobile-lifecycle-fields > div:last-child {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-wrap: wrap;
-  gap: 7px;
-  border-radius: 6px;
-  padding: 8px;
-  background: #f8fafc;
+.admin-mobile-lifecycle-selects label > span,
+.admin-mobile-lifecycle-fields > label > span {
+  display: block;
+  margin-bottom: 4px;
+  color: #475569;
+  font-size: 9px;
+  font-weight: 650;
 }
 
-.admin-mobile-lifecycle-fields > div:last-child p {
+.admin-mobile-lifecycle-fields small {
+  display: block;
+  margin-top: 3px;
+  color: #8794aa;
+  font-size: 8px;
+  line-height: 1.35;
+}
+
+.admin-mobile-lifecycle-fields > .admin-mobile-lifecycle-ai-summary {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  gap: 7px;
+  align-self: center;
+  margin: 0;
+  color: #34425c;
+  cursor: pointer;
+}
+
+.admin-mobile-lifecycle-ai-summary input {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--mobile-edit-blue);
+}
+
+.admin-mobile-lifecycle-ai-summary > span {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-mobile-lifecycle-ai-summary strong {
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.admin-mobile-lifecycle-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin-top: 10px;
+  border-top: 1px solid #edf0f5;
+  padding-top: 8px;
+}
+
+.admin-mobile-lifecycle-summary p {
   margin: 0;
   color: #66758c;
   font-size: 8px;
@@ -525,10 +533,119 @@
   font: inherit;
 }
 
-.admin-mobile-sidebar-ai-summary {
-  grid-column: 1;
-  border-top: 1px solid #edf0f5;
-  padding-top: 8px;
+.admin-mobile-listing-preview {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid #edf0f5;
+  padding-bottom: 8px;
+}
+
+.admin-mobile-listing-preview > img,
+.admin-mobile-listing-placeholder {
+  display: grid;
+  width: 56px;
+  height: 64px;
+  place-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #7185a3;
+  object-fit: contain;
+}
+
+.admin-mobile-listing-placeholder svg {
+  font-size: 24px;
+}
+
+.admin-mobile-listing-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.admin-mobile-listing-copy strong,
+.admin-mobile-listing-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-mobile-listing-copy strong {
+  color: #26344d;
+  font-size: 9px;
+}
+
+.admin-mobile-listing-copy > span {
+  color: #8794aa;
+  font-size: 8px;
+}
+
+.admin-mobile-listing-copy > .admin-mobile-listing-status {
+  width: fit-content;
+  border-radius: 999px;
+  padding: 3px 7px;
+  background: #eff5ff;
+  color: #2563eb;
+}
+
+.admin-mobile-listing-completion {
+  display: grid;
+  gap: 5px;
+  border-bottom: 1px solid #edf0f5;
+  padding-bottom: 8px;
+}
+
+.admin-mobile-listing-completion > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  color: #66758c;
+  font-size: 8px;
+}
+
+.admin-mobile-listing-completion strong {
+  color: #34425c;
+}
+
+.admin-mobile-listing-completion-track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8edf5;
+}
+
+.admin-mobile-listing-completion-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #2563eb;
+}
+
+.admin-mobile-checklist {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-mobile-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #66758c;
+  font-size: 8px;
+}
+
+.admin-mobile-checklist li svg {
+  flex: 0 0 auto;
+  color: #dc2626;
+  font-size: 12px;
+}
+
+.admin-mobile-checklist li.is-complete svg {
+  color: #16a34a;
 }
 
 .admin-mobile-publish-panel {
@@ -991,45 +1108,6 @@
   color: #fff !important;
 }
 
-.admin-mobile-spec-tab-list {
-  display: flex;
-  min-width: 0;
-  gap: 5px;
-  overflow-x: auto;
-  border-bottom: 1px solid #e7edf5;
-  padding-bottom: 7px;
-  scrollbar-width: thin;
-}
-
-.admin-mobile-spec-tab {
-  display: inline-flex;
-  min-height: 30px;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  padding: 0 9px;
-  background: transparent;
-  color: #71809a;
-  cursor: pointer;
-  font: inherit;
-  font-size: 8px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.admin-mobile-spec-tab:hover {
-  background: #f7f9fc;
-  color: #34425c;
-}
-
-.admin-mobile-spec-tab.is-active {
-  border-color: #dce7ff;
-  background: #eff5ff;
-  color: #2563eb;
-}
-
 .admin-mobile-spec-field-area {
   display: grid;
   min-width: 0;
@@ -1329,11 +1407,6 @@
 }
 
 @media (max-width: 980px) {
-  .admin-mobile-edit-page {
-    padding-right: 20px;
-    padding-left: 20px;
-  }
-
   .admin-mobile-editor-layout {
     grid-template-columns: minmax(0, 1.2fr) minmax(260px, 1fr);
   }
@@ -1343,25 +1416,7 @@
   }
 }
 
-@media (max-width: 700px) {
-  .admin-mobile-edit-page {
-    padding: 12px 12px 24px;
-  }
-
-  .admin-mobile-editor-header {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .admin-mobile-editor-header-actions {
-    grid-column: 1;
-    grid-row: auto;
-  }
-
-  .admin-mobile-editor-title-row h1 {
-    font-size: 21px;
-  }
-
+@media (max-width: 680px) {
   .admin-mobile-editor-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -1373,42 +1428,48 @@
 
   .admin-mobile-editor-main > * {
     min-width: 0;
-    order: 3;
+    order: 4;
   }
 
   .admin-mobile-editor-main > .admin-mobile-basic-section {
     order: 1;
   }
 
+  .admin-mobile-editor-main > .admin-mobile-lifecycle-section {
+    order: 2;
+  }
+
   .admin-mobile-editor-sidebar {
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
-    order: 2;
+    order: 3;
   }
 
   .admin-mobile-editor-sidebar > * {
     min-width: 0;
   }
 
-  .admin-mobile-basic-grid,
-  .admin-mobile-lifecycle-fields > div:nth-child(2),
+  .admin-mobile-lifecycle-selects,
   .admin-mobile-variant-fields,
   .admin-mobile-store-fields,
-  .admin-mobile-foldable-groups,
-  .admin-mobile-specs-content .dynamic-form-grid.is-two-up {
+  .admin-mobile-foldable-groups {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-mobile-basic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .admin-mobile-lifecycle-fields {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .admin-mobile-lifecycle-fields > div:nth-child(2) {
+  .admin-mobile-lifecycle-ai-summary {
     grid-column: 1;
   }
 
-  .admin-mobile-lifecycle-fields > div:last-child {
-    grid-column: 1;
+  .admin-mobile-lifecycle-summary {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .admin-mobile-publish-inner {
@@ -1424,16 +1485,4 @@
     flex: 1 1 auto;
   }
 
-  .admin-mobile-specs-content .dynamic-form-item.is-complex {
-    grid-column: 1;
-  }
-
-  .admin-mobile-specs-content .dynamic-form-add-controls {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .admin-mobile-specs-content .dynamic-form-add-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

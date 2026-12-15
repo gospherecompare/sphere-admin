@@ -369,6 +369,30 @@ const buildInitialBody = () =>
     2,
   );
 
+const getNumericRatingFields = (row = {}) => {
+  const numericRating = Number(
+    row.rating ?? row.avg_rating ?? row.averageRating ?? 0,
+  );
+  const numericRatingCount = Number(
+    row.rating_count ??
+      row.ratingCount ??
+      row.totalRatings ??
+      row.total_ratings ??
+      0,
+  );
+
+  return {
+    rating:
+      Number.isFinite(numericRating) && numericRating > 0 && numericRating <= 5
+        ? numericRating
+        : 0,
+    rating_count:
+      Number.isFinite(numericRatingCount) && numericRatingCount >= 0
+        ? Math.floor(numericRatingCount)
+        : 0,
+  };
+};
+
 function buildSmartphoneRequestBody() {
   return {
     name: "Samsung Galaxy S24",
@@ -379,6 +403,8 @@ function buildSmartphoneRequestBody() {
     category: "smartphone",
     segment: "flagship",
     model: "SM-S921B",
+    rating: 0,
+    rating_count: 0,
     launch_date: "2026-01-15",
     official_preorder_url: "https://example.com/samsung-galaxy-s24",
     publish: false,
@@ -1047,6 +1073,7 @@ export default function ApiTester() {
         official_preorder_url:
           row.official_preorder_url ?? row.officialPreorderUrl ?? undefined,
         launch_status: row.launch_status ?? row.launchStatus ?? undefined,
+        ...getNumericRatingFields(row),
         colors:
           Array.isArray(row.colors) && row.colors.length
             ? row.colors
