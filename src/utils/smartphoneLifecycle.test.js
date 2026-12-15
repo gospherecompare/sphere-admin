@@ -106,3 +106,43 @@ test("create and edit payloads use the same editorial status field", () => {
   assert.equal(createPayload.sale_start_date, "2026-09-10");
   assert.equal(editPayload.smartphone.sale_start_date, "2026-09-10");
 });
+
+test("create payload sends numeric rating totals without review comments", () => {
+  const payload = buildMobileSubmitPayload({
+    formData: {
+      product: { name: "Rated Phone", brand_id: "1" },
+      smartphone: {
+        model: "Rated Phone",
+        rating: "4.6",
+        reviews_count: "1,234",
+      },
+    },
+  });
+
+  assert.equal(payload.rating, 4.6);
+  assert.equal(payload.rating_count, 1234);
+  assert.equal("reviews" in payload, false);
+
+  const editPayload = buildMobileSubmitPayload({
+    formData: {
+      name: "Rated Phone",
+      model: "Rated Phone",
+      rating: "4.6",
+      rating_count: "1234",
+    },
+    mode: "edit",
+    id: 1,
+  });
+  assert.equal(editPayload.rating, 4.6);
+  assert.equal(editPayload.rating_count, 1234);
+  assert.equal("reviews" in editPayload, false);
+
+  const emptyPayload = buildMobileSubmitPayload({
+    formData: {
+      product: { name: "New Phone", brand_id: "1" },
+      smartphone: { model: "New Phone" },
+    },
+  });
+  assert.equal(emptyPayload.rating, 0);
+  assert.equal(emptyPayload.rating_count, 0);
+});

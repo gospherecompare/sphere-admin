@@ -1,3 +1,5 @@
+import { buildUrl, getAuthToken } from "../api";
+
 const presets = {
   smartphones: "sphere_smartphones",
   laptops: "sphere_laptop",
@@ -8,28 +10,23 @@ const presets = {
 };
 
 async function uploadToCloudinary(file, type, options = {}) {
-  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-  if (!cloudName) {
-    throw new Error("VITE_CLOUDINARY_CLOUD_NAME is not defined in .env");
-  }
-
-  const preset = presets[type];
-  if (!preset) {
-    throw new Error(`No upload preset configured for type: ${type}`);
-  }
-
-  const resourceType = options?.resourceType || "image";
-  const url = `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`;
-
+  const token = getAuthToken();
   const formData = new FormData();
   formData.append("file", file);
-  formData.append("upload_preset", preset);
+  formData.append("type", type);
 
-  const res = await fetch(url, { method: "POST", body: formData });
+  const res = await fetch(
+    buildUrl("/api/admin/cloudinary/upload"),
+    {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    },
+  );
   let data;
   try {
     data = await res.json();
-  } catch (err) {
+  } catch {
     const text = await res.text().catch(() => "");
     throw new Error(`Cloudinary returned non-JSON response: ${text}`);
   }
@@ -48,4 +45,120 @@ async function uploadToCloudinary(file, type, options = {}) {
   return data;
 }
 
-export { presets, uploadToCloudinary };
+async function uploadSmartphoneImage(productId, file) {
+  const token = getAuthToken();
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(
+    buildUrl(
+      `/api/admin/smartphones/${encodeURIComponent(productId)}/images`,
+    ),
+    {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    },
+  );
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Smartphone image upload returned a non-JSON response");
+  }
+  if (!response.ok) {
+    throw new Error(data?.message || "Smartphone image upload failed");
+  }
+  if (!data.secure_url || !data.public_id) {
+    throw new Error("Smartphone image response is missing its Cloudinary ID or URL");
+  }
+  return data;
+}
+
+async function uploadTvImage(productId, file, imageType) {
+  const token = getAuthToken();
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("image_type", imageType);
+
+  const response = await fetch(
+    buildUrl(
+      `/api/admin/tvs/${encodeURIComponent(productId)}/images`,
+    ),
+    {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    },
+  );
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("TV image upload returned a non-JSON response");
+  }
+  if (!response.ok) {
+    throw new Error(data?.message || "TV image upload failed");
+  }
+  if (!data.secure_url || !data.public_id) {
+    throw new Error("TV image response is missing its Cloudinary ID or URL");
+  }
+  return data;
+}
+
+async function getImageSizes(productType, productId) {
+  const token = getAuthToken();
+  const response = await fetch(
+    buildUrl(
+      `/api/admin/${productType}/${encodeURIComponent(productId)}/images`,
+    ),
+    { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data?.message || "Could not load image sizes");
+  }
+  return Array.isArray(data.images) ? data.images : [];
+}
+
+const getSmartphoneImageSizes = (productId) =>
+  getImageSizes("smartphones", productId);
+
+const getTvImageSizes = (productId) => getImageSizes("tvs", productId);
+
+async function deleteTvImage(productId, imageUrl) {
+  const token = getAuthToken();
+  const response = await fetch(
+    buildUrl(
+      `/api/admin/tvs/${encodeURIComponent(productId)}/images`,
+    ),
+    {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ image_url: imageUrl }),
+    },
+  );
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("TV image deletion returned a non-JSON response");
+  }
+  if (!response.ok) {
+    throw new Error(data?.message || "TV image deletion failed");
+  }
+  return data;
+}
+
+export {
+  presets,
+  uploadSmartphoneImage,
+  uploadTvImage,
+  getSmartphoneImageSizes,
+  getTvImageSizes,
+  deleteTvImage,
+  uploadToCloudinary,
+};

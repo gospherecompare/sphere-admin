@@ -47,6 +47,62 @@ const toNumberOrNull = (value) => {
   return Number.isFinite(next) ? next : null;
 };
 
+const getRatingFields = (source = {}) => {
+  const smartphone = safeObject(source.smartphone);
+  const ratings = safeObject(source.ratings ?? smartphone.ratings);
+  const ratingJson = safeObject(
+    source.rating_json ?? smartphone.rating_json,
+  );
+  const rawRating =
+    source.avg_rating ??
+    source.averageRating ??
+    source.rating ??
+    smartphone.avg_rating ??
+    smartphone.averageRating ??
+    smartphone.rating ??
+    ratings.averageRating ??
+    ratings.average_rating ??
+    ratings.avg ??
+    ratingJson.averageRating ??
+    ratingJson.average_rating ??
+    ratingJson.avg_rating;
+  const ratingObject = safeObject(rawRating);
+  const rating = toNumberOrNull(
+    Object.keys(ratingObject).length
+      ? (ratingObject.averageRating ??
+          ratingObject.average_rating ??
+          ratingObject.avg ??
+          ratingObject.rating)
+      : rawRating,
+  );
+  const ratingCount = toNumberOrNull(
+    source.rating_count ??
+      source.ratingCount ??
+      source.ratings_count ??
+      source.reviews_count ??
+      source.review_count ??
+      source.reviewCount ??
+      smartphone.rating_count ??
+      smartphone.ratingCount ??
+      smartphone.ratings_count ??
+      smartphone.reviews_count ??
+      smartphone.review_count ??
+      smartphone.reviewCount ??
+      ratings.totalRatings ??
+      ratings.total_ratings ??
+      ratingJson.totalRatings ??
+      ratingJson.total_ratings,
+  );
+
+  return {
+    rating: rating !== null && rating > 0 && rating <= 5 ? rating : 0,
+    rating_count:
+      ratingCount !== null && ratingCount >= 0
+        ? Math.floor(ratingCount)
+        : 0,
+  };
+};
+
 const compactObject = (value) => (isPlainObject(value) ? value : {});
 
 const normalizeLifecycleOption = (value) => {
@@ -531,6 +587,7 @@ export const buildMobileSubmitPayload = ({
     multimedia_json: specs.multimedia,
     sensors,
     is_foldable: normalized.isFoldable,
+    ...getRatingFields(normalized.source),
     variants,
     variant_store_prices: variantStorePrices,
     variants_json: variantsJson,

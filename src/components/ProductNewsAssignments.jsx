@@ -14,6 +14,7 @@ import {
   saveProductNewsLinks,
   searchNewsArticles,
 } from "../utils/productNewsLinks";
+import "./ProductNewsAssignments.css";
 import {
   EditorStatusChip,
   editorGhostButtonClassName,
@@ -266,26 +267,26 @@ const ProductNewsAssignments = ({
   };
 
   return (
-    <section >
-      <div >
-        <div >
-          <div>
-            <div >
-              <FaNewspaper  />
-              <h2 >
+    <section className="product-news-assignments">
+      <div className="product-news-header">
+        <div className="product-news-header-copy">
+          <div className="product-news-heading">
+            <div>
+              <FaNewspaper aria-hidden="true" />
+              <h2>
                 Linked News Articles
               </h2>
             </div>
-            <p >
+            <p>
               Search existing news stories and manually align multiple articles
               with this {productLabel.toLowerCase()}.
             </p>
           </div>
 
-          <div >
+          <div className="product-news-actions">
             <span>
               Selected:{" "}
-              <span >
+              <span className="product-news-selected-count">
                 {selectedArticleIds.length}
               </span>
             </span>
@@ -294,12 +295,12 @@ const ProductNewsAssignments = ({
                 type="button"
                 onClick={handleSave}
                 disabled={saving || !isDirty}
-
+                className="product-news-save"
               >
                 {saving ? (
-                  <FaSpinner  />
+                  <FaSpinner aria-hidden="true" />
                 ) : (
-                  <FaSave  />
+                  <FaSave aria-hidden="true" />
                 )}
                 <span>Save Linked News</span>
               </button>
@@ -312,16 +313,15 @@ const ProductNewsAssignments = ({
         </div>
       </div>
 
-      <div >
-        <div >
-          <div >
-            <FaSearch  />
+      <div className="product-news-content">
+        <div className="product-news-toolbar">
+          <div className="product-news-search">
+            <FaSearch aria-hidden="true" />
             <input
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search title, slug, primary product, or brand..."
-
             />
           </div>
 
@@ -329,64 +329,63 @@ const ProductNewsAssignments = ({
             type="button"
             onClick={() => fetchLinkedNews(searchQuery, isEditMode && isDirty)}
             disabled={loading}
-
+            className="product-news-refresh"
           >
             {loading ? (
-              <FaSpinner  />
+              <FaSpinner aria-hidden="true" />
             ) : (
-              <FaSearch  />
+              <FaSearch aria-hidden="true" />
             )}
             <span>Refresh Search</span>
           </button>
         </div>
 
         {!isEditMode ? (
-          <div >
+          <div className="product-news-notice">
             The selected articles will be linked automatically once this{" "}
             {productLabel.toLowerCase()} is created.
           </div>
         ) : null}
 
-        <div >
-          <div >
-            <div >
-              <div >
-                <FaLink  />
-                <h3 >
+        <div className="product-news-columns">
+          <div className="product-news-list-panel is-selected">
+            <div className="product-news-panel-header">
+              <div>
+                <FaLink aria-hidden="true" />
+                <h3>
                   Selected Articles
                 </h3>
               </div>
             </div>
-            <div >
+            <div className="product-news-list">
               {selectedArticles.length ? (
                 selectedArticles.map((article) => (
                   <article
                     key={`selected-article-${article.id}`}
-
+                    className="product-news-card"
                   >
-                    <div >
-                      <div >
-                        <p >
+                    <div className="product-news-card-main">
+                      <div className="product-news-card-copy">
+                        <p className="product-news-title">
                           {article.title || "Untitled article"}
                         </p>
-                        <p >
+                        <p className="product-news-slug">
                           {article.slug ? `/${article.slug}` : "No slug"}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleRemoveArticle(article.id)}
-
+                        className="product-news-remove"
                         title="Remove from linked news"
                       >
-                        <FaTimes  />
+                        <FaTimes aria-hidden="true" />
                       </button>
                     </div>
-                    <div >
+                    <div className="product-news-badges">
                       <EditorStatusChip
                         label={article.status === "published" ? "Published" : "Draft"}
                         tone={getStatusTone(article.status)}
-
                       />
                       {article.primary_product_name ? (
                         <EditorStatusChip
@@ -403,13 +402,13 @@ const ProductNewsAssignments = ({
                         />
                       ) : null}
                     </div>
-                    <p >
+                    <p className="product-news-updated">
                       Updated {formatDate(article.updated_at || article.published_at)}
                     </p>
                   </article>
                 ))
               ) : (
-                <div >
+                <div className="product-news-empty">
                   No news articles selected yet. Search on the right and tick the
                   articles you want to align.
                 </div>
@@ -417,16 +416,16 @@ const ProductNewsAssignments = ({
             </div>
           </div>
 
-          <div >
-            <div >
-              <h3 >
+          <div className="product-news-list-panel is-results">
+            <div className="product-news-panel-header">
+              <h3>
                 {searchQuery.trim() ? "Search Results" : "Recent Articles"}
               </h3>
             </div>
-            <div >
+            <div className="product-news-list">
               {loading && !searchResults.length ? (
-                <div >
-                  <FaSpinner  />
+                <div className="product-news-empty">
+                  <FaSpinner aria-hidden="true" />
                 </div>
               ) : searchResults.length ? (
                 searchResults.map((article) => {
@@ -437,34 +436,30 @@ const ProductNewsAssignments = ({
                   return (
                     <article
                       key={`search-article-${article.id}`}
-
+                      className="product-news-card"
                     >
-                      <div >
-                        <div >
-                          <p >
+                      <div className="product-news-card-main">
+                        <div className="product-news-card-copy">
+                          <p className="product-news-title">
                             {article.title || "Untitled article"}
                           </p>
-                          <p >
+                          <p className="product-news-slug">
                             {article.slug ? `/${article.slug}` : "No slug"}
                           </p>
                         </div>
-                        <label
-
-                        >
+                        <label className="product-news-select">
                           <input
                             type="checkbox"
                             checked={Boolean(isSelected)}
                             onChange={() => handleSelectToggle(article)}
-
                           />
                           <span>{isSelected ? "Selected" : "Select"}</span>
                         </label>
                       </div>
-                      <div >
+                      <div className="product-news-badges">
                         <EditorStatusChip
                           label={article.status === "published" ? "Published" : "Draft"}
                           tone={getStatusTone(article.status)}
-
                         />
                         {article.primary_product_name ? (
                           <EditorStatusChip
@@ -481,14 +476,14 @@ const ProductNewsAssignments = ({
                           />
                         ) : null}
                       </div>
-                      <p >
+                      <p className="product-news-updated">
                         Updated {formatDate(article.updated_at || article.published_at)}
                       </p>
                     </article>
                   );
                 })
               ) : (
-                <div >
+                <div className="product-news-empty">
                   {searchQuery.trim()
                     ? "No matching news articles were found for this search."
                     : "No recent news articles are available yet."}

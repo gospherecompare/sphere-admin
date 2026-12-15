@@ -201,6 +201,11 @@ const TITLE_ROUTES = [
     "Compare Intelligence Engine",
   ),
   routeMeta(
+    "/settings/cloudinary",
+    "Cloudinary Configuration",
+    "System Administration",
+  ),
+  routeMeta(
     "/settings/gemini/generations/:id/edit",
     "Edit Gemini generation",
     "Gemini AI Studio",

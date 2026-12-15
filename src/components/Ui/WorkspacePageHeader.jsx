@@ -233,6 +233,7 @@ const WorkspacePageHeader = () => {
       "/settings/spec-score-algorithms",
       "/settings/gemini",
       "/settings/gemini/config",
+      "/settings/cloudinary",
     ].includes(location.pathname) ||
     location.pathname.startsWith("/settings/gemini/generations/") ||
     location.pathname.startsWith("/specifications/memory-storage")

@@ -24,6 +24,7 @@ const TAB_GROUPS = {
   gemini: [
     { label: "Compare Settings", to: "/settings/compare-pages" },
     { label: "Gemini AI", to: "/settings/gemini", matchPrefix: true },
+    { label: "Cloudinary", to: "/settings/cloudinary" },
     {
       label: "Account",
       to: "/account-management",

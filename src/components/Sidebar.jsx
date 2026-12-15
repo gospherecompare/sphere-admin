@@ -145,12 +145,14 @@ const MENU_ITEMS = [
     path: "/settings/gemini",
     prefixes: [
       "/settings/gemini",
+      "/settings/cloudinary",
       "/account-management",
       "/change-password",
       "/api-tester",
     ],
     accessPaths: [
       "/settings/gemini",
+      "/settings/cloudinary",
       "/account-management",
       "/change-password",
       "/api-tester",

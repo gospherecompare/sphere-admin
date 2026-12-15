@@ -2,9 +2,13 @@
 import React, { useState, useEffect, useRef, createRef } from "react";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
-import { uploadToCloudinary } from "../config/cloudinary";
+import {
+  uploadToCloudinary,
+  uploadTvImage,
+} from "../config/cloudinary";
 import useFormDraft from "../hooks/useFormDraft";
 import { saveProductNewsLinks } from "../utils/productNewsLinks";
+import { formatImageSize, sumImageSizes } from "../utils/imageSize";
 import ProductNewsAssignments from "./ProductNewsAssignments";
 import "./CreateAppliance.css";
 import {
@@ -84,6 +88,9 @@ const CreateHomeAppliance = () => {
   });
   const [publishEnabled, setPublishEnabled] = useState(false);
   const [linkedArticleIds, setLinkedArticleIds] = useState([]);
+  const [imageUploadType, setImageUploadType] = useState("front");
+  const [pendingImageUploads, setPendingImageUploads] = useState([]);
+  const pendingImageObjectUrlsRef = useRef(new Set());
   const [toasts, setToasts] = useState([]);
   const [expandedSections, setExpandedSections] = useState({
     basic: true,
@@ -557,38 +564,37 @@ const CreateHomeAppliance = () => {
   };
 
   // Handle image upload
-  const handleImageUpload = async (files) => {
+  const handleImageUpload = (files) => {
     if (!files || files.length === 0) return;
-    const fileList = Array.from(files);
-    setIsLoading(true);
-
-    try {
-      const uploadedImages = [];
-      for (const file of fileList) {
-        const data = await uploadToCloudinary(file, "appliances");
-        if (data && data.secure_url) uploadedImages.push(data.secure_url);
-      }
-
-      setFormData((prev) => ({
-        ...prev,
-        images: [...prev.images, ...uploadedImages],
-      }));
-
+    let fileList = Array.from(files);
+    if (imageUploadType !== "gallery" && fileList.length > 1) {
+      fileList = fileList.slice(0, 1);
       showToast(
-        "Upload Successful",
-        `${uploadedImages.length} image(s) uploaded`,
-        "success",
+        "One Image Per Type",
+        "Front, back, and display types accept one image each.",
+        "info",
       );
-    } catch (error) {
-      console.error("Image upload error:", error);
-      showToast(
-        "Upload Failed",
-        error.message || "Error uploading images",
-        "error",
-      );
-    } finally {
-      setIsLoading(false);
     }
+    const remainingSlots =
+      10 - formData.images.length - pendingImageUploads.length;
+    if (remainingSlots <= 0) {
+      showToast("Image Limit Reached", "You can add up to 10 images.", "error");
+      return;
+    }
+    if (fileList.length > remainingSlots) {
+      fileList = fileList.slice(0, remainingSlots);
+    }
+    const pending = fileList.map((file) => {
+      const previewUrl = URL.createObjectURL(file);
+      pendingImageObjectUrlsRef.current.add(previewUrl);
+      return { file, imageType: imageUploadType, previewUrl };
+    });
+    setPendingImageUploads((previous) => [...previous, ...pending]);
+    showToast(
+      "Images Ready",
+      "Images will upload into the TV folder when you save.",
+      "info",
+    );
   };
 
   const handleVariantImageUpload = async (variantIndex, files) => {
@@ -1097,6 +1103,32 @@ const CreateHomeAppliance = () => {
       }
 
       const createdProductId = Number(responseData?.product_id) || null;
+      const imageUploadErrors = [];
+      const uploadedImageResults = [];
+      if (pendingImageUploads.length && !createdProductId) {
+        imageUploadErrors.push(
+          "The TV was created, but its ID was missing, so images could not be uploaded.",
+        );
+      } else {
+        for (const image of pendingImageUploads) {
+          try {
+            const uploadedImage = await uploadTvImage(
+              createdProductId,
+              image.file,
+              image.imageType,
+            );
+            uploadedImageResults.push({
+              ...uploadedImage,
+              file_name: image.file.name,
+            });
+          } catch (uploadError) {
+            console.error("TV image upload error:", uploadError);
+            imageUploadErrors.push(
+              `${image.imageType}: ${uploadError.message || "upload failed"}`,
+            );
+          }
+        }
+      }
       let linkedNewsError = "";
 
       if (createdProductId && linkedArticleIds.length) {
@@ -1128,8 +1160,38 @@ const CreateHomeAppliance = () => {
           "info",
         );
       }
+      if (imageUploadErrors.length) {
+        showToast(
+          "Image Upload Incomplete",
+          `The TV was created, but these images did not upload: ${imageUploadErrors.join("; ")}. Retry them from the edit page.`,
+          "error",
+        );
+      }
+      if (uploadedImageResults.length) {
+        const perImageSizes = uploadedImageResults
+          .map((image) =>
+            `${image.file_name || image.image_type}: app ${formatImageSize(image.source_size_bytes)}, Cloudinary ${formatImageSize(image.cloudinary_size_bytes)}`,
+          )
+          .join("; ");
+        const sizeMismatchCount = uploadedImageResults.filter(
+          (image) =>
+            image.cloudinary_size_bytes != null &&
+            Number(image.source_size_bytes) !==
+              Number(image.cloudinary_size_bytes),
+        ).length;
+        showToast(
+          "Image sizes",
+          `${uploadedImageResults.length} image(s). App source total: ${formatImageSize(sumImageSizes(uploadedImageResults, "source_size_bytes"))}. Cloudinary stored total: ${formatImageSize(sumImageSizes(uploadedImageResults, "cloudinary_size_bytes"))}. Per image: ${perImageSizes}.${sizeMismatchCount ? ` ${sizeMismatchCount} image(s) differ in size.` : ""}`,
+          "success",
+        );
+      }
 
       // Reset form
+      pendingImageUploads.forEach(({ previewUrl }) => {
+        URL.revokeObjectURL(previewUrl);
+        pendingImageObjectUrlsRef.current.delete(previewUrl);
+      });
+      setPendingImageUploads([]);
       clearDraft();
       setFormData(createInitialApplianceFormData());
       setCustomJsonFields({});
@@ -1838,7 +1900,7 @@ const CreateHomeAppliance = () => {
               <div >
                 <h2 >Images</h2>
                 <p >
-                  {formData.images.length} images uploaded
+                  {formData.images.length + pendingImageUploads.length} images selected
                 </p>
               </div>
             </div>
@@ -1847,7 +1909,7 @@ const CreateHomeAppliance = () => {
 
           {expandedSections.images && (
             <div className="create-tv-section-content create-tv-image-content">
-              {formData.images.length > 0 && (
+              {(formData.images.length > 0 || pendingImageUploads.length > 0) && (
                 <div >
                   <div >
                     {formData.images.map((src, idx) => (
@@ -1867,15 +1929,59 @@ const CreateHomeAppliance = () => {
                         </button>
                       </div>
                     ))}
+                    {pendingImageUploads.map((image, idx) => (
+                      <div key={image.previewUrl}>
+                        <div>
+                          <img src={image.previewUrl} alt={`pending-${idx}`} />
+                          <small>
+                            Selected file: {formatImageSize(image.file.size)}
+                          </small>
+                        </div>
+                        <button
+                          onClick={() => {
+                            URL.revokeObjectURL(image.previewUrl);
+                            pendingImageObjectUrlsRef.current.delete(image.previewUrl);
+                            setPendingImageUploads((previous) =>
+                              previous.filter((_, index) => index !== idx),
+                            );
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
+              {pendingImageUploads.length > 0 && (
+                <p>
+                  Selected-file total: {formatImageSize(sumImageSizes(
+                    pendingImageUploads.map((image) => ({
+                      source_size_bytes: image.file.size,
+                    })),
+                    "source_size_bytes",
+                  ))}
+                </p>
+              )}
 
+              <label>
+                Image type
+                <select
+                  value={imageUploadType}
+                  onChange={(event) => setImageUploadType(event.target.value)}
+                  disabled={isLoading}
+                >
+                  <option value="front">Front</option>
+                  <option value="back">Back</option>
+                  <option value="display">Display</option>
+                  <option value="gallery">Gallery</option>
+                </select>
+              </label>
               <div >
                 <input
                   type="file"
                   accept="image/*"
-                  multiple
+                  multiple={imageUploadType === "gallery"}
                   onChange={(e) => {
                     const files = Array.from(e.target.files || []);
                     if (files.length) handleImageUpload(files);

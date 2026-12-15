@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import "./MobileEditorUi.css";
 
 export const editorFieldClassName =
@@ -122,34 +122,126 @@ export function EditorTabBar({ tabs, activeTab, onSelect }) {
   );
 }
 
-export function EditorStepper({ steps, activeStep, onSelect }) {
+export function EditorSpecTabs({ tabs, activeTab, onSelect }) {
+  return (
+    <div className="mobile-editor-spec-tabs">
+      <div className="mobile-editor-spec-tablist" role="tablist">
+        {tabs.map((tab) => {
+          const active = activeTab === tab.id;
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onSelect(tab.id)}
+              className={`mobile-editor-spec-tab${active ? " is-active" : ""}`}
+              role="tab"
+              aria-selected={active}
+            >
+              {Icon ? <Icon aria-hidden="true" /> : null}
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function MobileEditorHeader({
+  title,
+  description,
+  actions,
+  className = "",
+}) {
+  return (
+    <header className={`mobile-editor-header ${className}`.trim()}>
+      <div className="mobile-editor-heading-copy">
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      <div className="mobile-editor-header-actions">{actions}</div>
+    </header>
+  );
+}
+
+const SMARTPHONE_TOOLS = [
+  ["inventory", "Inventory", "/products/smartphones/inventory"],
+  ["create", "Create Product", "/products/smartphones/create"],
+  ["upcoming", "Upcoming", "/products/smartphones/upcoming"],
+  ["import", "Import / Export", "/products/smartphones/inventory"],
+  ["merchant", "Merchant Sync", "/merchant-product-sync"],
+  ["ratings", "Ratings", "/smartphonesrating"],
+  ["publish", "Publish Status", "/reports/productpublishstatus"],
+];
+
+export function MobileEditorToolsNav({ navigate, activeTab = "" }) {
+  return (
+    <nav className="mobile-editor-tools-nav" aria-label="Smartphone tools">
+      {SMARTPHONE_TOOLS.map(([id, label, path]) => {
+        const active = activeTab === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            className={active ? "is-active" : ""}
+            aria-current={active ? "page" : undefined}
+            onClick={() => {
+              if (!active) navigate(path);
+            }}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function EditorStepper({
+  steps,
+  activeStep,
+  onSelect,
+  ariaLabel = "Product editing steps",
+}) {
+  const stepperRef = useRef(null);
   const activeIndex = steps.findIndex((step) => step.id === activeStep);
 
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 680px)").matches) return;
+
+    const activeTab = stepperRef.current?.querySelector(
+      ".mobile-editor-step.is-active",
+    );
+    activeTab?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "nearest",
+    });
+  }, [activeStep]);
+
   return (
-    <nav className="mobile-editor-stepper" aria-label="Product editing steps">
+    <nav
+      className="mobile-editor-stepper"
+      aria-label={ariaLabel}
+      ref={stepperRef}
+    >
       {steps.map((step, index) => {
         const complete = index < activeIndex;
         const active = step.id === activeStep;
         return (
-          <React.Fragment key={step.id}>
-            {index > 0 ? (
-              <span
-                className={`mobile-editor-step-connector${complete ? " is-complete" : ""}`}
-                aria-hidden="true"
-              />
-            ) : null}
-            <button
-              type="button"
-              className={`mobile-editor-step${active ? " is-active" : ""}${complete ? " is-complete" : ""}`}
-              onClick={() => onSelect(step.id)}
-              aria-current={active ? "step" : undefined}
-            >
-              <span className="mobile-editor-step-marker">
-                {complete ? "✓" : index + 1}
-              </span>
-              <span>{step.label}</span>
-            </button>
-          </React.Fragment>
+          <button
+            key={step.id}
+            type="button"
+            className={`mobile-editor-step${active ? " is-active" : ""}${complete ? " is-complete" : ""}`}
+            onClick={() => onSelect(step.id)}
+            aria-current={active ? "step" : undefined}
+          >
+            <span className="mobile-editor-step-marker">
+              {complete ? "✓" : index + 1}
+            </span>
+            <span>{step.label}</span>
+          </button>
         );
       })}
     </nav>

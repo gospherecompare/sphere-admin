@@ -3,7 +3,13 @@ import React, { useState, useEffect, useRef, createRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
-import { uploadToCloudinary } from "../config/cloudinary";
+import {
+  getTvImageSizes,
+  uploadToCloudinary,
+  uploadTvImage,
+  deleteTvImage,
+} from "../config/cloudinary";
+import { formatImageSize, sumImageSizes } from "../utils/imageSize";
 import useFormDraft from "../hooks/useFormDraft";
 import ProductNewsAssignments from "./ProductNewsAssignments";
 import "./CreateAppliance.css";
@@ -89,6 +95,8 @@ const EditHomeAppliance = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
+  const [imageUploadType, setImageUploadType] = useState("front");
+  const [imageSizesByUrl, setImageSizesByUrl] = useState({});
   const [activeStep, setActiveStep] = useState(2);
   const { clearDraft } = useFormDraft({
     draftKey: `hooks-admin:edit-tv:${id}`,
@@ -621,6 +629,27 @@ const EditHomeAppliance = () => {
           published:
             data.published ?? data.is_published ?? data.publish ?? false,
         });
+        try {
+          const imageMetadata = await getTvImageSizes(id);
+          setImageSizesByUrl(
+            Object.fromEntries(
+              imageMetadata.map((image) => [
+                image.image_url,
+                {
+                  source_size_bytes: image.source_size_bytes,
+                  cloudinary_size_bytes: image.cloudinary_size_bytes,
+                },
+              ]),
+            ),
+          );
+        } catch (sizeError) {
+          console.error("Could not load TV image sizes:", sizeError);
+          showToast(
+            "Image sizes unavailable",
+            sizeError.message || "Could not load saved image sizes.",
+            "info",
+          );
+        }
 
         // Extract custom JSON fields
         const sectionMap = tvSectionKeys.reduce((acc, sectionKey) => {
@@ -906,20 +935,71 @@ const EditHomeAppliance = () => {
   // Handle image upload (centralized utility)
   const handleImageUpload = async (files) => {
     if (!files || files.length === 0) return;
-    const fileList = Array.from(files);
+    let fileList = Array.from(files);
+    if (imageUploadType !== "gallery" && fileList.length > 1) {
+      fileList = fileList.slice(0, 1);
+      showToast(
+        "One Image Per Type",
+        "Front, back, and display types accept one image each.",
+        "info",
+      );
+    }
+    const productId = Number(id);
+    if (!Number.isSafeInteger(productId) || productId <= 0) {
+      showToast("Upload Failed", "Reload the TV before uploading images.", "error");
+      return;
+    }
     setIsLoading(true);
 
     try {
       const uploadedImages = [];
       for (const file of fileList) {
-        const data = await uploadToCloudinary(file, "appliances");
-        if (data && data.secure_url) uploadedImages.push(data.secure_url);
+        const data = await uploadTvImage(productId, file, imageUploadType);
+        if (data && data.secure_url) uploadedImages.push(data);
       }
 
-      setFormData((prev) => ({
-        ...prev,
-        images: [...prev.images, ...uploadedImages],
-      }));
+      setFormData((prev) => {
+        const replacedUrls = new Set(
+          uploadedImages
+            .map((image) => image.replaced_secure_url)
+            .filter(Boolean),
+        );
+        return {
+          ...prev,
+          images: [
+            ...prev.images.filter((image) => !replacedUrls.has(image)),
+            ...uploadedImages.map((image) => image.secure_url),
+          ],
+        };
+      });
+      setImageSizesByUrl((previous) => {
+        const next = { ...previous };
+        uploadedImages.forEach((image) => {
+          if (image.replaced_secure_url) delete next[image.replaced_secure_url];
+          next[image.secure_url] = {
+            source_size_bytes: image.source_size_bytes,
+            cloudinary_size_bytes: image.cloudinary_size_bytes,
+          };
+        });
+        return next;
+      });
+
+      const sourceTotal = sumImageSizes(uploadedImages, "source_size_bytes");
+      const cloudinaryTotal = sumImageSizes(
+        uploadedImages,
+        "cloudinary_size_bytes",
+      );
+      const sizeMismatchCount = uploadedImages.filter(
+        (image) =>
+          image.cloudinary_size_bytes != null &&
+          Number(image.source_size_bytes) !==
+            Number(image.cloudinary_size_bytes),
+      ).length;
+      showToast(
+        "Upload Successful",
+        `${uploadedImages.length} image(s) uploaded. App source total: ${formatImageSize(sourceTotal)}. Cloudinary stored total: ${formatImageSize(cloudinaryTotal)}.${sizeMismatchCount ? ` ${sizeMismatchCount} image(s) differ in size; see per-image measurements.` : ""}`,
+        "success",
+      );
     } catch (error) {
       console.error("Image upload error:", error);
       showToast(
@@ -1083,15 +1163,41 @@ const EditHomeAppliance = () => {
     showToast("Store Added", "New store added to variant", "success");
   };
 
-  // Duplicate handler removed; using centralized uploadToCloudinary above
+  // Duplicate handler removed; using centralized S3 upload above
 
   // Remove image
-  const removeImage = (index) => {
-    setFormData((prev) => ({
-      ...prev,
-      images: prev.images.filter((_, i) => i !== index),
-    }));
-    showToast("Image Removed", "Image removed successfully", "info");
+  const removeImage = async (index) => {
+    const imageUrl = formData.images[index];
+    if (!imageUrl) return;
+    setIsLoading(true);
+    try {
+      const result = await deleteTvImage(Number(id), imageUrl);
+      setFormData((prev) => ({
+        ...prev,
+        images: prev.images.filter((_, i) => i !== index),
+      }));
+      setImageSizesByUrl((previous) => {
+        const next = { ...previous };
+        delete next[imageUrl];
+        return next;
+      });
+      showToast(
+        "Image Removed",
+        result.cloudinary_deleted
+          ? "Image removed from TV and Cloudinary."
+          : "Image removed from the TV. Cloudinary deletion credentials are not configured.",
+        result.cloudinary_deleted ? "success" : "info",
+      );
+    } catch (error) {
+      console.error("TV image removal error:", error);
+      showToast(
+        "Remove Failed",
+        error.message || "Failed to remove TV image.",
+        "error",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Get appliance icon based on type
@@ -2378,32 +2484,77 @@ const EditHomeAppliance = () => {
               {formData.images.length > 0 && (
                 <div >
                   <div >
-                    {formData.images.map((src, idx) => (
-                      <div key={idx} >
-                        <div >
-                          <img
-                            src={src}
-                            alt={`img-${idx}`}
-
-                          />
+                    {formData.images.map((src, idx) => {
+                      const sizes = imageSizesByUrl[src] || {};
+                      return (
+                        <div key={idx}>
+                          <div>
+                            <img src={src} alt={`img-${idx}`} />
+                            <small>
+                            App received file:{" "}
+                            {formatImageSize(sizes.source_size_bytes)}
+                            <br />
+                            Cloudinary stored:{" "}
+                            {formatImageSize(sizes.cloudinary_size_bytes)}
+                            {sizes.source_size_bytes != null &&
+                              sizes.cloudinary_size_bytes != null &&
+                              Number(sizes.source_size_bytes) !==
+                                Number(sizes.cloudinary_size_bytes) && (
+                                <>
+                                  <br />
+                                  Size difference: {formatImageSize(
+                                    Math.abs(
+                                      Number(sizes.source_size_bytes) -
+                                        Number(sizes.cloudinary_size_bytes),
+                                    ),
+                                  )}
+                                </>
+                              )}
+                            </small>
+                          </div>
+                          <button onClick={() => removeImage(idx)}>×</button>
                         </div>
-                        <button
-                          onClick={() => removeImage(idx)}
-
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
+              <p>
+                App source total (recorded): {formatImageSize(sumImageSizes(
+                  formData.images.map((url) => imageSizesByUrl[url] || {}),
+                  "source_size_bytes",
+                ))}
+                {" | "}
+                Cloudinary stored total (recorded): {formatImageSize(sumImageSizes(
+                  formData.images.map((url) => imageSizesByUrl[url] || {}),
+                  "cloudinary_size_bytes",
+                ))}
+                <br />
+                Cloudinary size recorded for{" "}
+                {formData.images.filter(
+                  (url) => imageSizesByUrl[url]?.cloudinary_size_bytes != null,
+                ).length}{" "}
+                of {formData.images.length} images.
+              </p>
 
+              <label>
+                Image type
+                <select
+                  value={imageUploadType}
+                  onChange={(event) => setImageUploadType(event.target.value)}
+                  disabled={isLoading}
+                >
+                  <option value="front">Front</option>
+                  <option value="back">Back</option>
+                  <option value="display">Display</option>
+                  <option value="gallery">Gallery</option>
+                </select>
+              </label>
               <div >
                 <input
                   type="file"
                   accept="image/*"
-                  multiple
+                  multiple={imageUploadType === "gallery"}
                   onChange={(e) => {
                     const files = Array.from(e.target.files || []);
                     if (files.length) handleImageUpload(files);
