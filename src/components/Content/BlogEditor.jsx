@@ -4574,29 +4574,29 @@ const BlogEditor = () => {
                   </>
                 ) : (
                   <>
-                    <div >
-                      <div >
-                        <h3 >
+                    <div className="admin-news-editor__advanced-panel admin-news-editor__story-setup">
+                      <div className="admin-news-editor__advanced-panel-header">
+                        <h3>
                           Story Setup
                         </h3>
                       </div>
-                      <div >
-                        <div>
-                          <label >
+                      <div className="admin-news-editor__advanced-panel-body admin-news-editor__story-setup-body">
+                        <div className="admin-news-editor__story-field">
+                          <label className="admin-news-editor__advanced-field-label">
                             Post Type
                           </label>
-                          <div >
+                          <div className="admin-news-editor__story-mode-toggle">
                             <button
                               type="button"
                               onClick={() => startNewGeneralArticle()}
-
+                              aria-pressed={blogMode === "general"}
                             >
                               General
                             </button>
                             <button
                               type="button"
                               onClick={() => startNewProductStory(productType)}
-
+                              aria-pressed={blogMode === "product"}
                             >
                               Product Linked
                             </button>
@@ -4605,8 +4605,8 @@ const BlogEditor = () => {
 
                         {blogMode === "product" ? (
                           <>
-                            <div>
-                              <label >
+                            <div className="admin-news-editor__story-field">
+                              <label className="admin-news-editor__advanced-field-label">
                                 Product Type
                               </label>
                               <select
@@ -4614,7 +4614,6 @@ const BlogEditor = () => {
                                 onChange={(event) =>
                                   setProductType(event.target.value)
                                 }
-
                               >
                                 <option value="smartphone">Smartphones</option>
                                 <option value="laptop">Laptops</option>
@@ -4622,11 +4621,11 @@ const BlogEditor = () => {
                               </select>
                             </div>
 
-                            <div>
-                              <label >
+                            <div className="admin-news-editor__story-field">
+                              <label className="admin-news-editor__advanced-field-label">
                                 Candidate Product
                               </label>
-                              <div >
+                              <div className="admin-news-editor__candidate-control">
                                 <select
                                   value={candidateProductId || ""}
                                   onChange={(event) =>
@@ -4637,7 +4636,6 @@ const BlogEditor = () => {
                                   disabled={
                                     candidatesLoading || candidates.length === 0
                                   }
-
                                 >
                                   {candidates.length === 0 ? (
                                     <option value="">
@@ -4662,6 +4660,7 @@ const BlogEditor = () => {
                                 </select>
                                 <button
                                   type="button"
+                                  className="admin-news-editor__candidate-add"
                                   onClick={handleAddCandidateProduct}
                                   disabled={
                                     !candidateProductId ||
@@ -4670,18 +4669,17 @@ const BlogEditor = () => {
                                       Number(candidateProductId),
                                     )
                                   }
-
                                 >
                                   Add
                                 </button>
                               </div>
-                              <div >
+                              <p className="admin-news-editor__story-help">
                                 Change the type filter anytime to add
                                 smartphones, laptops, and TVs into one story.
-                              </div>
+                              </p>
                               {selectedCandidateProduct ? (
-                                <div >
-                                  <div >
+                                <div className="admin-news-editor__candidate-preview">
+                                  <div className="admin-news-editor__product-thumbnail">
                                     {selectedCandidateProductImage ? (
                                       <img
                                         src={selectedCandidateProductImage}
@@ -4689,20 +4687,19 @@ const BlogEditor = () => {
                                           selectedCandidateProduct?.name ||
                                           "Product"
                                         }
-
                                       />
                                     ) : (
-                                      <div >
-                                        <FaImage  />
+                                      <div className="is-empty">
+                                        <FaImage aria-hidden="true" />
                                       </div>
                                     )}
                                   </div>
-                                  <div >
-                                    <div >
+                                  <div className="admin-news-editor__product-copy">
+                                    <div className="admin-news-editor__product-name">
                                       {selectedCandidateProduct?.name ||
                                         "Unnamed product"}
                                     </div>
-                                    <div >
+                                    <div className="admin-news-editor__product-meta">
                                       {[
                                         selectedCandidateProduct?.brand_name,
                                         selectedCandidateProduct?.product_type,
@@ -4710,7 +4707,7 @@ const BlogEditor = () => {
                                         .filter(Boolean)
                                         .join(" / ") || "Product details"}
                                     </div>
-                                    <div >
+                                    <div className="admin-news-editor__product-price">
                                       {selectedCandidateProduct?.price ||
                                         "No price"}
                                     </div>
@@ -4719,112 +4716,105 @@ const BlogEditor = () => {
                               ) : null}
                             </div>
 
-                            <div >
-                              <div >
+                            <div className="admin-news-editor__linked-products">
+                              <div className="admin-news-editor__linked-products-heading">
                                 Linked Products
                               </div>
                               {selectedProducts.length === 0 ? (
-                                <div >
+                                <div className="admin-news-editor__linked-empty">
                                   Add products from the candidate list to build
                                   a multi-product story. The first linked item
                                   becomes the primary product for hero defaults
                                   and summary tokens.
                                 </div>
                               ) : (
-                                <div >
+                                <div className="admin-news-editor__linked-list">
                                   {selectedProducts.map((product, index) => {
                                     const productThumbnail =
                                       getProductThumbnail(product);
 
                                     return (
-                                      <div
+                                      <article
                                         key={product.product_id}
-
+                                        className="admin-news-editor__linked-product"
                                       >
-                                        <div >
-                                          <div >
-                                            <div >
-                                              {productThumbnail ? (
-                                                <img
-                                                  src={productThumbnail}
-                                                  alt={
-                                                    product?.name || "Product"
-                                                  }
-
-                                                />
-                                              ) : (
-                                                <div >
-                                                  <FaImage  />
-                                                </div>
-                                              )}
+                                        <div className="admin-news-editor__linked-product-main">
+                                          <div className="admin-news-editor__product-thumbnail">
+                                            {productThumbnail ? (
+                                              <img
+                                                src={productThumbnail}
+                                                alt={product?.name || "Product"}
+                                              />
+                                            ) : (
+                                              <div className="is-empty">
+                                                <FaImage aria-hidden="true" />
+                                              </div>
+                                            )}
+                                          </div>
+                                          <div className="admin-news-editor__product-copy">
+                                            <div className="admin-news-editor__linked-product-title">
+                                              <div className="admin-news-editor__product-name">
+                                                {product?.name ||
+                                                  "Unnamed product"}
+                                              </div>
+                                              {index === 0 ? (
+                                                <span className="admin-news-editor__primary-badge">
+                                                  Primary
+                                                </span>
+                                              ) : null}
                                             </div>
-                                            <div >
-                                              <div >
-                                                <div >
-                                                  {product?.name ||
-                                                    "Unnamed product"}
-                                                </div>
-                                                {index === 0 ? (
-                                                  <span >
-                                                    Primary
-                                                  </span>
-                                                ) : null}
-                                              </div>
-                                              <div >
-                                                {[
-                                                  product?.brand_name,
-                                                  product?.product_type,
-                                                ]
-                                                  .filter(Boolean)
-                                                  .join(" / ") ||
-                                                  "Product details"}
-                                              </div>
-                                              <div >
-                                                {product?.price || "-"}
-                                              </div>
+                                            <div className="admin-news-editor__product-meta">
+                                              {[
+                                                product?.brand_name,
+                                                product?.product_type,
+                                              ]
+                                                .filter(Boolean)
+                                                .join(" / ") ||
+                                                "Product details"}
+                                            </div>
+                                            <div className="admin-news-editor__product-price">
+                                              {product?.price || "-"}
                                             </div>
                                           </div>
+                                        </div>
 
-                                          <div >
-                                            {index > 0 ? (
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  handleSetPrimaryProduct(
-                                                    Number(product.product_id),
-                                                  )
-                                                }
-
-                                              >
-                                                Make Primary
-                                              </button>
-                                            ) : null}
+                                        <div className="admin-news-editor__linked-product-actions">
+                                          {index > 0 ? (
                                             <button
                                               type="button"
                                               onClick={() =>
-                                                handleRemoveSelectedProduct(
+                                                handleSetPrimaryProduct(
                                                   Number(product.product_id),
                                                 )
                                               }
-
                                             >
-                                              Remove
+                                              Make Primary
                                             </button>
-                                          </div>
+                                          ) : null}
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              handleRemoveSelectedProduct(
+                                                Number(product.product_id),
+                                              )
+                                            }
+                                          >
+                                            Remove
+                                          </button>
                                         </div>
-                                      </div>
+                                      </article>
                                     );
                                   })}
                                 </div>
                               )}
                             </div>
 
-                            <div >
-                              <div >
+                            <div className="admin-news-editor__primary-snapshot">
+                              <div className="admin-news-editor__linked-products-heading">
                                 Primary Product Snapshot
                               </div>
-                              <div >
-                                <div >
+                              <div className="admin-news-editor__candidate-preview">
+                                <div className="admin-news-editor__product-thumbnail">
                                   {selectedPrimaryProductImage ? (
                                     <img
                                       src={selectedPrimaryProductImage}
@@ -4832,22 +4822,21 @@ const BlogEditor = () => {
                                         selectedProduct?.name ||
                                         "Primary product"
                                       }
-
                                     />
                                   ) : (
-                                    <div >
-                                      <FaImage  />
+                                    <div className="is-empty">
+                                      <FaImage aria-hidden="true" />
                                     </div>
                                   )}
                                 </div>
-                                <div >
-                                  <div >
+                                <div className="admin-news-editor__product-copy">
+                                  <div className="admin-news-editor__product-name">
                                     {selectedProduct?.name || "-"}
                                   </div>
-                                  <div >
+                                  <div className="admin-news-editor__product-meta">
                                     {selectedProduct?.brand_name || "-"}
                                   </div>
-                                  <div >
+                                  <div className="admin-news-editor__product-price">
                                     {selectedProduct?.price || "-"}
                                   </div>
                                 </div>
@@ -4855,7 +4844,7 @@ const BlogEditor = () => {
                             </div>
                           </>
                         ) : (
-                          <div >
+                          <div className="admin-news-editor__linked-empty">
                             General article mode is best for explainers,
                             roundups, and editorial posts that are not tied to
                             one product.

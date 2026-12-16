@@ -1743,3 +1743,307 @@
   }
 }
 
+.admin-news-editor__advanced-content > .admin-news-editor__story-setup {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e1e7f0;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.admin-news-editor__story-setup .admin-news-editor__advanced-panel-header {
+  min-height: 39px;
+  border-bottom: 1px solid #edf0f5;
+  padding: 10px 12px;
+}
+
+.admin-news-editor__story-setup .admin-news-editor__advanced-panel-header h3 {
+  color: #293950;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-news-editor__story-setup-body {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 12px;
+}
+
+.admin-news-editor__story-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.admin-news-editor__story-field > .admin-news-editor__advanced-field-label {
+  margin: 0;
+  color: #475569;
+  font-size: 10px !important;
+  font-weight: 650;
+}
+
+.admin-news-editor__story-mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 4px;
+  background: #f5f7fb;
+}
+
+.admin-news-editor__story-mode-toggle button {
+  min-width: 0;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.admin-news-editor__story-mode-toggle button[aria-pressed="true"] {
+  border-color: #d7e3f7;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  color: #2459aa;
+}
+
+.admin-news-editor__story-setup-body > .admin-news-editor__story-field > select,
+.admin-news-editor__candidate-control > select {
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+.admin-news-editor__candidate-control {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 7px;
+}
+
+.admin-news-editor__candidate-add {
+  min-width: 52px;
+  min-height: 36px;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  padding: 0 12px;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.admin-news-editor__candidate-add:hover:not(:disabled) {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+}
+
+.admin-news-editor__candidate-add:disabled {
+  border-color: #d7deea;
+  background: #eef2f7;
+  color: #97a3b5;
+  cursor: not-allowed;
+}
+
+.admin-news-editor__story-help {
+  margin: 0;
+  color: #74829a;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.admin-news-editor__candidate-preview {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #e3eaf4;
+  border-radius: 8px;
+  padding: 8px;
+  background: #f8faff;
+}
+
+.admin-news-editor__product-thumbnail {
+  display: grid;
+  width: 62px;
+  height: 72px;
+  flex: 0 0 62px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.admin-news-editor__product-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.admin-news-editor__product-thumbnail .is-empty {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: #eff5ff;
+  color: #6b83ad;
+}
+
+.admin-news-editor__product-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.admin-news-editor__product-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #293950;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+.admin-news-editor__product-meta,
+.admin-news-editor__product-price {
+  min-width: 0;
+  color: #718097;
+  font-size: 9px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.admin-news-editor__product-price {
+  color: #34445c;
+  font-weight: 650;
+}
+
+.admin-news-editor__linked-products,
+.admin-news-editor__primary-snapshot {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  border-top: 1px solid #edf0f5;
+  padding-top: 10px;
+}
+
+.admin-news-editor__linked-products-heading {
+  color: #34445c;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-news-editor__linked-empty {
+  border: 1px dashed #d7dfeb;
+  border-radius: 7px;
+  padding: 9px;
+  background: #f8fafc;
+  color: #74829a;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.admin-news-editor__linked-list {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.admin-news-editor__linked-product {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  border: 1px solid #e3eaf4;
+  border-radius: 8px;
+  padding: 8px;
+  background: #fff;
+}
+
+.admin-news-editor__linked-product-main {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.admin-news-editor__linked-product .admin-news-editor__product-thumbnail {
+  width: 46px;
+  height: 52px;
+  flex-basis: 46px;
+}
+
+.admin-news-editor__linked-product-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-news-editor__primary-badge {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 3px 6px;
+  background: #eaf3ff;
+  color: #2459aa;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.admin-news-editor__linked-product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 1px solid #edf0f5;
+  padding-top: 7px;
+}
+
+.admin-news-editor__linked-product-actions button {
+  min-height: 28px;
+  border: 1px solid #dce3ed;
+  border-radius: 5px;
+  padding: 0 8px;
+  background: #fff;
+  color: #526179;
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.admin-news-editor__linked-product-actions button:hover {
+  border-color: #b6c7df;
+  background: #f8fbff;
+}
+
+.admin-news-editor__primary-snapshot .admin-news-editor__candidate-preview {
+  background: #f8fafc;
+}
+
+@media (max-width: 480px) {
+  .admin-news-editor__story-setup-body {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .admin-news-editor__candidate-control {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-news-editor__candidate-add {
+    width: 100%;
+  }
+}
+

@@ -846,7 +846,7 @@
   outline-offset: 2px;
 }
 .create-mobile-store-extra > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-top: 8px; }
-.create-mobile-store-listings { container-type: inline-size; }
+.create-mobile-store-listings { container: store-listings / inline-size; }
 @container (max-width: 900px) {
   .create-mobile-store-table-header { display: none; }
   .create-mobile-store-row {
@@ -887,6 +887,50 @@
   .create-mobile-store-extra { grid-area: extra; }
   .create-mobile-store-extra > div { grid-template-columns: minmax(0, 1fr); }
   .create-mobile-store-list { padding: 10px 14px 12px; }
+}
+
+@container store-listings (max-width: 480px) {
+  .create-mobile-pricing-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .create-mobile-pricing-heading > div:first-child {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .create-mobile-store-listing-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .create-mobile-store-listing-actions label {
+    min-width: 0;
+    flex: 1 1 120px;
+  }
+
+  .create-mobile-store-listing-actions select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .create-mobile-store-url input,
+  .create-mobile-store-extra input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .create-mobile-store-extra > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container store-listings (max-width: 340px) {
+  .create-mobile-store-extra > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .create-mobile-price-validation { padding: 0 14px 12px; }
 .create-mobile-price-validation ul { display: grid; gap: 9px; margin: 0; padding: 10px 0 0; list-style: none; }
