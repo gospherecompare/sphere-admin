@@ -349,6 +349,32 @@
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.2);
 }
 
+.admin-permission-modal--role {
+  display: flex;
+  width: min(1180px, 100%);
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-permission-modal--role .admin-permission-modal-content,
+.admin-permission-role-form {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.admin-permission-modal--role .admin-permission-modal-content,
+.admin-permission-role-form {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.admin-permission-role-form {
+  max-height: calc(100vh - 32px);
+}
+
 .admin-permission-modal[data-max-width="max-w-2xl"] {
   max-width: 640px;
 }
@@ -399,6 +425,192 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 16px;
+}
+
+.admin-permission-role-form > .admin-permission-role-header {
+  flex: 0 0 auto;
+}
+
+.admin-permission-role-header-content {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.admin-permission-role-header-content > div {
+  min-width: 0;
+}
+
+.admin-permission-role-header-content > button {
+  flex: 0 0 auto;
+}
+
+.admin-permission-role-form > .admin-permission-role-form-body {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(250px, 0.72fr) minmax(0, 1.65fr);
+  align-items: start;
+  gap: 18px;
+  overflow: hidden;
+  padding: 18px;
+}
+
+.admin-permission-role-fields {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.admin-permission-role-fields label {
+  gap: 6px;
+}
+
+.admin-permission-role-fields .admin-permission-field-label {
+  color: #34425c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-permission-role-fields .admin-permission-field-help {
+  color: #8290a8;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.admin-permission-role-matrix {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 12px;
+  background: #fff;
+}
+
+.admin-permission-role-matrix-content {
+  min-width: 0;
+}
+
+.admin-permission-role-form > .admin-permission-role-footer {
+  flex: 0 0 auto;
+}
+
+.admin-permission-role-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.permissions-matrix {
+  min-width: 0;
+}
+
+.permissions-matrix-header {
+  margin-bottom: 10px;
+}
+
+.permissions-matrix-header h3 {
+  margin: 0;
+  color: #26344d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.permissions-matrix-header p {
+  margin: 4px 0 0;
+  color: #77869f;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.permissions-matrix-scroll {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  max-height: calc(100vh - 12rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #e5eaf2;
+  border-radius: 7px;
+  scrollbar-width: thin;
+}
+
+.permissions-matrix.is-compact .permissions-matrix-scroll {
+  max-height: 42vh;
+}
+
+.permissions-matrix-scroll .hooks-common-table {
+  width: max-content;
+  min-width: 920px;
+  table-layout: fixed;
+}
+
+.permissions-matrix-scroll .hooks-common-table th:first-child,
+.permissions-matrix-scroll .hooks-common-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 190px;
+  min-width: 190px;
+  background: #fff;
+  text-align: left;
+}
+
+.permissions-matrix-scroll .hooks-common-table thead th:first-child {
+  z-index: 2;
+  background: #f8fafc;
+}
+
+.permissions-matrix-scroll .hooks-common-table th:not(:first-child),
+.permissions-matrix-scroll .hooks-common-table td:not(:first-child) {
+  width: 52px;
+  min-width: 52px;
+  padding-right: 5px;
+  padding-left: 5px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.permissions-matrix-scroll .hooks-common-table td:first-child > div:first-child {
+  color: #34425c;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.permissions-matrix-scroll .hooks-common-table td:first-child > div + div {
+  margin-top: 3px;
+  color: #8290a8;
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.permissions-matrix-scroll .hooks-common-table input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #2563eb;
+}
+
+@media (max-width: 900px) {
+  .admin-permission-modal--role {
+    max-height: calc(100vh - 24px);
+  }
+
+  .admin-permission-role-form {
+    max-height: calc(100vh - 24px);
+  }
+
+  .admin-permission-role-form > .admin-permission-role-form-body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+
+  .admin-permission-role-matrix {
+    width: 100%;
+  }
 }
 
 .admin-permission-modal form label {
@@ -539,9 +751,42 @@
     max-height: calc(100vh - 16px);
   }
 
+  .admin-permission-modal--role {
+    max-height: calc(100vh - 16px);
+  }
+
+  .admin-permission-role-form {
+    max-height: calc(100vh - 16px);
+  }
+
   .admin-permission-modal form > div:nth-child(2) {
     grid-template-columns: 1fr;
     gap: 9px;
     padding: 12px;
+  }
+
+  .admin-permission-role-form > .admin-permission-role-form-body {
+    gap: 14px;
+    padding: 12px;
+  }
+
+  .admin-permission-role-matrix {
+    padding: 9px;
+  }
+
+  .admin-permission-role-footer-actions {
+    width: 100%;
+  }
+
+  .admin-permission-role-footer-actions button {
+    flex: 1 1 120px;
+  }
+
+  .permissions-matrix.is-compact .permissions-matrix-scroll {
+    max-height: 38vh;
+  }
+
+  .permissions-matrix-scroll .hooks-common-table {
+    min-width: 850px;
   }
 }

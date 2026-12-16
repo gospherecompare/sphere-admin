@@ -2,6 +2,7 @@ import CommonTable from "./Ui/CommonTable";
 import "./Usermanagment.css";
 // UserManagement.jsx
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { NavLink } from "react-router-dom";
 import axios from "axios";
 import { buildUrl } from "../api";
@@ -271,10 +272,16 @@ const countRecentEntries = (items = [], days = 30) => {
   }).length;
 };
 
-const ModalShell = ({ open, onClose, maxWidth = "max-w-4xl", children }) => {
+const ModalShell = ({
+  open,
+  onClose,
+  maxWidth = "max-w-4xl",
+  className = "",
+  children,
+}) => {
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
       className="admin-user-modal-backdrop"
       onClick={(event) => {
@@ -285,7 +292,7 @@ const ModalShell = ({ open, onClose, maxWidth = "max-w-4xl", children }) => {
     >
       <div className="admin-user-modal-position">
         <div
-          className="admin-user-modal"
+          className={`admin-user-modal${className ? ` ${className}` : ""}`}
           style={{
             maxWidth:
               {
@@ -302,7 +309,8 @@ const ModalShell = ({ open, onClose, maxWidth = "max-w-4xl", children }) => {
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
@@ -1604,18 +1612,20 @@ const UserManagement = () => {
         open={userDialogOpen}
         onClose={() => setUserDialogOpen(false)}
         maxWidth="max-w-5xl"
+        className="admin-user-modal--form"
       >
         <form
+          className="admin-user-form"
           onSubmit={(event) => {
             event.preventDefault();
             handleSaveUser();
           }}
         >
-          <div >
-            <div >
+          <div className="admin-user-form-header">
+            <div>
               <div>
                 <h2 >
-                  <FaUser  />
+                  <FaUser aria-hidden="true" />
                   {userForm.id ? "Edit User" : "Create New User"}
                 </h2>
                 <p >
@@ -1633,8 +1643,8 @@ const UserManagement = () => {
             </div>
           </div>
 
-          <div >
-            <label >
+          <div className="admin-user-form-body">
+            <label>
               <span >
                 Username
               </span>
@@ -1781,7 +1791,7 @@ const UserManagement = () => {
               />
             </label>
 
-            <label >
+            <label className="admin-user-field-status">
               <span >
                 Status
               </span>
@@ -1796,7 +1806,7 @@ const UserManagement = () => {
               </select>
             </label>
 
-            <label >
+            <label className="admin-user-field-bio">
               <span >
                 Bio / Notes
               </span>
@@ -1811,7 +1821,7 @@ const UserManagement = () => {
             </label>
           </div>
 
-          <div >
+          <div className="admin-user-form-footer">
             <button
               type="button"
               onClick={() => setUserDialogOpen(false)}
@@ -1902,56 +1912,54 @@ const UserManagement = () => {
         open={userDetailsDialogOpen}
         onClose={() => setUserDetailsDialogOpen(false)}
         maxWidth="max-w-6xl"
+        className="admin-user-detail-modal"
       >
-        <div >
-          <div >
-            <div >
-              <div >
-                {getUserInitial(selectedUser)}
-              </div>
-              <div>
-                <h2 >
-                  {getDisplayName(selectedUser)}
-                </h2>
-                <p >
-                  {selectedUser?.email || "No email configured"}
-                </p>
-              </div>
+        <div className="admin-user-detail-header">
+          <div className="admin-user-detail-identity">
+            <div className="admin-user-detail-avatar">
+              {getUserInitial(selectedUser)}
             </div>
-            <div >
-              <span
-
-              >
-                {getRoleChipColor(selectedUser?.role) === "error" ? (
-                  <FaUserShield  />
-                ) : (
-                  <FaUserTag  />
-                )}
-                {selectedUser?.role || "No role"}
-              </span>
-              <div >
-                <span >
-                  Status: {selectedUser?.status || "active"}
-                </span>
-                <span >
-                  Joined: {formatDateLabel(selectedUser?.created_at)}
-                </span>
-                <span >
-                  Last login: {formatDateTimeLabel(selectedUser?.last_login)}
-                </span>
-              </div>
+            <div className="admin-user-detail-identity-copy">
+              <h2>{getDisplayName(selectedUser)}</h2>
+              <p>{selectedUser?.email || "No email configured"}</p>
+            </div>
+          </div>
+          <div className="admin-user-detail-header-meta">
+            <span
+              className={`admin-user-detail-role${getRoleChipColor(selectedUser?.role) === "error" ? " is-error" : ""}`}
+            >
+              {getRoleChipColor(selectedUser?.role) === "error" ? (
+                <FaUserShield aria-hidden="true" />
+              ) : (
+                <FaUserTag aria-hidden="true" />
+              )}
+              {selectedUser?.role || "No role"}
+            </span>
+            <div className="admin-user-detail-meta">
+              <span>Status: {selectedUser?.status || "active"}</span>
+              <span>Joined: {formatDateLabel(selectedUser?.created_at)}</span>
+              <span>Last login: {formatDateTimeLabel(selectedUser?.last_login)}</span>
             </div>
           </div>
         </div>
 
-        <div >
-          <div >
+        <div className="admin-user-detail-tabbar">
+          <div
+            className="admin-user-detail-tablist"
+            role="tablist"
+            aria-label="User details"
+          >
             {USER_DETAILS_TABS.map((tabLabel, index) => (
               <button
                 key={tabLabel}
                 type="button"
                 onClick={() => setUserDetailsTab(index)}
-
+                className={`admin-user-detail-tab${userDetailsTab === index ? " is-active" : ""}`}
+                id={`user-details-tab-${index}`}
+                role="tab"
+                aria-selected={userDetailsTab === index}
+                aria-controls="user-details-panel"
+                tabIndex={userDetailsTab === index ? 0 : -1}
               >
                 {tabLabel}
               </button>
@@ -1959,83 +1967,62 @@ const UserManagement = () => {
           </div>
         </div>
 
-        <div >
+        <div
+          className="admin-user-detail-content"
+          id="user-details-panel"
+          role="tabpanel"
+          aria-labelledby={`user-details-tab-${userDetailsTab}`}
+        >
           {userDetailsTab === 0 ? (
-            <div >
-              <section >
-                <p >
-                  Identity
-                </p>
-                <h3 >
-                  {getDisplayName(selectedUser)}
-                </h3>
-                <p >
-                  @{getUserHandle(selectedUser)}
-                </p>
-                <p >
+            <div className="admin-user-detail-profile">
+              <section className="admin-user-detail-card">
+                <p className="admin-user-detail-eyebrow">Identity</p>
+                <h3 className="admin-user-detail-name">{getDisplayName(selectedUser)}</h3>
+                <p className="admin-user-detail-handle">@{getUserHandle(selectedUser)}</p>
+                <p className="admin-user-detail-bio">
                   {selectedUser?.bio || "No bio available."}
                 </p>
 
-                <div >
-                  <div >
-                    <p >
-                      Phone
-                    </p>
-                    <p >
-                      {selectedUser?.phone || "Not provided"}
-                    </p>
+                <div className="admin-user-detail-facts">
+                  <div className="admin-user-detail-fact">
+                    <p>Phone</p>
+                    <p>{selectedUser?.phone || "Not provided"}</p>
                   </div>
-                  <div >
-                    <p >
-                      Department
-                    </p>
-                    <p >
-                      {selectedUser?.department || "General"}
-                    </p>
+                  <div className="admin-user-detail-fact">
+                    <p>Department</p>
+                    <p>{selectedUser?.department || "General"}</p>
                   </div>
                 </div>
               </section>
 
-              <section >
-                <p >
-                  Access Summary
-                </p>
-                <div >
-                  <span >
-                    {selectedUserRoleSummary?.title ||
-                      selectedUser?.role ||
-                      "No role"}
+              <section className="admin-user-detail-card">
+                <p className="admin-user-detail-eyebrow">Access Summary</p>
+                <div className="admin-user-detail-access-tags">
+                  <span className="admin-user-detail-access-role">
+                    {selectedUserRoleSummary?.title || selectedUser?.role || "No role"}
                   </span>
-                  <span
-
-                  >
+                    <span
+                      className={`admin-user-detail-access-status${String(selectedUser?.status || "active").toLowerCase() === "active" ? "" : " is-inactive"}`}
+                    >
                     {selectedUser?.status || "active"}
                   </span>
-                  <span >
+                  <span className="admin-user-detail-access-department">
                     {selectedUser?.department || "General"}
                   </span>
                 </div>
-                <p >
+                <p className="admin-user-detail-access-description">
                   {selectedUserRoleSummary?.description ||
                     "This user inherits permissions from the currently assigned role configuration."}
                 </p>
 
-                <div >
-                  <div >
-                    <p >
-                      Created
-                    </p>
-                    <p >
-                      {formatDateTimeLabel(selectedUser?.created_at)}
-                    </p>
+                <div className="admin-user-detail-facts">
+                  <div className="admin-user-detail-fact">
+                    <p>Created</p>
+                    <p>{formatDateTimeLabel(selectedUser?.created_at)}</p>
                   </div>
-                  <div >
-                    <p >
-                      Last Login
-                    </p>
-                    <p >
-                      {formatDateTimeLabel(selectedUser?.last_login)}
-                    </p>
+                  <div className="admin-user-detail-fact">
+                    <p>Last Login</p>
+                    <p>{formatDateTimeLabel(selectedUser?.last_login)}</p>
                   </div>
                 </div>
               </section>
@@ -2043,26 +2030,26 @@ const UserManagement = () => {
           ) : null}
 
           {userDetailsTab === 1 ? (
-            <div>
-              <p >
+            <div className="admin-user-detail-permissions">
+              <p className="admin-user-detail-help">
                 This view separates role defaults from user-specific overrides so
                 the access UI matches the underlying RBAC model for this account.
               </p>
 
-              <div >
-                <span >
+              <div className="admin-user-detail-permission-stats">
+                <span>
                   Role defaults: {selectedUserRolePermissions.length}
                 </span>
-                <span >
+                <span>
                   User overrides: {expandPermissions(userPermissionDraft).length}
                 </span>
-                <span >
+                <span>
                   Effective access: {displayedEffectivePermissions.length}
                 </span>
               </div>
 
-              <div >
-                <section >
+              <div className="admin-user-detail-permission-matrices">
+                <section>
                   <PermissionsMatrix
                     permissions={selectedUserRolePermissions}
                     readOnly
@@ -2073,7 +2060,7 @@ const UserManagement = () => {
                   />
                 </section>
 
-                <section >
+                <section>
                   <PermissionsMatrix
                     permissions={userPermissionDraft}
                     onToggle={
@@ -2089,7 +2076,7 @@ const UserManagement = () => {
                   />
                 </section>
 
-                <section >
+                <section>
                   <PermissionsMatrix
                     permissions={displayedEffectivePermissions}
                     readOnly
@@ -2110,14 +2097,14 @@ const UserManagement = () => {
               </div>
 
               {canEditUserOverrides ? (
-                <div >
+                <div className="admin-user-detail-permission-actions">
                   <button
                     type="button"
                     onClick={() =>
                       setUserPermissionDraft(selectedUserOverridePermissions)
                     }
                     disabled={!hasPendingPermissionChanges}
-
+                    className="admin-user-detail-button"
                   >
                     Reset Draft
                   </button>
@@ -2125,7 +2112,7 @@ const UserManagement = () => {
                     type="button"
                     onClick={() => setUserPermissionDraft([])}
                     disabled={!userPermissionDraft.length}
-
+                    className="admin-user-detail-button"
                   >
                     Clear Overrides
                   </button>
@@ -2137,25 +2124,24 @@ const UserManagement = () => {
                       !selectedUser?.id ||
                       !hasPendingPermissionChanges
                     }
-
+                    className="admin-user-detail-button is-primary"
                   >
                     {savingUserPermissions ? "Saving..." : "Save Overrides"}
                   </button>
                 </div>
               ) : null}
 
-              <div >
+              <div className="admin-user-detail-effective-permissions">
                 {displayedEffectivePermissions.length ? (
                   displayedEffectivePermissions.map((permission) => (
                     <span
                       key={permission}
-
                     >
                       {permission}
                     </span>
                   ))
                 ) : (
-                  <p >
+                  <p>
                     No effective permission data found.
                   </p>
                 )}
@@ -2164,35 +2150,35 @@ const UserManagement = () => {
           ) : null}
 
           {userDetailsTab === 2 ? (
-            <div>
-              <p >
+            <div className="admin-user-detail-activity">
+              <p className="admin-user-detail-help">
                 Recent activity associated with this user.
               </p>
 
-              <div >
+              <div className="admin-user-detail-activity-list">
                 {selectedUserActivity.length ? (
                   selectedUserActivity.map((entry) => (
                     <article
                       key={entry.id}
-
+                      className="admin-user-detail-activity-item"
                     >
-                      <div >
-                        <div >
-                          <p >
+                      <div className="admin-user-detail-activity-row">
+                        <div className="admin-user-detail-activity-copy">
+                          <p>
                             {entry.module || "system"} | {entry.action || "activity"}
                           </p>
-                          <p >
+                          <p>
                             {entry.note || entry.target || "No details"}
                           </p>
                         </div>
-                        <span >
+                        <span>
                           {formatDateTimeLabel(entry.at)}
                         </span>
                       </div>
                     </article>
                   ))
                 ) : (
-                  <div >
+                  <div className="admin-user-detail-empty">
                     No activity logged for this user yet.
                   </div>
                 )}
@@ -2201,11 +2187,11 @@ const UserManagement = () => {
           ) : null}
         </div>
 
-        <div >
+        <div className="admin-user-detail-footer">
           <button
             type="button"
             onClick={() => setUserDetailsDialogOpen(false)}
-
+            className="admin-user-detail-button"
           >
             Close
           </button>
@@ -2218,7 +2204,7 @@ const UserManagement = () => {
                   handleOpenUserDialog(selectedUser);
                 }
               }}
-
+              className="admin-user-detail-button is-primary"
             >
               Edit User
             </button>
@@ -2232,14 +2218,14 @@ const UserManagement = () => {
                   handleOpenRoleAssignment(selectedUser);
                 }
               }}
-
+              className="admin-user-detail-button"
             >
               Change Role
             </button>
           ) : null}
           {canDeleteUsers ? (
             <button
-              className="admin-user-modal-danger"
+              className="admin-user-modal-danger admin-user-detail-button"
               type="button"
               disabled={!selectedUser?.id}
               onClick={() => handleDeleteUser(selectedUser?.id)}

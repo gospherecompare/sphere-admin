@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, createRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
@@ -1386,7 +1387,7 @@ const CreateMobile = () => {
       }
 
       showToast(
-        "Success",
+        shouldPublish ? "Mobile published" : "Draft created",
         `Mobile "${formData.product.name}" created ${
           shouldPublish ? "and published" : "as draft"
         } successfully${
@@ -1972,11 +1973,15 @@ const CreateMobile = () => {
   return (
     <div className="mobile-editor-page create-mobile-page">
       {/* Toast Container */}
-      <div className="create-mobile-toasts">
-        {toasts.map((toast) => (
-          <Toast key={toast.id} toast={toast} />
-        ))}
-      </div>
+      {toasts.length > 0 &&
+        createPortal(
+          <div className="create-mobile-toasts">
+            {toasts.map((toast) => (
+              <Toast key={toast.id} toast={toast} />
+            ))}
+          </div>,
+          document.body,
+        )}
 
       <MobileEditorHeader
         title="Create smartphone"
@@ -2247,37 +2252,39 @@ const CreateMobile = () => {
           {expandedSections.images && (
             <div className="create-mobile-section-content create-mobile-image-content">
               {displayImages.length > 0 && (
-                <div >
-                  <div >
+                <div className="create-mobile-image-gallery">
+                  <div className="create-mobile-image-grid">
                     {displayImages.map((src, idx) => (
-                      <div key={idx} >
-                        <div >
+                      <article key={idx} className="create-mobile-image-item">
+                        <div className="create-mobile-image-preview">
                           <img
                             src={src}
-                            alt={`img-${idx}`}
-
+                            alt={`Product image ${idx + 1}`}
+                            className="create-mobile-image-thumb"
                           />
-                          {idx >= formData.images.length && (
-                            <small>
-                              Selected file: {formatImageSize(
-                                pendingImageUploads[idx - formData.images.length]?.file?.size,
-                              )}
-                            </small>
-                          )}
                         </div>
+                        {idx >= formData.images.length && (
+                          <small className="create-mobile-image-size">
+                            Selected file: {formatImageSize(
+                              pendingImageUploads[idx - formData.images.length]?.file?.size,
+                            )}
+                          </small>
+                        )}
                         <button
+                          type="button"
+                          className="create-mobile-image-remove"
                           onClick={() => removeImage(idx)}
-
+                          aria-label={`Remove product image ${idx + 1}`}
                         >
                           ×
                         </button>
-                      </div>
+                      </article>
                     ))}
                   </div>
                 </div>
               )}
               {pendingImageUploads.length > 0 && (
-                <p>
+                <p className="create-mobile-image-total" aria-live="polite">
                   Selected-file total: {formatImageSize(sumImageSizes(
                     pendingImageUploads.map((image) => ({
                       source_size_bytes: image.file.size,

@@ -7,14 +7,115 @@
   font-family: inherit;
 }
 
-.admin-mobile-editor-toasts {
-  position: fixed;
-  top: 82px;
-  right: 20px;
-  z-index: 80;
+.admin-mobile-load-state {
   display: grid;
-  width: min(360px, calc(100vw - 24px));
+  min-height: min(620px, calc(100vh - 150px));
+  place-items: center;
+  padding: 28px;
+}
+
+.admin-mobile-load-card {
+  display: grid;
+  width: min(440px, 100%);
+  justify-items: center;
+  gap: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 28px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+  text-align: center;
+}
+
+.admin-mobile-load-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 19px;
+}
+
+.admin-mobile-load-icon.is-loading {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.admin-mobile-load-icon.is-loading svg {
+  animation: admin-mobile-load-spin 1s linear infinite;
+}
+
+.admin-mobile-load-card h2 {
+  margin: 2px 0 0;
+  color: #1f2c42;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.admin-mobile-load-card > p {
+  max-width: 360px;
+  margin: 0;
+  color: #71809a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-mobile-load-card > .admin-mobile-load-error-detail {
+  width: 100%;
+  border: 1px solid #fee2e2;
+  border-radius: 7px;
+  padding: 9px 11px;
+  background: #fff7f7;
+  color: #b91c1c;
+  overflow-wrap: anywhere;
+}
+
+.admin-mobile-load-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
+  margin-top: 6px;
+}
+
+.admin-mobile-load-actions button {
+  display: inline-flex;
+  min-width: 100px;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d8e0ed;
+  border-radius: 7px;
+  padding: 0 13px;
+  background: #fff;
+  color: #42506a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.admin-mobile-load-actions button:hover {
+  background: #f8fafc;
+}
+
+.admin-mobile-load-actions button.is-primary {
+  border-color: var(--mobile-edit-blue);
+  background: var(--mobile-edit-blue);
+  color: #fff;
+}
+
+.admin-mobile-load-actions button.is-primary:hover {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+}
+
+@keyframes admin-mobile-load-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .admin-mobile-ai-summary {
@@ -369,26 +470,69 @@
 
 .admin-mobile-image-list {
   display: flex;
+  align-items: stretch;
   flex-wrap: wrap;
   gap: 8px;
 }
 
 .admin-mobile-image-item {
   position: relative;
-  width: 66px;
-  height: 66px;
+  width: 140px;
+  flex: 0 0 140px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 6px;
+  background: #fff;
 }
 
-.admin-mobile-image-item-preview,
-.admin-mobile-image-item-preview img {
+.admin-mobile-image-item-preview {
+  display: grid;
   width: 100%;
-  height: 100%;
-  border-radius: 6px;
+  gap: 7px;
 }
 
 .admin-mobile-image-item-preview img {
+  display: block;
+  width: 100%;
+  height: 100px;
   border: 1px solid var(--mobile-edit-line);
-  object-fit: cover;
+  border-radius: 5px;
+  background: #f8fafc;
+  object-fit: contain;
+}
+
+.admin-mobile-image-size-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 9px 10px;
+  background: #f8fafc;
+}
+
+.admin-mobile-image-size-summary > div {
+  display: grid;
+  gap: 3px;
+}
+
+.admin-mobile-image-size-summary > div > span {
+  color: #71809a;
+  font-size: 8px;
+}
+
+.admin-mobile-image-size-summary > div > strong {
+  color: #34425c;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-mobile-image-size-summary > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #8491a6;
+  font-size: 8px;
+  line-height: 1.4;
 }
 
 .admin-mobile-image-remove {
@@ -1447,6 +1591,24 @@
 
   .admin-mobile-editor-sidebar > * {
     min-width: 0;
+  }
+
+  .admin-mobile-image-item {
+    width: auto;
+    flex: 1 1 130px;
+    max-width: 180px;
+  }
+
+  .admin-mobile-image-item-preview img {
+    height: 94px;
+  }
+
+  .admin-mobile-image-size-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-mobile-image-size-summary > p {
+    grid-column: 1;
   }
 
   .admin-mobile-lifecycle-selects,

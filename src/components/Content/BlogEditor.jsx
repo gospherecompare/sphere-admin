@@ -3153,25 +3153,26 @@ const BlogEditor = () => {
 
             {selectedLibraryIds.length ? (
               <div className="admin-news-bulk-toolbar">
-                <div>
-                  <div >
+                <div className="admin-news-bulk-summary" aria-live="polite">
+                  <span>
                     {selectedLibraryIds.length} selected
-                  </div>
-                  <div >
+                  </span>
+                  <span>
                     {selectedPublishedCount} published, {selectedDraftCount}{" "}
                     draft
-                  </div>
+                  </span>
                 </div>
 
-                <div >
-                  <div >
+                <div className="admin-news-bulk-actions">
+                  <div className="admin-news-bulk-author">
                     <select
+                      className="admin-news-bulk-author-select"
                       value={bulkAuthorUserId}
                       onChange={(event) =>
                         setBulkAuthorUserId(event.target.value)
                       }
                       disabled={bulkUpdating || authorOptions.length === 0}
-
+                      aria-label="Choose author for selected articles"
                     >
                       <option value="">Choose author</option>
                       {authorOptions.map((option) => (
@@ -3184,9 +3185,9 @@ const BlogEditor = () => {
                       type="button"
                       onClick={() => void bulkAssignAuthor()}
                       disabled={bulkUpdating || !bulkAuthorUserId}
-
+                      className="admin-news-button admin-news-bulk-action"
                     >
-                      <FaUserEdit  />
+                      <FaUserEdit aria-hidden="true" />
                       Assign Author
                     </button>
                   </div>
@@ -3200,12 +3201,12 @@ const BlogEditor = () => {
                       )
                     }
                     disabled={bulkUpdating}
-
+                    className="admin-news-button admin-news-button--primary admin-news-bulk-action"
                   >
                     {bulkUpdating ? (
-                      <FaSyncAlt  />
+                      <FaSyncAlt aria-hidden="true" />
                     ) : (
-                      <FaCheckCircle  />
+                      <FaCheckCircle aria-hidden="true" />
                     )}
                     Publish
                   </button>
@@ -3218,18 +3219,18 @@ const BlogEditor = () => {
                       )
                     }
                     disabled={bulkUpdating}
-
+                    className="admin-news-button admin-news-bulk-action"
                   >
-                    <FaEraser  />
+                    <FaEraser aria-hidden="true" />
                     Draft
                   </button>
                   <button
                     type="button"
                     onClick={() => void bulkDeleteNewsArticles()}
                     disabled={bulkUpdating}
-
+                    className="admin-news-button admin-news-bulk-action admin-news-bulk-action--danger"
                   >
-                    <FaTrashAlt  />
+                    <FaTrashAlt aria-hidden="true" />
                     Delete
                   </button>
                   <button
@@ -3239,7 +3240,7 @@ const BlogEditor = () => {
                       setBulkAuthorUserId("");
                     }}
                     disabled={bulkUpdating}
-
+                    className="admin-news-button admin-news-bulk-action admin-news-button--subtle"
                   >
                     Clear
                   </button>

@@ -65,22 +65,40 @@ const PermissionsMatrix = ({
               .filter(Boolean),
           ),
         );
+  const resolvedMaxBodyHeight =
+    maxBodyHeight === "max-h-[42vh]"
+      ? "42vh"
+      : maxBodyHeight === "max-h-[calc(100vh-10rem)]"
+        ? "calc(100vh - 10rem)"
+        : undefined;
+  const matrixClassName = [
+    "permissions-matrix",
+    compact && "is-compact",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div >
+    <div className={matrixClassName}>
       {showHeader ? (
-        <div >
-          <h3 >{title}</h3>
+        <div className="permissions-matrix-header">
+          <h3>{title}</h3>
           {description ? (
-            <p >{description}</p>
+            <p>{description}</p>
           ) : null}
         </div>
       ) : null}
 
       <div
-
+        className="permissions-matrix-scroll"
+        style={
+          resolvedMaxBodyHeight
+            ? { maxHeight: resolvedMaxBodyHeight }
+            : undefined
+        }
       >
-        <CommonTable >
+        <CommonTable className={compact ? "hooks-table-compact" : ""}>
           <thead>
             <tr>
               <th

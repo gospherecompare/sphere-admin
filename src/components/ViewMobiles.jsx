@@ -27,6 +27,7 @@ import {
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
 import "./ViewMobiles.css";
+import { useToast } from "./Ui/ToastProvider";
 import { requestDeleteApproval } from "../utils/deleteApproval";
 import {
   formatLaunchStageLabel,
@@ -572,27 +573,27 @@ const SelectField = ({ value, onChange, children, className = "" }) => (
 );
 
 const Toasts = ({ toasts, onDismiss }) => (
-  <div >
+  <div className="mobile-inventory-toasts" role="status" aria-live="polite">
     {toasts.map((toast) => (
       <div
+        className={`mobile-inventory-toast is-${toast.type}`}
         key={toast.id}
-
       >
         {toast.type === "success" ? (
-          <FaCheckCircle  />
+          <FaCheckCircle aria-hidden="true" />
         ) : (
-          <FaExclamationCircle  />
+          <FaExclamationCircle aria-hidden="true" />
         )}
-        <div >
-          <p >{toast.title}</p>
-          <p >{toast.message}</p>
+        <div className="mobile-inventory-toast-copy">
+          <p>{toast.title}</p>
+          <p>{toast.message}</p>
         </div>
         <button
           type="button"
           onClick={() => onDismiss(toast.id)}
-
+          aria-label="Dismiss notification"
         >
-          <FaTimes  />
+          <FaTimes aria-hidden="true" />
         </button>
       </div>
     ))}
@@ -635,6 +636,7 @@ const ViewMobiles = ({
 } = {}) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const appToast = useToast();
   const fileInputRef = useRef(null);
 
   const [mobiles, setMobiles] = useState([]);
@@ -1580,7 +1582,7 @@ const ViewMobiles = ({
 
   const bulkUpdatePublishStatus = async (nextPublished) => {
     if (!selectedProductIds.length) {
-      showToast("No Selection", "Select mobiles first", "error");
+      appToast.error("Select mobiles first", "No mobiles selected");
       return;
     }
 
@@ -1627,19 +1629,18 @@ const ViewMobiles = ({
         }),
       );
       setSelectedRowKeys([]);
-      showToast(
-        "Bulk Updated",
+      appToast.success(
         `${Number(data?.updated_count) || updatedIds.size} mobile${
           (Number(data?.updated_count) || updatedIds.size) === 1 ? "" : "s"
         } ${nextPublished ? "published" : "unpublished"}`,
-        "success",
+        nextPublished ? "Mobiles published" : "Mobiles unpublished",
       );
     } catch (bulkError) {
       console.error("Bulk publish update failed:", bulkError);
       const message =
         bulkError.message || "Unable to update selected mobile statuses";
       setError(message);
-      showToast("Bulk Update Failed", message, "error");
+      appToast.error(message, "Mobile status update failed");
     } finally {
       setBulkUpdating(false);
     }
@@ -1852,11 +1853,7 @@ const ViewMobiles = ({
       const nextPublished = !mobile.published;
 
       if (!resolvedId) {
-        showToast(
-          "Update Failed",
-          "Missing mobile id for status update",
-          "error",
-        );
+        appToast.error("Missing mobile id for status update", "Publish failed");
         return;
       }
 
@@ -1926,17 +1923,15 @@ const ViewMobiles = ({
         ),
       );
 
-      showToast(
-        "Status Updated",
-        `"${mobile.name}" is now ${updatedPublished ? "published" : "draft"}`,
-        "success",
+      appToast.success(
+        `"${mobile.name}" is now ${updatedPublished ? "published" : "unpublished"}`,
+        updatedPublished ? "Mobile published" : "Mobile unpublished",
       );
     } catch (publishError) {
       console.error("Publish toggle failed:", publishError);
-      showToast(
-        "Update Failed",
+      appToast.error(
         publishError.message || "Unable to update status",
-        "error",
+        "Mobile status update failed",
       );
     }
   };
@@ -2597,22 +2592,26 @@ const ViewMobiles = ({
           ) : null}
 
           {selectedRowKeys.length ? (
-            <div >
-              <div>
-                <p >
+            <div
+              className="mobile-inventory-bulk-toolbar"
+              role="region"
+              aria-label="Bulk actions for selected smartphones"
+            >
+              <div className="mobile-inventory-bulk-summary">
+                <p className="mobile-inventory-bulk-count">
                   {selectedProductIds.length} selected
                 </p>
-                <p >
+                <p className="mobile-inventory-bulk-details">
                   {selectedPublishedCount} published, {selectedDraftCount}{" "}
                   unpublished
                 </p>
               </div>
-              <div >
+              <div className="mobile-inventory-bulk-actions">
                 <select
                   value={bulkLaunchStatus}
                   onChange={(event) => setBulkLaunchStatus(event.target.value)}
                   disabled={bulkUpdating || !selectedProductIds.length}
-
+                  className="mobile-inventory-bulk-launch-select"
                   aria-label="Bulk launch status"
                 >
                   <option value="rumored">Rumored</option>
@@ -2624,32 +2623,32 @@ const ViewMobiles = ({
                   type="button"
                   onClick={bulkUpdateLaunchStatus}
                   disabled={bulkUpdating || !selectedProductIds.length}
-
+                  className="mobile-inventory-bulk-button"
                 >
-                  <FaTag  />
-                  Set Launch Status
+                  <FaTag aria-hidden="true" />
+                  <span>Set Launch Status</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => bulkUpdatePublishStatus(true)}
                   disabled={bulkUpdating || !selectedProductIds.length}
-
+                  className="mobile-inventory-bulk-button is-publish"
                 >
                   {bulkUpdating ? (
-                    <FaSpinner  />
+                    <FaSpinner aria-hidden="true" />
                   ) : (
-                    <FaCheckCircle  />
+                    <FaCheckCircle aria-hidden="true" />
                   )}
-                  Publish
+                  <span>Publish</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => bulkUpdatePublishStatus(false)}
                   disabled={bulkUpdating || !selectedProductIds.length}
-
+                  className="mobile-inventory-bulk-button"
                 >
-                  <FaEyeSlash  />
-                  Unpublish
+                  <FaEyeSlash aria-hidden="true" />
+                  <span>Unpublish</span>
                 </button>
                 <button
                   type="button"
@@ -2665,18 +2664,19 @@ const ViewMobiles = ({
                       ? "Unpublish selected mobiles before deleting"
                       : "Delete selected mobiles"
                   }
+                  className="mobile-inventory-bulk-button is-danger"
                 >
-                  <FaTrash  />
-                  Delete
+                  <FaTrash aria-hidden="true" />
+                  <span>Delete</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedRowKeys([])}
                   disabled={bulkUpdating}
-
+                  className="mobile-inventory-bulk-button"
                 >
-                  <FaTimes  />
-                  Clear
+                  <FaTimes aria-hidden="true" />
+                  <span>Clear</span>
                 </button>
               </div>
             </div>

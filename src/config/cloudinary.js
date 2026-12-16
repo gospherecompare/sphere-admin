@@ -127,10 +127,18 @@ const getSmartphoneImageSizes = (productId) =>
 const getTvImageSizes = (productId) => getImageSizes("tvs", productId);
 
 async function deleteTvImage(productId, imageUrl) {
+  return deleteProductImage("tvs", productId, imageUrl);
+}
+
+async function deleteSmartphoneImage(productId, imageUrl) {
+  return deleteProductImage("smartphones", productId, imageUrl);
+}
+
+async function deleteProductImage(productType, productId, imageUrl) {
   const token = getAuthToken();
   const response = await fetch(
     buildUrl(
-      `/api/admin/tvs/${encodeURIComponent(productId)}/images`,
+      `/api/admin/${productType}/${encodeURIComponent(productId)}/images`,
     ),
     {
       method: "DELETE",
@@ -145,10 +153,16 @@ async function deleteTvImage(productId, imageUrl) {
   try {
     data = await response.json();
   } catch {
-    throw new Error("TV image deletion returned a non-JSON response");
+    throw new Error("Image deletion returned a non-JSON response");
   }
   if (!response.ok) {
-    throw new Error(data?.message || "TV image deletion failed");
+    throw new Error(data?.message || "Image deletion failed");
+  }
+  if (!data.cloudinary_deleted) {
+    throw new Error(
+      data.cloudinary_message ||
+        "Image was removed from the database but Cloudinary did not confirm deletion.",
+    );
   }
   return data;
 }
@@ -159,6 +173,7 @@ export {
   uploadTvImage,
   getSmartphoneImageSizes,
   getTvImageSizes,
+  deleteSmartphoneImage,
   deleteTvImage,
   uploadToCloudinary,
 };

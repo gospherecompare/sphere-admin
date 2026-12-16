@@ -6,6 +6,8 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
+import "./ToastProvider.css";
 import {
   FaCheck,
   FaExclamation,
@@ -22,30 +24,18 @@ const TOAST_LIMIT = 5;
 const TOAST_TYPES = {
   success: {
     title: "Success",
-    accent: "bg-[linear-gradient(180deg,#3458ff_0%,#c13bf8_100%)]",
-    icon: "bg-[linear-gradient(135deg,#3458ff_0%,#7a4dff_52%,#c13bf8_100%)] text-white shadow-[0_10px_22px_rgba(76,53,242,0.28)]",
-    titleClass: "text-[#10162f]",
     Icon: FaCheck,
   },
   info: {
     title: "Info",
-    accent: "bg-[linear-gradient(180deg,#3458ff_0%,#c13bf8_100%)]",
-    icon: "bg-[linear-gradient(135deg,#3458ff_0%,#7a4dff_52%,#c13bf8_100%)] text-white shadow-[0_10px_22px_rgba(76,53,242,0.28)]",
-    titleClass: "text-[#10162f]",
     Icon: FaInfo,
   },
   warning: {
     title: "Warning",
-    accent: "bg-[linear-gradient(180deg,#3458ff_0%,#c13bf8_100%)]",
-    icon: "bg-[linear-gradient(135deg,#3458ff_0%,#7a4dff_52%,#c13bf8_100%)] text-white shadow-[0_10px_22px_rgba(76,53,242,0.28)]",
-    titleClass: "text-[#10162f]",
     Icon: FaExclamation,
   },
   error: {
     title: "Error",
-    accent: "bg-[linear-gradient(180deg,#3458ff_0%,#c13bf8_100%)]",
-    icon: "bg-[linear-gradient(135deg,#3458ff_0%,#7a4dff_52%,#c13bf8_100%)] text-white shadow-[0_10px_22px_rgba(76,53,242,0.28)]",
-    titleClass: "text-[#10162f]",
     Icon: FaExclamationTriangle,
   },
 };
@@ -139,51 +129,48 @@ export const ToastProvider = ({ children }) => {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div
+      {toasts.length > 0 &&
+        createPortal(
+          <div
+            className="app-toast-stack"
+            role="region"
+            aria-label="Notifications"
+            aria-live="polite"
+          >
+            {toasts.map((toast) => {
+              const config = TOAST_TYPES[toast.type] || TOAST_TYPES.info;
+              const Icon = config.Icon;
 
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {toasts.map((toast) => {
-          const config = TOAST_TYPES[toast.type] || TOAST_TYPES.info;
-          const Icon = config.Icon;
-
-          return (
-            <div
-              key={toast.id}
-              role={toast.type === "error" ? "alert" : "status"}
-
-            >
-              <span  />
-              <div >
-                <span
-
+              return (
+                <div
+                  key={toast.id}
+                  className={`app-toast app-toast--${toast.type}`}
+                  role={toast.type === "error" ? "alert" : "status"}
+                  aria-atomic="true"
                 >
-                  <Icon />
-                </span>
-                <div >
-                  <p >
-                    {toast.title}
-                  </p>
-                  {toast.message ? (
-                    <p >
-                      {toast.message}
-                    </p>
-                  ) : null}
+                  <span className="app-toast-icon" aria-hidden="true">
+                    <Icon />
+                  </span>
+                  <div className="app-toast-copy">
+                    <p className="app-toast-title">{toast.title}</p>
+                    {toast.message ? (
+                      <p className="app-toast-message">{toast.message}</p>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    className="app-toast-dismiss"
+                    onClick={() => dismiss(toast.id)}
+                    aria-label="Dismiss notification"
+                  >
+                    <FaTimes aria-hidden="true" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => dismiss(toast.id)}
-
-                  aria-label="Dismiss notification"
-                >
-                  <FaTimes  />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>,
+          document.body,
+        )}
     </ToastContext.Provider>
   );
 };
