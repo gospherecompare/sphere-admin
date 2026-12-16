@@ -1176,12 +1176,13 @@ const PermissionManagement = () => {
                 <span className="admin-permission-field-label">
                   Description
                 </span>
-                <input
+                <textarea
                   name="description"
                   value={currentRole.description}
                   onChange={handleRoleInputChange}
                   placeholder="Short summary of what this role can do"
                   disabled={currentRole.built_in}
+                  rows={2}
                 />
                 <span className="admin-permission-field-help">
                   Keep this short and useful for admins assigning roles.
