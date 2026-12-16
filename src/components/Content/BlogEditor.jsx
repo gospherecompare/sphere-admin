@@ -799,9 +799,7 @@ const BlogEditor = () => {
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
   const [heroImage, setHeroImage] = useState("");
-  const [heroImageSource, setHeroImageSource] = useState(
-    HERO_IMAGE_SOURCE.ASSET,
-  );
+  const [heroImageSource, setHeroImageSource] = useState(HERO_IMAGE_SOURCE.NONE);
   const [heroImageAlt, setHeroImageAlt] = useState("");
   const [heroImageCaption, setHeroImageCaption] = useState("");
   const [tagsInput, setTagsInput] = useState("");
@@ -1319,16 +1317,8 @@ const BlogEditor = () => {
     setAuthorUserId("");
     setMetaTitle("");
     setMetaDescription("");
-    const heroChoice = getFirstImageCandidate(
-      primaryProduct?.hero_image,
-      primaryProduct?.image,
-      primaryProduct?.image_url,
-      primaryProduct?.cover_image,
-      primaryProduct?.thumbnail,
-      primaryProduct?.images,
-    );
-    setHeroImage(heroChoice);
-    setHeroImageSource(inferHeroImageSource(heroChoice, primaryImages));
+    setHeroImage("");
+    setHeroImageSource(HERO_IMAGE_SOURCE.NONE);
     setHeroImageAlt(buildProductSelectionAlt(orderedProducts));
     setHeroImageCaption("");
     setTagsInput("");
@@ -1369,7 +1359,7 @@ const BlogEditor = () => {
     setMetaTitle("");
     setMetaDescription("");
     setHeroImage("");
-    setHeroImageSource(HERO_IMAGE_SOURCE.ASSET);
+    setHeroImageSource(HERO_IMAGE_SOURCE.NONE);
     setHeroImageAlt("");
     setHeroImageCaption("");
     setTagsInput("");
@@ -1559,7 +1549,7 @@ const BlogEditor = () => {
       if (!title.trim()) {
         setTitle(buildDefaultProductStoryTitle(products));
       }
-      if (!heroImage || currentHeroSource === HERO_IMAGE_SOURCE.ASSET) {
+      if (currentHeroSource === HERO_IMAGE_SOURCE.ASSET) {
         setHeroImage(fallbackHero);
         setHeroImageSource(inferHeroImageSource(fallbackHero, primaryImages));
       }
@@ -2274,18 +2264,26 @@ const BlogEditor = () => {
           data.blog.author_user_id ? String(data.blog.author_user_id) : "",
         );
       }
+      const savedHeroImageSource = normalizeHeroImageSource(
+        data?.blog?.hero_image_source,
+      );
       if (
         data?.blog &&
         Object.prototype.hasOwnProperty.call(data.blog, "hero_image")
       ) {
-        setHeroImage(data.blog.hero_image || "");
+        setHeroImage(
+          data.blog.hero_image ||
+            (savedHeroImageSource === HERO_IMAGE_SOURCE.ASSET
+              ? defaultSelectedProductImage
+              : ""),
+        );
       }
       if (
         data?.blog &&
         Object.prototype.hasOwnProperty.call(data.blog, "hero_image_source")
       ) {
         setHeroImageSource(
-          normalizeHeroImageSource(data.blog.hero_image_source) ||
+          savedHeroImageSource ||
             HERO_IMAGE_SOURCE.URL,
         );
       }
@@ -4127,7 +4125,7 @@ const BlogEditor = () => {
                       ) : null}
                     </div>
                     <div className="admin-news-editor__field">
-                      <label>Featured image</label>
+                      <label>Featured image (optional)</label>
                       {heroImage ? (
                         <div className="admin-news-editor__image-preview">
                           <img
@@ -4188,7 +4186,8 @@ const BlogEditor = () => {
                           placeholder="https://example.com/story-thumbnail.jpg"
                         />
                         <span className="admin-news-editor__image-help">
-                          Upload an image above or paste an image URL.
+                          Optional. Upload an image, paste a URL, or choose the
+                          product image.
                         </span>
                       </div>
                       <div className="admin-news-editor__field">
@@ -4994,21 +4993,26 @@ const BlogEditor = () => {
                       </div>
                     </div>
 
-                    <div >
-                      <div >
-                        <h3 >
+                    <div className="admin-news-editor__advanced-panel admin-news-editor__product-facts">
+                      <div className="admin-news-editor__advanced-panel-header">
+                        <h3>
                           Product Facts
                         </h3>
                       </div>
-                      <div >
-                        <div >
+                      <div className="admin-news-editor__advanced-panel-body admin-news-editor__product-facts-body">
+                        {blogMode === "product" && tokenKeys.length > 0 ? (
+                          <p className="admin-news-editor__product-facts-help">
+                            Select a fact to insert it into your story.
+                          </p>
+                        ) : null}
+                        <div className="admin-news-editor__product-facts-list">
                           {blogMode !== "product" ? (
-                            <span >
+                            <span className="admin-news-editor__product-facts-empty">
                               Switch to a product-linked story to use dynamic
                               facts.
                             </span>
                           ) : tokenKeys.length === 0 ? (
-                            <span >
+                            <span className="admin-news-editor__product-facts-empty">
                               No product facts available
                             </span>
                           ) : (
@@ -5021,7 +5025,8 @@ const BlogEditor = () => {
                                     insertToken(tokenKey),
                                   )
                                 }
-
+                                className="admin-news-editor__product-fact-token"
+                                aria-label={`Insert ${tokenKey.replace(/_/g, " ")} product fact`}
                               >
                                 {`{{${tokenKey}}}`}
                               </button>

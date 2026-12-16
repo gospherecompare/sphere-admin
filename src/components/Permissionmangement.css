@@ -314,7 +314,7 @@
 
 .admin-permission-modal-backdrop {
   position: fixed;
-  z-index: 1000;
+  z-index: 3000;
   inset: 0;
   display: flex;
   align-items: center;
@@ -479,6 +479,11 @@
   font-size: 10px;
   font-weight: 400;
   line-height: 1.4;
+}
+
+.admin-permission-role-fields textarea {
+  min-height: 58px !important;
+  line-height: 1.45;
 }
 
 .admin-permission-role-matrix {
@@ -767,11 +772,55 @@
 
   .admin-permission-role-form > .admin-permission-role-form-body {
     gap: 14px;
-    padding: 12px;
+    padding: 12px 10px;
   }
 
   .admin-permission-role-matrix {
-    padding: 9px;
+    padding: 10px;
+  }
+
+  .admin-permission-role-header {
+    padding: 12px 14px !important;
+  }
+
+  .admin-permission-role-header h2 {
+    font-size: 15px;
+  }
+
+  .admin-permission-role-header p {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .admin-permission-role-fields {
+    gap: 12px;
+  }
+
+  .admin-permission-role-fields .admin-permission-field-label {
+    font-size: 12px;
+  }
+
+  .admin-permission-role-fields .admin-permission-field-help {
+    font-size: 10px;
+  }
+
+  .admin-permission-modal .admin-permission-role-fields input,
+  .admin-permission-modal .admin-permission-role-fields textarea {
+    min-height: 39px;
+    font-size: 12px;
+  }
+
+  .admin-permission-role-fields textarea {
+    min-height: 60px !important;
+  }
+
+  .admin-permission-role-footer {
+    padding: 10px 12px !important;
+  }
+
+  .admin-permission-role-footer-actions button {
+    min-height: 42px;
+    font-size: 12px;
   }
 
   .admin-permission-role-footer-actions {
@@ -788,5 +837,129 @@
 
   .permissions-matrix-scroll .hooks-common-table {
     min-width: 850px;
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-permission-role-matrix-content .permissions-matrix-scroll {
+    max-height: none !important;
+    overflow-x: hidden;
+    overflow-y: visible;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table thead {
+    display: none;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody {
+    display: grid;
+    gap: 8px;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody tr {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: hidden;
+    border: 1px solid #e3eaf4;
+    border-radius: 7px;
+    background: #fff;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-header {
+    margin-bottom: 12px;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-header h3 {
+    font-size: 14px;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-header p {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody td:first-child {
+    display: block;
+    position: static;
+    z-index: auto;
+    grid-column: 1 / -1;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    border-bottom: 1px solid #e9eef5;
+    padding: 8px 9px;
+    background: #f8fafc;
+    text-align: left;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody td:first-child > div:first-child {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody td:first-child > div + div {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody td[data-supported="false"] {
+    display: none;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody td[data-supported="true"] {
+    display: flex;
+    width: auto;
+    min-width: 0;
+    min-height: 40px;
+    height: auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    border-bottom: 1px solid #edf1f6;
+    padding: 8px 9px;
+    background: #fff;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody td[data-supported="true"][data-action-count="1"] {
+    grid-column: 1 / -1;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody td[data-supported="true"]::before {
+    color: #64748b;
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody td[data-supported="true"] > span {
+    flex: 0 0 auto;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    margin: 0;
+  }
+
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin-permission-role-matrix-content .permissions-matrix-scroll .hooks-common-table tbody tr {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

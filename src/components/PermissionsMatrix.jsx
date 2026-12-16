@@ -144,7 +144,13 @@ const PermissionsMatrix = ({
                   return (
                     <td
                       key={`${module.key}:${action}`}
-
+                      data-label={ACTION_LABELS[action] || action}
+                      data-supported={supported}
+                      data-action-count={
+                        moduleActions.filter((moduleAction) =>
+                          resolvedActions.includes(moduleAction),
+                        ).length
+                      }
                     >
                       {supported ? (
                         readOnly ? (
@@ -158,6 +164,9 @@ const PermissionsMatrix = ({
                           <input
                             type="checkbox"
                             checked={checked}
+                            aria-label={`${module.label} ${
+                              ACTION_LABELS[action] || action
+                            }`}
                             onChange={(event) =>
                               onToggle?.(permissionCode, event.target.checked, {
                                 module,
