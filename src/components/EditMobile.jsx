@@ -2894,30 +2894,28 @@ const EditMobile = () => {
     const hasValidLaunchDate = !!launchDateObj;
 
     return (
-      <div  ref={datePickerRef}>
+      <div className="admin-mobile-store-date-picker" ref={datePickerRef}>
         <button
           type="button"
+          className="admin-mobile-store-date-trigger"
           onClick={() => setShowDatePicker(!showDatePicker)}
-
+          aria-expanded={showDatePicker}
+          aria-haspopup="dialog"
         >
-          <div >
-            <FaCalendar
-
-            />
+          <div className="admin-mobile-store-date-copy">
+            <FaCalendar aria-hidden="true" />
             <div>
-              <span
-
-              >
+              <span className="admin-mobile-store-date-value">
                 {hasValidLaunchDate
                   ? launchDateObj.toLocaleDateString("en-US", {
                       year: "numeric",
-                      month: "long",
+                      month: "short",
                       day: "numeric",
                     })
                   : "Select Launch Date"}
               </span>
               {hasValidLaunchDate && (
-                <span >
+                <span className="admin-mobile-store-date-weekday">
                   {launchDateObj.toLocaleDateString("en-US", {
                     weekday: "short",
                   })}
@@ -2925,19 +2923,21 @@ const EditMobile = () => {
               )}
             </div>
           </div>
-          <FaChevronDown
-
-          />
+          <FaChevronDown aria-hidden="true" />
         </button>
 
         {showDatePicker && (
-          <div >
+          <div
+            className="admin-mobile-store-date-popover"
+            role="dialog"
+            aria-label="Choose launch date"
+          >
             {/* Header */}
-            <div >
-              <h3 >
+            <div className="admin-mobile-store-date-header">
+              <h3>
                 {months[selectedDate.month]} {selectedDate.year}
               </h3>
-              <p >
+              <p>
                 {selectedDate.day
                   ? `${selectedDate.day} ${months[selectedDate.month]} ${selectedDate.year}`
                   : "Pick a date"}
@@ -2945,25 +2945,26 @@ const EditMobile = () => {
             </div>
 
             {/* Month/Year Navigation */}
-            <div >
+            <div className="admin-mobile-store-date-calendar-heading">
               <button
                 type="button"
                 onClick={handlePrevMonth}
-
+                className="is-previous"
+                aria-label="Previous month"
               >
-                <FaChevronDown  />
+                <FaChevronDown aria-hidden="true" />
               </button>
 
-              <div >
+              <div className="admin-mobile-store-date-month-selects">
                 <select
                   value={selectedDate.month}
                   onChange={(e) =>
                     setSelectedDate((prev) => ({
                       ...prev,
-                      month: parseInt(e.target.value),
+                      month: parseInt(e.target.value, 10),
                     }))
                   }
-
+                  aria-label="Month"
                 >
                   {months.map((month, idx) => (
                     <option key={month} value={idx}>
@@ -2977,10 +2978,10 @@ const EditMobile = () => {
                   onChange={(e) =>
                     setSelectedDate((prev) => ({
                       ...prev,
-                      year: parseInt(e.target.value),
+                      year: parseInt(e.target.value, 10),
                     }))
                   }
-
+                  aria-label="Year"
                 >
                   {generateYears().map((year) => (
                     <option key={year} value={year}>
@@ -2993,33 +2994,34 @@ const EditMobile = () => {
               <button
                 type="button"
                 onClick={handleNextMonth}
-
+                className="is-next"
+                aria-label="Next month"
               >
-                <FaChevronDown  />
+                <FaChevronDown aria-hidden="true" />
               </button>
             </div>
 
             {/* Weekday Headers */}
-            <div >
+            <div className="admin-mobile-store-date-weekdays">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                <div
-                  key={day}
-
-                >
+                <div key={day}>
                   {day}
                 </div>
               ))}
             </div>
 
             {/* Calendar Grid */}
-            <div >
+            <div className="admin-mobile-store-date-days">
               {calendarDays.map((day, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleDaySelect(day)}
+                  className={day === selectedDate.day ? "is-selected" : ""}
                   disabled={!day}
-
+                  aria-label={
+                    day ? `${months[selectedDate.month]} ${day}` : undefined
+                  }
                 >
                   {day}
                 </button>
@@ -3027,26 +3029,23 @@ const EditMobile = () => {
             </div>
 
             {/* Today & Action Buttons */}
-            <div >
+            <div className="admin-mobile-store-date-actions">
               <button
                 type="button"
                 onClick={handleToday}
-
               >
                 Today
               </button>
-              <div >
+              <div>
                 <button
                   type="button"
                   onClick={() => setShowDatePicker(false)}
-
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleDateSelect}
-
                 >
                   Apply
                 </button>

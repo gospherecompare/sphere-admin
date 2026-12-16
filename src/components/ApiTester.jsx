@@ -1412,6 +1412,13 @@ export default function ApiTester() {
     try {
       const prepared = buildRequestBody(headersObject);
       requestBody = prepared.body;
+      const requestPath = new URL(fullUrl, window.location.origin).pathname;
+      if (
+        String(method).toUpperCase() === "PUT" &&
+        /^\/api\/smartphone\/[^/]+\/?$/.test(requestPath)
+      ) {
+        prepared.headersObject["X-API-Tester-Request"] = "true";
+      }
 
       const fetchOptions = {
         method,

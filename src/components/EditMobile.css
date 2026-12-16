@@ -1123,6 +1123,17 @@
   text-align: left;
 }
 
+.admin-mobile-basic-grid .admin-mobile-store-date-trigger {
+  min-height: 40px;
+  padding: 8px 10px;
+}
+
+.admin-mobile-basic-grid .admin-mobile-store-date-trigger:focus-visible {
+  border-color: #93b4ff;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
 .admin-mobile-store-date-copy {
   display: flex;
   min-width: 0;
@@ -1153,6 +1164,15 @@
 .admin-mobile-store-date-weekday {
   color: #8794aa;
   font-size: 7px;
+}
+
+.admin-mobile-basic-grid .admin-mobile-store-date-value {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.admin-mobile-basic-grid .admin-mobile-store-date-weekday {
+  font-size: 9px;
 }
 
 .admin-mobile-store-date-popover {
@@ -1190,14 +1210,49 @@
   gap: 6px;
 }
 
+.admin-mobile-store-date-calendar-heading > button,
+.admin-mobile-store-date-actions button {
+  display: inline-flex;
+  min-width: 30px;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dce4ef;
+  border-radius: 6px;
+  padding: 0 8px;
+  background: #fff;
+  color: #53627a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+}
+
+.admin-mobile-store-date-calendar-heading > button:hover,
+.admin-mobile-store-date-actions button:hover {
+  border-color: #b6c8e8;
+  background: #f8faff;
+}
+
+.admin-mobile-store-date-calendar-heading > button.is-previous svg {
+  transform: rotate(90deg);
+}
+
+.admin-mobile-store-date-calendar-heading > button.is-next svg {
+  transform: rotate(-90deg);
+}
+
 .admin-mobile-store-date-month-selects {
   display: flex;
+  min-width: 0;
   flex: 1;
   gap: 6px;
 }
 
 .admin-mobile-store-date-month-selects select {
+  min-width: 0;
   min-height: 29px;
+  flex: 1 1 0;
+  box-sizing: border-box;
   padding: 4px 6px;
 }
 
@@ -1611,7 +1666,6 @@
     grid-column: 1;
   }
 
-  .admin-mobile-lifecycle-selects,
   .admin-mobile-variant-fields,
   .admin-mobile-store-fields,
   .admin-mobile-foldable-groups {
@@ -1624,10 +1678,59 @@
 
   .admin-mobile-lifecycle-fields {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .admin-mobile-edit-page .admin-mobile-lifecycle-selects {
+    grid-column: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .admin-mobile-edit-page .admin-mobile-lifecycle-selects label,
+  .admin-mobile-edit-page .admin-mobile-lifecycle-fields > label {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-mobile-edit-page .admin-mobile-lifecycle-fields > label:not(.admin-mobile-lifecycle-ai-summary) {
+    grid-column: 1;
+  }
+
+  .admin-mobile-edit-page .admin-mobile-lifecycle-fields > .admin-mobile-lifecycle-ai-summary {
+    grid-column: 1;
+  }
+
+  .admin-mobile-edit-page .admin-mobile-lifecycle-selects select,
+  .admin-mobile-edit-page .admin-mobile-lifecycle-fields > label > input:not([type="checkbox"]) {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    box-sizing: border-box;
+    font-size: 12px;
+  }
+
+  .admin-mobile-edit-page .admin-mobile-lifecycle-ai-summary input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    min-height: 16px;
+    flex: 0 0 16px;
+  }
+
+  .admin-mobile-edit-page .admin-mobile-lifecycle-selects label > span,
+  .admin-mobile-edit-page .admin-mobile-lifecycle-fields > label > span {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .admin-mobile-edit-page .admin-mobile-lifecycle-fields small {
+    font-size: 9px;
   }
 
   .admin-mobile-lifecycle-ai-summary {
     grid-column: 1;
+    align-items: flex-start;
+    padding: 2px 0;
   }
 
   .admin-mobile-lifecycle-summary {
@@ -1647,4 +1750,10 @@
     flex: 1 1 auto;
   }
 
+}
+
+@media (max-width: 380px) {
+  .admin-mobile-edit-page .admin-mobile-lifecycle-selects {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
