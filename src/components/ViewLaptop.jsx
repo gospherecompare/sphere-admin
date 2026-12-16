@@ -29,6 +29,7 @@ import {
 } from "react-icons/fa";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
+import { useToast } from "./Ui/ToastProvider";
 import { requestDeleteApproval } from "../utils/deleteApproval";
 
 const normalizeFilterValue = (value) => String(value || "").trim().toLowerCase();
@@ -43,6 +44,7 @@ const resolveImageUrl = (value) => {
 };
 
 const ViewLaptops = () => {
+  const appToast = useToast();
   const [laptops, setLaptops] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -392,7 +394,7 @@ const ViewLaptops = () => {
 
       if (!resolvedId) {
         console.error("togglePublish: missing id for laptop", laptop);
-        showToast("Error", "Missing laptop id, cannot update", "error");
+        appToast.error("Missing laptop id, cannot update", "Publish failed");
         return;
       }
 
@@ -455,14 +457,16 @@ const ViewLaptops = () => {
         ),
       );
 
-      showToast(
-        "Success",
+      appToast.success(
         `"${laptop.name}" ${updatedPublished ? "published" : "unpublished"}`,
-        "success",
+        updatedPublished ? "Laptop published" : "Laptop unpublished",
       );
     } catch (err) {
       console.error("Publish toggle error:", err);
-      showToast("Error", "Failed to update status", "error");
+      appToast.error(
+        err?.message || "Failed to update status",
+        "Laptop status update failed",
+      );
     }
   };
 

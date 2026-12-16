@@ -193,6 +193,7 @@ const ModalShell = ({
   onClose,
   maxWidth = "max-w-4xl",
   placement = "center",
+  className = "",
   children,
 }) => {
   if (!open) return null;
@@ -215,7 +216,7 @@ const ModalShell = ({
     >
       <div className={`admin-permission-modal-position ${placementClass}`}>
         <div
-          className="admin-permission-modal"
+          className={`admin-permission-modal${className ? ` ${className}` : ""}`}
           data-max-width={maxWidth}
           onClick={(event) => event.stopPropagation()}
           role="dialog"
@@ -1103,18 +1104,19 @@ const PermissionManagement = () => {
       <ModalShell
         open={roleDialogOpen}
         onClose={() => setRoleDialogOpen(false)}
-        maxWidth="max-w-6xl"
+        maxWidth="max-w-7xl"
         placement="center"
+        className="admin-permission-modal--role"
       >
         <form
-          className="admin-permission-modal-form"
+          className="admin-permission-modal-form admin-permission-role-form"
           onSubmit={(event) => {
             event.preventDefault();
             handleSaveRole();
           }}
         >
-          <div >
-            <div >
+          <div className="admin-permission-role-header">
+            <div className="admin-permission-role-header-content">
               <div>
                 <h2>
                   <FaUserShield  />
@@ -1132,19 +1134,17 @@ const PermissionManagement = () => {
               <button
                 type="button"
                 onClick={() => setRoleDialogOpen(false)}
-
+                aria-label="Close role dialog"
               >
                 Close
               </button>
             </div>
           </div>
 
-          <div >
-            <div >
+          <div className="admin-permission-role-form-body">
+            <div className="admin-permission-role-fields">
               <label>
-                <span >
-                  Role Name
-                </span>
+                <span className="admin-permission-field-label">Role Name</span>
                 <input
                   name="name"
                   value={currentRole.name}
@@ -1153,15 +1153,13 @@ const PermissionManagement = () => {
                   placeholder="news_analyst"
                   disabled={roleDialogMode === "edit" || currentRole.built_in}
                 />
-                <span >
+                <span className="admin-permission-field-help">
                   Use a stable identifier like `news_analyst` or `product_editor`.
                 </span>
               </label>
 
               <label>
-                <span >
-                  Title
-                </span>
+                <span className="admin-permission-field-label">Title</span>
                 <input
                   name="title"
                   value={currentRole.title}
@@ -1169,13 +1167,13 @@ const PermissionManagement = () => {
                   placeholder="News Analyst"
                   disabled={currentRole.built_in}
                 />
-                <span >
+                <span className="admin-permission-field-help">
                   Human readable label shown in the admin UI.
                 </span>
               </label>
 
               <label>
-                <span >
+                <span className="admin-permission-field-label">
                   Description
                 </span>
                 <input
@@ -1185,46 +1183,44 @@ const PermissionManagement = () => {
                   placeholder="Short summary of what this role can do"
                   disabled={currentRole.built_in}
                 />
-                <span >
+                <span className="admin-permission-field-help">
                   Keep this short and useful for admins assigning roles.
                 </span>
               </label>
             </div>
 
-            <div >
-              <div >
-                <PermissionsMatrix
-                  permissions={currentRole.permissions}
-                  onToggle={handleToggleRolePermission}
-                  title="Role Permission Matrix"
-                  description="Toggle the actions this role is allowed to perform."
-                  compact
-                  readOnly={currentRole.built_in}
-                  maxBodyHeight="max-h-[42vh]"
-                />
-              </div>
+            <div className="admin-permission-role-matrix">
+              <PermissionsMatrix
+                permissions={currentRole.permissions}
+                onToggle={handleToggleRolePermission}
+                title="Role Permission Matrix"
+                description="Toggle the actions this role is allowed to perform."
+                compact
+                readOnly={currentRole.built_in}
+                maxBodyHeight="max-h-[42vh]"
+                className="admin-permission-role-matrix-content"
+              />
             </div>
           </div>
 
-          <div >
-            <div >
-            <button
-              type="button"
-              onClick={() => setRoleDialogOpen(false)}
-
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={
-                currentRole.built_in ||
-                !currentRole.name.trim() ||
-                !currentRole.title.trim()
-              }
-            >
-              {roleDialogMode === "create" ? "Create role" : "Save role"}
-            </button>
+          <div className="admin-permission-role-footer">
+            <div className="admin-permission-role-footer-actions">
+              <button
+                type="button"
+                onClick={() => setRoleDialogOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={
+                  currentRole.built_in ||
+                  !currentRole.name.trim() ||
+                  !currentRole.title.trim()
+                }
+              >
+                {roleDialogMode === "create" ? "Create role" : "Save role"}
+              </button>
             </div>
           </div>
         </form>

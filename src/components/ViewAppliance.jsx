@@ -19,9 +19,11 @@ import {
 } from "react-icons/fa";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
+import { useToast } from "./Ui/ToastProvider";
 import { requestDeleteApproval } from "../utils/deleteApproval";
 
 const ViewTVs = () => {
+  const appToast = useToast();
   const [appliances, setAppliances] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -510,13 +512,12 @@ const ViewTVs = () => {
         ),
       );
       setSelectedTvIds(new Set());
-      showToast(
-        "Status updated",
+      appToast.success(
         `${ids.length} TV${ids.length === 1 ? "" : "s"} ${published ? "published" : "unpublished"}.`,
-        "success",
+        published ? "TVs published" : "TVs unpublished",
       );
     } catch (actionError) {
-      showToast("Bulk action failed", actionError.message, "error");
+      appToast.error(actionError.message, "TV status update failed");
     } finally {
       setBulkActionLoading(false);
     }
@@ -619,7 +620,7 @@ const ViewTVs = () => {
 
       if (!resolvedId) {
         console.error("togglePublish: missing id for appliance", appliance);
-        showToast("Error", "Missing TV id, cannot update", "error");
+        appToast.error("Missing TV id, cannot update", "Publish failed");
         return;
       }
 
@@ -682,14 +683,16 @@ const ViewTVs = () => {
         ),
       );
 
-      showToast(
-        "Success",
+      appToast.success(
         `"${appliance.name}" ${updatedPublished ? "published" : "unpublished"}`,
-        "success",
+        updatedPublished ? "TV published" : "TV unpublished",
       );
     } catch (err) {
       console.error("Publish toggle error:", err);
-      showToast("Error", "Failed to update status", "error");
+      appToast.error(
+        err?.message || "Failed to update status",
+        "TV status update failed",
+      );
     }
   };
 

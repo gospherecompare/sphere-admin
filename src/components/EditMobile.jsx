@@ -1,10 +1,12 @@
 // components/EditMobile.js - Updated with CreateMobile UI and dropdown logic
 import React, { useState, useEffect, useMemo, useRef, createRef } from "react";
+import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import "./EditMobile.css";
 import Cookies from "js-cookie";
 import { buildUrl } from "../api";
 import {
+  deleteSmartphoneImage,
   getSmartphoneImageSizes,
   uploadSmartphoneImage,
 } from "../config/cloudinary";
@@ -1653,18 +1655,40 @@ const EditMobile = () => {
   };
 
   // Remove image
-  const removeImage = (index) => {
+  const removeImage = async (index) => {
     const imageUrl = formData.images[index];
-    setFormData((prev) => ({
-      ...prev,
-      images: prev.images.filter((_, i) => i !== index),
-    }));
-    setImageSizesByUrl((previous) => {
-      const next = { ...previous };
-      delete next[imageUrl];
-      return next;
-    });
-    showToast("Image Removed", "Image removed successfully", "info");
+    if (!imageUrl || uploading) return;
+
+    setUploading(true);
+    try {
+      await deleteSmartphoneImage(
+        Number(formData.product_id || id),
+        imageUrl,
+      );
+      setFormData((prev) => ({
+        ...prev,
+        images: prev.images.filter((_, i) => i !== index),
+      }));
+      setImageSizesByUrl((previous) => {
+        const next = { ...previous };
+        delete next[imageUrl];
+        return next;
+      });
+      showToast(
+        "Image Removed",
+        "Image removed from the smartphone and Cloudinary.",
+        "success",
+      );
+    } catch (removeError) {
+      console.error("Smartphone image removal error:", removeError);
+      showToast(
+        "Remove Failed",
+        removeError.message || "Failed to remove smartphone image.",
+        "error",
+      );
+    } finally {
+      setUploading(false);
+    }
   };
 
   // Get default fields for each specification category from loaded `formData`
@@ -1857,10 +1881,10 @@ const EditMobile = () => {
       }
 
       showToast(
-        "Success",
-        `Mobile "${formData.name}" updated ${
-          publishState ? "and published" : "successfully"
-        }!`,
+        publishState ? "Mobile published" : "Mobile unpublished",
+        `Mobile "${formData.name}" updated and ${
+          publishState ? "published" : "unpublished"
+        } successfully.`,
         "success",
       );
 
@@ -1872,7 +1896,7 @@ const EditMobile = () => {
     } catch (error) {
       console.error("Update mobile error:", error);
       showToast(
-        "Update Failed",
+        publishState ? "Publish failed" : "Update failed",
         `Error updating mobile: ${error.message}`,
         "error",
       );
@@ -1883,34 +1907,37 @@ const EditMobile = () => {
 
   // Toast Component
   const Toast = ({ toast }) => {
-    const bgColor = {
-      success: "bg-green-50 border-green-200",
-      error: "bg-red-50 border-red-200",
-      warning: "bg-yellow-50 border-yellow-200",
-      info: "bg-blue-50 border-blue-200",
-    };
-
     const icon = {
       success: <FaCheckCircle  />,
       error: <FaExclamationCircle  />,
       warning: <FaExclamationCircle  />,
       info: <FaInfoCircle  />,
     };
+    const type = Object.prototype.hasOwnProperty.call(icon, toast.type)
+      ? toast.type
+      : "info";
 
     return (
       <div
-
+        className={`app-toast app-toast--${type}`}
+        role={type === "error" ? "alert" : "status"}
+        aria-live={type === "error" ? "assertive" : "polite"}
+        aria-atomic="true"
       >
-        {icon[toast.type]}
-        <div >
-          <p >{toast.title}</p>
-          <p >{toast.message}</p>
+        <span className="app-toast-icon" aria-hidden="true">
+          {icon[type]}
+        </span>
+        <div className="app-toast-copy">
+          <p className="app-toast-title">{toast.title}</p>
+          <p className="app-toast-message">{toast.message}</p>
         </div>
         <button
+          type="button"
+          className="app-toast-dismiss"
           onClick={() => removeToast(toast.id)}
-
+          aria-label="Dismiss notification"
         >
-          <FaTimesCircle  />
+          <FaTimesCircle aria-hidden="true" />
         </button>
       </div>
     );
@@ -3297,44 +3324,45 @@ const EditMobile = () => {
 
   if (isLoading) {
     return (
-      <div >
-        <div >
-          <div >
-            <FaSpinner  />
-            <h2 >
-              Loading Mobile Details...
-            </h2>
-            <p >Please wait while we fetch the data</p>
-          </div>
-        </div>
+      <div className="mobile-editor-page admin-mobile-edit-page admin-mobile-load-state">
+        <section
+          className="admin-mobile-load-card"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="admin-mobile-load-icon is-loading">
+            <FaSpinner aria-hidden="true" />
+          </span>
+          <h2>Loading smartphone details</h2>
+          <p>Please wait while we fetch the product record.</p>
+        </section>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div >
-        <div >
-          <FaExclamationTriangle  />
-          <h2 >
-            Error Loading Mobile
-          </h2>
-          <p >{error}</p>
-          <div >
-            <button
-              onClick={() => navigate(-1)}
-
-            >
-              Go Back
+      <div className="mobile-editor-page admin-mobile-edit-page admin-mobile-load-state">
+        <section className="admin-mobile-load-card is-error" role="alert">
+          <span className="admin-mobile-load-icon">
+            <FaExclamationTriangle aria-hidden="true" />
+          </span>
+          <h2>Error loading smartphone</h2>
+          <p>We couldn&apos;t retrieve this product record.</p>
+          <p className="admin-mobile-load-error-detail">{error}</p>
+          <div className="admin-mobile-load-actions">
+            <button type="button" onClick={() => navigate(-1)}>
+              Go back
             </button>
             <button
+              type="button"
+              className="is-primary"
               onClick={() => window.location.reload()}
-
             >
               Retry
             </button>
           </div>
-        </div>
+        </section>
       </div>
     );
   }
@@ -3342,11 +3370,20 @@ const EditMobile = () => {
   return (
     <div className="mobile-editor-page admin-mobile-edit-page">
       {/* Toast Container */}
-      <div className="admin-mobile-editor-toasts">
-        {toasts.map((toast) => (
-          <Toast key={toast.id} toast={toast} />
-        ))}
-      </div>
+      {toasts.length > 0 &&
+        createPortal(
+          <div
+            className="app-toast-stack"
+            role="region"
+            aria-label="Notifications"
+            aria-live="polite"
+          >
+            {toasts.map((toast) => (
+              <Toast key={toast.id} toast={toast} />
+            ))}
+          </div>,
+          document.body,
+        )}
 
       <div className="admin-mobile-editor-header-wrap">
         <MobileEditorHeader
@@ -3703,64 +3740,65 @@ const EditMobile = () => {
                 {formData.images.length > 0 && (
                   <div className="admin-mobile-image-list-wrap">
                     <div className="admin-mobile-image-list">
-                        {formData.images.map((src, idx) => {
-                          const sizes = imageSizesByUrl[src] || {};
-                          return (
-                            <div key={idx} className="admin-mobile-image-item">
-                              <div className="admin-mobile-image-item-preview">
-                                <img src={src} alt={`img-${idx}`} />
-                              <small>
-                                App received file:{" "}
-                                {formatImageSize(sizes.source_size_bytes)}
-                                <br />
-                                Cloudinary stored:{" "}
-                                {formatImageSize(sizes.cloudinary_size_bytes)}
-                                {sizes.source_size_bytes != null &&
-                                  sizes.cloudinary_size_bytes != null &&
-                                  Number(sizes.source_size_bytes) !==
-                                    Number(sizes.cloudinary_size_bytes) && (
-                                    <>
-                                      <br />
-                                      Size difference: {formatImageSize(
-                                        Math.abs(
-                                          Number(sizes.source_size_bytes) -
-                                            Number(sizes.cloudinary_size_bytes),
-                                        ),
-                                      )}
-                                    </>
-                                  )}
-                              </small>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => removeImage(idx)}
-                                className="admin-mobile-image-remove"
-                              >
-                                ×
-                              </button>
+                      {formData.images.map((src, idx) => {
+                        return (
+                          <div key={idx} className="admin-mobile-image-item">
+                            <div className="admin-mobile-image-item-preview">
+                              <img src={src} alt={`Product image ${idx + 1}`} />
                             </div>
-                          );
-                        })}
+                            <button
+                              type="button"
+                              disabled={uploading}
+                              onClick={() => removeImage(idx)}
+                              className="admin-mobile-image-remove"
+                              aria-label={`Delete image ${idx + 1}`}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
-                <p>
-                  App source total (recorded): {formatImageSize(sumImageSizes(
-                    formData.images.map((url) => imageSizesByUrl[url] || {}),
-                    "source_size_bytes",
-                  ))}
-                  {" | "}
-                  Cloudinary stored total (recorded): {formatImageSize(sumImageSizes(
-                    formData.images.map((url) => imageSizesByUrl[url] || {}),
-                    "cloudinary_size_bytes",
-                  ))}
-                  <br />
-                  Cloudinary size recorded for{" "}
-                  {formData.images.filter(
-                    (url) => imageSizesByUrl[url]?.cloudinary_size_bytes != null,
-                  ).length}{" "}
-                  of {formData.images.length} images.
-                </p>
+                <div className="admin-mobile-image-size-summary">
+                  <div>
+                    <span>App source total</span>
+                    <strong>
+                      {formatImageSize(
+                        sumImageSizes(
+                          formData.images.map(
+                            (url) => imageSizesByUrl[url] || {},
+                          ),
+                          "source_size_bytes",
+                        ),
+                      )}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Cloudinary stored total</span>
+                    <strong>
+                      {formatImageSize(
+                        sumImageSizes(
+                          formData.images.map(
+                            (url) => imageSizesByUrl[url] || {},
+                          ),
+                          "cloudinary_size_bytes",
+                        ),
+                      )}
+                    </strong>
+                  </div>
+                  <p>
+                    Cloudinary size recorded for{" "}
+                    {
+                      formData.images.filter(
+                        (url) =>
+                          imageSizesByUrl[url]?.cloudinary_size_bytes != null,
+                      ).length
+                    }{" "}
+                    of {formData.images.length} images.
+                  </p>
+                </div>
 
                 <label className="admin-mobile-image-upload">
                   <input

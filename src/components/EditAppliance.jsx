@@ -1185,8 +1185,8 @@ const EditHomeAppliance = () => {
         "Image Removed",
         result.cloudinary_deleted
           ? "Image removed from TV and Cloudinary."
-          : "Image removed from the TV. Cloudinary deletion credentials are not configured.",
-        result.cloudinary_deleted ? "success" : "info",
+          : "Cloudinary did not confirm deletion.",
+        result.cloudinary_deleted ? "success" : "error",
       );
     } catch (error) {
       console.error("TV image removal error:", error);
